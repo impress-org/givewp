@@ -124,6 +124,19 @@ class PreviousConnectionsTest extends TestCase
     /**
      * @since TBD
      */
+    public function testSettingsSayWhenKeptEventsAreAccepted(): void
+    {
+        $this->remember('WH-AAAAAA');
+
+        $this->assertStringContainsString('Give still accepts PayPal events', $this->renderList(true));
+        $disconnected = $this->renderList(false);
+        $this->assertStringContainsString('once a PayPal account is connected again', $disconnected);
+        $this->assertStringNotContainsString('Give still accepts', $disconnected);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testSettingsShowTheLastEvent(): void
     {
         $this->remember('WH-AAAAAA');

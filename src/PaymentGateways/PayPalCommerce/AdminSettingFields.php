@@ -528,7 +528,13 @@ class AdminSettingFields
         ?>
         <div class="givewp-paypal-previous-connections">
             <p>
-                <?php esc_html_e('Give still accepts PayPal events, including renewals, from these previous connections:', 'give'); ?>
+                <?php
+                echo esc_html(
+                    $isConnected
+                        ? __('Give still accepts PayPal events, including renewals, from these previous connections:', 'give')
+                        : __('Give will accept PayPal events, including renewals, from these previous connections once a PayPal account is connected again:', 'give')
+                );
+                ?>
             </p>
             <table class="widefat striped givewp-paypal-previous-connections__table">
                 <thead>

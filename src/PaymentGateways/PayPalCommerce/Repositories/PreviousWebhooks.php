@@ -9,6 +9,9 @@ use Give\PaymentGateways\PayPalCommerce\Models\PreviousWebhook;
  * The webhooks kept after a disconnect, for one mode. Events of subscriptions made with them keep
  * arriving after a reconnect, so this list is what Give still trusts besides the current webhook.
  *
+ * The list is only written by admin actions. Incoming events date a webhook in a separate option:
+ * they write after asking PayPal, with a list cached before an admin may have changed it.
+ *
  * @since TBD
  */
 class PreviousWebhooks
@@ -58,7 +61,16 @@ class PreviousWebhooks
             $this->reportDamagedValue($stored);
         }
 
-        return array_map([PreviousWebhook::class, 'fromArray'], array_values($readable));
+        $lastEvents = $this->getLastEvents();
+
+        return array_map(
+            static function (array $row) use ($lastEvents) {
+                $row['lastEventAt'] = $lastEvents[$row['id']] ?? null;
+
+                return PreviousWebhook::fromArray($row);
+            },
+            array_values($readable)
+        );
     }
 
     /**
@@ -80,6 +92,7 @@ class PreviousWebhooks
         array_unshift($webhooks, new PreviousWebhook($webhookId, $accountEmail, time()));
 
         $this->save($webhooks);
+        $this->forgetLastEvent($webhookId);
     }
 
     /**
@@ -88,6 +101,7 @@ class PreviousWebhooks
     public function remove(string $webhookId): void
     {
         $this->save($this->allExcept($webhookId));
+        $this->forgetLastEvent($webhookId);
     }
 
     /**
@@ -97,16 +111,13 @@ class PreviousWebhooks
      */
     public function recordEvent(string $webhookId): void
     {
-        $webhooks = $this->all();
-
-        foreach ($webhooks as $webhook) {
-            if ($webhook->id === $webhookId) {
-                $webhook->lastEventAt = time();
-                $this->save($webhooks);
-
-                return;
-            }
+        if (! in_array($webhookId, $this->ids(), true)) {
+            return;
         }
+
+        $lastEvents = $this->getLastEvents();
+        $lastEvents[$webhookId] = time();
+        $this->saveLastEvents($lastEvents);
     }
 
     /**
@@ -144,6 +155,41 @@ class PreviousWebhooks
     }
 
     /**
+     * @since TBD
+     *
+     * @return array<string, int> Webhook ID to the time of its last event.
+     */
+    private function getLastEvents(): array
+    {
+        $stored = get_option($this->getLastEventsOptionKey(), []);
+
+        return is_array($stored) ? $stored : [];
+    }
+
+    /**
+     * @since TBD
+     */
+    private function forgetLastEvent(string $webhookId): void
+    {
+        $lastEvents = $this->getLastEvents();
+
+        if (! isset($lastEvents[$webhookId])) {
+            return;
+        }
+
+        unset($lastEvents[$webhookId]);
+        $this->saveLastEvents($lastEvents);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function saveLastEvents(array $lastEvents): void
+    {
+        update_option($this->getLastEventsOptionKey(), $lastEvents, false);
+    }
+
+    /**
      * The stored value goes to the log, because the next save drops what could not be read.
      *
      * @since TBD
@@ -176,5 +222,13 @@ class PreviousWebhooks
     private function getOptionKey(): string
     {
         return "give_paypal_commerce_{$this->mode}_previous_webhooks";
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getLastEventsOptionKey(): string
+    {
+        return "give_paypal_commerce_{$this->mode}_previous_webhook_events";
     }
 }

@@ -180,14 +180,17 @@ Every connect creates a new PayPal REST app and a new webhook, and events of sub
 earlier keep arriving through earlier webhooks, at the same listener URL.
 
 - Disconnecting with "keep events" ticked stores the webhook in
-  `give_paypal_commerce_{mode}_previous_webhooks`, with the account email and dates. Unticked drops
-  only the webhook of that connection.
+  `give_paypal_commerce_{mode}_previous_webhooks`, with the account email and disconnect date.
+  Unticked drops only the webhook of that connection.
   A stored webhook that a new one replaces is added too (sites that disconnected before the list
   existed), without an account email.
 - `Repositories\Webhooks::verifyEventSignature()` asks PayPal about the current webhook, then each
   stored one. **That list is the whole trust list**: in sandbox, one account could verify another
-  account's webhook, so PayPal does not narrow it. Admins remove entries in PayPal settings, and
-  `give_paypal_commerce_previous_webhook_ids` adds IDs for sites that lost theirs.
+  account's webhook, so PayPal does not narrow it. Admins remove stored entries in PayPal settings.
+  `give_paypal_commerce_previous_webhook_ids` adds IDs for sites that lost theirs; those are not
+  listed in settings and can only be removed from the filter callback.
+- Last event times live in `give_paypal_commerce_{mode}_previous_webhook_events`. Events must not
+  write the trust list, or one in flight could restore an entry an admin just removed.
 - With no account connected, kept events are failed on purpose so PayPal retries them.
 - A different account cannot read the earlier account's subscriptions, so Give cannot manage them.
 

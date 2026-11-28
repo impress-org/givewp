@@ -51,19 +51,27 @@ class PreviousWebhook
     }
 
     /**
+     * Details that are not what was stored are read as empty.
+     *
      * @since TBD
      */
     public static function fromArray(array $data): self
     {
+        $accountEmail = $data['accountEmail'] ?? '';
+        $disconnectedAt = $data['disconnectedAt'] ?? 0;
+        $lastEventAt = $data['lastEventAt'] ?? null;
+
         return new self(
             $data['id'],
-            (string)($data['accountEmail'] ?? ''),
-            (int)($data['disconnectedAt'] ?? 0),
-            isset($data['lastEventAt']) ? (int)$data['lastEventAt'] : null
+            is_string($accountEmail) ? $accountEmail : '',
+            is_numeric($disconnectedAt) ? (int)$disconnectedAt : 0,
+            is_numeric($lastEventAt) ? (int)$lastEventAt : null
         );
     }
 
     /**
+     * The entry of the kept list. The last event is stored apart, see PreviousWebhooks.
+     *
      * @since TBD
      */
     public function toArray(): array
@@ -72,7 +80,6 @@ class PreviousWebhook
             'id' => $this->id,
             'accountEmail' => $this->accountEmail,
             'disconnectedAt' => $this->disconnectedAt,
-            'lastEventAt' => $this->lastEventAt,
         ];
     }
 

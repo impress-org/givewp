@@ -28,6 +28,11 @@ class PaymentCaptureRefundedTest extends TestCase
     private $requested = [];
 
     /**
+     * @var array Arguments of the last request.
+     */
+    private $requestArgs = [];
+
+    /**
      * @since TBD
      */
     public function testTheTokenIsOnlySentToPayPal(): void
@@ -55,6 +60,8 @@ class PaymentCaptureRefundedTest extends TestCase
         $this->listener($payments)->processEvent($this->event(self::CAPTURE_URL));
 
         $this->assertSame([self::CAPTURE_URL], $this->requested);
+        $this->assertSame('Bearer test-token', $this->requestArgs['headers']['Authorization']);
+        $this->assertSame(0, $this->requestArgs['redirection']);
     }
 
     /**
@@ -109,6 +116,7 @@ class PaymentCaptureRefundedTest extends TestCase
     {
         add_filter('pre_http_request', function ($pre, $args, $url) use ($code, $body) {
             $this->requested[] = $url;
+            $this->requestArgs = $args;
 
             return null === $code
                 ? new WP_Error('http_request_failed', 'timed out')
@@ -122,7 +130,9 @@ class PaymentCaptureRefundedTest extends TestCase
     private function listener(PaymentsRepository $payments): PaymentCaptureRefunded
     {
         $merchants = $this->createMock(MerchantDetails::class);
-        $merchants->method('getDetails')->willReturn(new MerchantDetail());
+        $merchant = new MerchantDetail();
+        $merchant->accessToken = 'test-token';
+        $merchants->method('getDetails')->willReturn($merchant);
 
         return new PaymentCaptureRefunded($payments, $merchants);
     }
