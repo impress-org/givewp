@@ -53,6 +53,7 @@ class PayPalWebhooks
      * Handles all webhook event requests. First it verifies that authenticity of the event with
      * PayPal, and then it passes the event along to the appropriate listener to finish.
      *
+     * @since TBD Fail kept events while disconnected, so PayPal retries them.
      * @since 2.8.0
      *
      * @throws Exception
@@ -60,6 +61,11 @@ class PayPalWebhooks
     public function handle()
     {
         if ( ! $this->merchantRepository->accountIsConnected()) {
+            // Events were kept after a disconnect. Failing makes PayPal send this one again.
+            if ($this->webhookRepository->hasKeptWebhooks()) {
+                throw new Exception('PayPal account is not connected; the event cannot be verified yet');
+            }
+
             return;
         }
 

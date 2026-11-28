@@ -4,8 +4,10 @@ namespace Give\PaymentGateways\PayPalCommerce;
 
 use Give\PaymentGateways\PayPalCommerce\Banners\PayPalDonationsSettingPageBanner;
 use Give\PaymentGateways\PayPalCommerce\Models\MerchantDetail;
+use Give\PaymentGateways\PayPalCommerce\Models\PreviousWebhook;
 use Give\PaymentGateways\PayPalCommerce\Repositories\MerchantDetails;
 use Give\PaymentGateways\PayPalCommerce\Repositories\Settings;
+use Give\PaymentGateways\PayPalCommerce\Repositories\Webhooks;
 use Give_HTML_Elements;
 use Give_License;
 
@@ -406,6 +408,7 @@ class AdminSettingFields
     /**
      * This function return html for "PayPal Connection" and "PayPal Sandbox Connection".
      *
+     * @since TBD List the earlier connections whose events are still accepted.
      * @since 4.19.1 Escape output.
      *
      * @param \stdClass $paypalSetting PayPal setting data.
@@ -492,6 +495,7 @@ class AdminSettingFields
                                 </span>
                             </div>
                         </div>
+                        <?php $this->printPreviousConnections($paypalSetting->mode, $canShowAccountInformation); ?>
                         <?php $this->printErrors($mechantDetailsRepository); ?>
                     </div>
                 </div>
@@ -499,6 +503,94 @@ class AdminSettingFields
         </tr>
         <?php
         return ob_get_clean();
+    }
+
+    /**
+     * Earlier connections whose events, renewals included, are still accepted.
+     *
+     * @since TBD
+     */
+    private function printPreviousConnections(string $mode, bool $isConnected): void
+    {
+        $repository = (clone give(Webhooks::class))->setMode($mode);
+        $current = $isConnected ? $repository->getWebhookConfig() : null;
+
+        $connections = array_filter(
+            $repository->previous()->all(),
+            static function (PreviousWebhook $webhook) use ($current) {
+                return ! $current || $webhook->id !== $current->id;
+            }
+        );
+
+        if (! $connections) {
+            return;
+        }
+        ?>
+        <div class="givewp-paypal-previous-connections">
+            <p>
+                <?php esc_html_e('Give still accepts PayPal events, including renewals, from these previous connections:', 'give'); ?>
+            </p>
+            <table class="widefat striped givewp-paypal-previous-connections__table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?php esc_html_e('Account', 'give'); ?></th>
+                        <th scope="col"><?php esc_html_e('Webhook', 'give'); ?></th>
+                        <th scope="col"><?php esc_html_e('Disconnected', 'give'); ?></th>
+                        <th scope="col"><?php esc_html_e('Last event', 'give'); ?></th>
+                        <th scope="col"><span class="screen-reader-text"><?php esc_html_e('Actions', 'give'); ?></span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($connections as $connection) : ?>
+                        <?php $this->printPreviousConnectionRow($connection, $mode); ?>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <p class="description">
+                <?php esc_html_e('Subscriptions from a different PayPal account must be cancelled or paused in that account, not from Give.', 'give'); ?>
+            </p>
+        </div>
+        <?php
+    }
+
+    /**
+     * @since TBD
+     */
+    private function printPreviousConnectionRow(PreviousWebhook $connection, string $mode): void
+    {
+        $lastEvent = $connection->lastEventAt
+            ? wp_date(give_date_format(), $connection->lastEventAt)
+            : __('None recorded yet', 'give');
+        $account = $connection->accountEmail ?: __('Unknown account', 'give');
+        $disconnected = $connection->disconnectedAt
+            ? wp_date(give_date_format(), $connection->disconnectedAt)
+            : __('Unknown', 'give');
+        ?>
+        <tr>
+            <td><?php echo esc_html($account); ?></td>
+            <td><code><?php echo esc_html($connection->getShortId()); ?></code></td>
+            <td><?php echo esc_html($disconnected); ?></td>
+            <td><?php echo esc_html($lastEvent); ?></td>
+            <td>
+                <button type="button" class="button-link button-link-delete js-givewp-paypal-forget-webhook"
+                        data-mode="<?php echo esc_attr($mode); ?>"
+                        data-webhook-id="<?php echo esc_attr($connection->id); ?>"
+                        data-nonce="<?php echo esc_attr(wp_create_nonce('give_paypal_commerce_forget_webhook')); ?>">
+                    <?php esc_html_e('Stop accepting', 'give'); ?>
+                    <span class="screen-reader-text">
+                        <?php
+                        printf(
+                            /* translators: 1: PayPal account email, 2: last characters of the webhook ID */
+                            esc_html__('events from %1$s, webhook %2$s', 'give'),
+                            esc_html($account),
+                            esc_html($connection->getShortId())
+                        );
+                        ?>
+                    </span>
+                </button>
+            </td>
+        </tr>
+        <?php
     }
 
     /**

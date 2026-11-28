@@ -8,7 +8,67 @@ import {__} from '@wordpress/i18n';
  */
 import {GiveConfirmModal, GiveErrorAlert} from '../../plugins/modal';
 
+/**
+ * Reload without the "just connected" parameters, so that notice is not shown again.
+ *
+ * @since TBD
+ */
+function reloadPayPalSettings() {
+    const url = new URL(window.location.href);
+
+    url.searchParams.delete('paypal-commerce-account-connected');
+    url.searchParams.delete('_wpnonce');
+    window.location.replace(url.toString());
+}
+
+/**
+ * Ask before no longer accepting the events of an earlier connection.
+ *
+ * @since TBD
+ */
+function confirmForgetWebhook(button) {
+    new GiveConfirmModal({
+        modalContent: {
+            title: givePayPalCommerce.translations.forgetWebhookTitle,
+            desc: givePayPalCommerce.translations.forgetWebhookWarning,
+        },
+        successConfirm: () => forgetWebhook(button),
+    }).render();
+}
+
+/**
+ * @since TBD
+ */
+function forgetWebhook(button) {
+    const body = new FormData();
+
+    body.append('action', 'give_paypal_commerce_forget_webhook');
+    body.append('mode', button.dataset.mode);
+    body.append('webhook-id', button.dataset.webhookId);
+    body.append('_ajax_nonce', button.dataset.nonce);
+
+    const showError = (message) => new GiveErrorAlert({modalContent: {desc: message}}).render();
+
+    fetch(ajaxurl, {method: 'POST', body})
+        .then((response) => response.json())
+        .then((response) => {
+            // An expired nonce answers -1, which has no message of its own.
+            if (!response.success) {
+                showError(response.data?.error ?? __('Something went wrong. Reload the page and try again.', 'give'));
+
+                return;
+            }
+
+            reloadPayPalSettings();
+        })
+        .catch(() => showError(__('Something went wrong. Reload the page and try again.', 'give')));
+}
+
 window.addEventListener('DOMContentLoaded', function () {
+    document
+        .querySelectorAll('.js-givewp-paypal-forget-webhook')
+        .forEach((button) => button.addEventListener('click', () => confirmForgetWebhook(button)));
+
     const donationStatus = document.getElementById('give-payment-status'),
         onBoardingButtons = document.querySelectorAll('button.js-give-paypal-on-boarding-handler'),
         disconnectPayPalAccountButtons = document.querySelectorAll('.js-give-paypal-disconnect-paypal-account'),
@@ -296,9 +356,6 @@ window.addEventListener('DOMContentLoaded', function () {
                 evt.preventDefault();
 
                 const button = evt.target;
-                const ButtonContainerEl = button.closest('div.connect-button-wrap');
-                const connectionSettingEl = ButtonContainerEl.querySelector('div.connection-setting');
-                const disConnectionSettingEl = ButtonContainerEl.querySelector('div.disconnection-setting');
                 let isConfirmed = false;
                 let keepWebhooks = true;
 
@@ -334,8 +391,8 @@ window.addEventListener('DOMContentLoaded', function () {
                                 return;
                             }
 
-                            connectionSettingEl.classList.remove('give-hidden');
-                            disConnectionSettingEl.classList.add('give-hidden');
+                            // The list of earlier connections is rendered by the server.
+                            reloadPayPalSettings();
                         });
                 };
 
