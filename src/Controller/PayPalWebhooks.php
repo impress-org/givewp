@@ -3,11 +3,13 @@
 namespace Give\Controller;
 
 use Give\Framework\Exceptions\Primitives\Exception;
+use Give\Framework\Exceptions\Primitives\HttpHeaderException;
 use Give\Log\Log;
 use Give\PaymentGateways\PayPalCommerce\DataTransferObjects\PayPalWebhookHeaders;
 use Give\PaymentGateways\PayPalCommerce\Repositories\MerchantDetails;
 use Give\PaymentGateways\PayPalCommerce\Repositories\Webhooks;
 use Give\PaymentGateways\PayPalCommerce\Webhooks\WebhookRegister;
+use Throwable;
 
 class PayPalWebhooks
 {
@@ -53,12 +55,51 @@ class PayPalWebhooks
      * Handles all webhook event requests. First it verifies that authenticity of the event with
      * PayPal, and then it passes the event along to the appropriate listener to finish.
      *
-     * @since TBD Fail kept events while disconnected, so PayPal retries them.
+     * @since TBD Fail kept events while disconnected, so PayPal retries them. Log every failure once.
      * @since 2.8.0
+     *
+     * @throws Throwable
+     */
+    public function handle()
+    {
+        $event = json_decode($this->getRequestBody(), false);
+
+        try {
+            $this->processRequest($event);
+        } catch (HttpHeaderException $exception) {
+            // PayPalWebhookHeaders has already logged it
+            throw $exception;
+        } catch (Throwable $throwable) {
+            $this->logFailure($event, $throwable);
+
+            throw $throwable;
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    protected function getRequestBody(): string
+    {
+        return (string)file_get_contents('php://input');
+    }
+
+    /**
+     * @since TBD
+     */
+    protected function getRequestHeaders(): array
+    {
+        return getallheaders();
+    }
+
+    /**
+     * @since TBD
+     *
+     * @param mixed $event The decoded request body, which is only an event when it is an object
      *
      * @throws Exception
      */
-    public function handle()
+    private function processRequest($event): void
     {
         if ( ! $this->merchantRepository->accountIsConnected()) {
             // Events were kept after a disconnect. Failing makes PayPal send this one again.
@@ -69,44 +110,53 @@ class PayPalWebhooks
             return;
         }
 
-        $event = json_decode(file_get_contents('php://input'), false);
-
         // If we receive an event that we're not expecting, just ignore it
-        if ( ! $this->webhookRegister->hasEventRegistered($event->event_type)) {
+        if ( ! is_object($event) || ! $this->webhookRegister->hasEventRegistered($event->event_type ?? null)) {
             return;
         }
 
-        $payPalHeaders = PayPalWebhookHeaders::fromHeaders(getallheaders());
+        $payPalHeaders = PayPalWebhookHeaders::fromHeaders($this->getRequestHeaders());
 
         if (! $this->webhookRepository->verifyEventSignature($event, $payPalHeaders)) {
-            Log::http(
-                'Failed webhook event verification',
-                [
-                    'category' => 'PayPal Commerce Webhook',
-                    'merchant' => $this->merchantRepository->getDetails(),
-                    'event' => $event,
-                    'headers' => getallheaders(),
-                ]
-            );
-
             throw new Exception('Failed event verification');
         }
 
-        try {
-            $this->webhookRegister
-                ->getEventHandler($event->event_type)
-                ->processEvent($event);
-        } catch (Exception $exception) {
-            $eventType = empty($event->event_type) ? 'Unknown' : $event->event_type;
+        $this->webhookRegister
+            ->getEventHandler($event->event_type)
+            ->processEvent($event);
+    }
 
-            Log::http(
-                "Error processing webhook: {$eventType}",
-                [
-                    'category' => 'PayPal Commerce Webhook',
-                    'Webhook Event' => $event
-                ]
-            );
-            throw $exception;
-        }
+    /**
+     * The error names the event and the subscription, never the donor, and is written even without
+     * debug logging. The full payload is only kept in debug mode.
+     *
+     * @since TBD
+     *
+     * @param mixed $event
+     */
+    private function logFailure($event, Throwable $throwable): void
+    {
+        $eventType = $event->event_type ?? null;
+        $resourceId = $event->resource->id ?? null;
+        $isSubscriptionEvent = is_string($eventType) && strpos($eventType, 'BILLING.SUBSCRIPTION.') === 0;
+        $headers = $this->getRequestHeaders();
+
+        Log::error('PayPal webhook event was not processed', [
+            'category' => 'PayPal Commerce Webhook',
+            'reason' => $throwable->getMessage(),
+            'event type' => $eventType,
+            'event id' => $event->id ?? null,
+            'resource id' => $resourceId,
+            'subscription id' => $isSubscriptionEvent ? $resourceId : ($event->resource->billing_agreement_id ?? null),
+            'transmission id' => PayPalWebhookHeaders::getTransmissionId($headers),
+            'file' => basename($throwable->getFile()),
+            'line' => $throwable->getLine(),
+        ]);
+
+        Log::debug('PayPal webhook event payload', [
+            'category' => 'PayPal Commerce Webhook',
+            'event' => $event,
+            'headers' => $headers,
+        ]);
     }
 }
