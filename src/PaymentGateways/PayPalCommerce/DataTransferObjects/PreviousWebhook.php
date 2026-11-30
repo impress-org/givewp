@@ -1,6 +1,6 @@
 <?php
 
-namespace Give\PaymentGateways\PayPalCommerce\Models;
+namespace Give\PaymentGateways\PayPalCommerce\DataTransferObjects;
 
 /**
  * A webhook of an earlier connection that is still registered in PayPal.

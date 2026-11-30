@@ -3,7 +3,7 @@
 namespace Give\PaymentGateways\PayPalCommerce\Repositories;
 
 use Give\Log\Log;
-use Give\PaymentGateways\PayPalCommerce\Models\PreviousWebhook;
+use Give\PaymentGateways\PayPalCommerce\DataTransferObjects\PreviousWebhook;
 
 /**
  * The webhooks kept after a disconnect, for one mode. Events of subscriptions made with them keep

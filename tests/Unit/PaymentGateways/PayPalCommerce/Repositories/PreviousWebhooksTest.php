@@ -11,7 +11,7 @@ use stdClass;
  * @since TBD
  *
  * @covers \Give\PaymentGateways\PayPalCommerce\Repositories\PreviousWebhooks
- * @covers \Give\PaymentGateways\PayPalCommerce\Models\PreviousWebhook
+ * @covers \Give\PaymentGateways\PayPalCommerce\DataTransferObjects\PreviousWebhook
  */
 class PreviousWebhooksTest extends TestCase
 {
