@@ -4,6 +4,15 @@ on:
     release:
         types: [ released ]
 
+# One deploy at a time, shared with release-dashboard-deploy.yml: both write to the same WordPress.org
+# SVN. A release this workflow deploys was published by hand; one the dashboard deploys never reaches
+# this workflow, since it is published with a workflow's own token.
+# GitHub keeps one pending run per group and cancels an older pending run when a third arrives;
+# `queue: max` would keep them all, once actionlint accepts the key (rhysd/actionlint#654).
+concurrency:
+    group: deploy-wordpress-org
+    cancel-in-progress: false
+
 jobs:
     tests:
         uses: ./.github/workflows/wordpress.yml
@@ -28,6 +37,8 @@ jobs:
                     php-version: 7.4
                     extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, mysql, mysqli, pdo_mysql, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
                     coverage: none
+                env:
+                    use_builds_cache: true
 
             -   uses: actions/setup-node@v7
                 with:

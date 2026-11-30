@@ -5,7 +5,7 @@ Tags: donation, donate, recurring donations, fundraising, crowdfunding
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.19.1.1
+Stable tag: 4.20.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -273,6 +273,39 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Use almost any payment gateway integration with GiveWP through our add-ons or by creating your own add-on.
 
 == Changelog ==
+= [4.20.0] 2026-11-25 =
+
+* Enhancement - The Reports page now loads much faster on sites with hundreds of thousands of donations
+* Feature - Added automatic Stripe webhook setup when an account is connected, webhook endpoint management for each connected account, and an email when a webhook endpoint stops working.
+* Fix - Prevented a fatal error and an empty Donor Dashboard Donation History when a donation's subscription had been permanently deleted, and kept a donation whose receipt fails to build from stopping the donor's other donations from loading.
+* Fix - Prevented blank donation form fields from erasing saved donor profile data when a returning donor submits a later donation.
+* Fix - Resolved an issue where a logged-in user with the Subscriber role was not connected to their existing donor profile. The donor is linked to the user when the user opens the Donor Dashboard from an email access link sent to the account email address.
+* Fix - Resolved an issue where a Stripe invoice that is not linked to a subscription caused a fatal error.
+* Fix - Resolved an issue where PayPal Donations asked donors for a shipping address, which failed debit and credit card donations with SHIPPING_ADDRESS_MISSING and stored addresses on donations that never requested them.
+* Fix - Resolved an issue where Recent Transactions on the donor details page showed completed renewals as Pending, or showed no transactions for donors with fewer than five donations.
+* Fix - Resolved an issue where recurring donations declined by Stripe still showed as active subscriptions.
+* Fix - Updated more of the codebase to meet the official WordPress Plugin Check guidelines.
+* Security - Added additional validation to donor address data.
+* Security - Improved handling of comment text in donation forms.
+* Security - Improved handling of donor email access links and donor-dashboard password updates.
+
+= [4.19.2.2] 2026-11-23 =
+
+* Security - Added additional protection to the admin requests that load the donation form text editor and the donation level dropdown. Reported by Santh.
+
+= [4.19.2.1] 2026-11-17 =
+
+* Security - Added additional permission checks to the donor list REST API endpoint.
+* Security - Added additional protection to the donor email access.
+* Security - Improved anonymous donor filtering in the donor search results. Reported by Vũ Quang Huy.
+* Security - Improved security on the donation confirmation receipt.
+* Security - Improved Stripe account data security in the Visual Form Builder. Reported by Pasi Nuwan Senevi.
+
+= [4.19.2] 2026-11-12 =
+
+* Fix - Allowed PayPal Donations on v2 forms to accept a donation at the form's maximum amount when Fee Recovery adds its fee.
+* Fix - Resolved an issue where Stripe ACH donations that require microdeposit verification stayed in a Processing state with no donor instructions. Donors were emailed a hosted verification link and the verification was recorded on the donation.
+
 = [4.19.1.1] 2026-11-03 =
 
 * Feature - Added support for Nexcess Plugin Stack licenses
