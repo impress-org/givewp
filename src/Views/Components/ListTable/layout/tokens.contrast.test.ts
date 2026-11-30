@@ -5,14 +5,34 @@ import {contrastRatio, readCustomProperties} from './contrast';
 const tokens = readCustomProperties(readFileSync(join(__dirname, '_tokens.scss'), 'utf8'));
 const T = (name: string) => tokens[`--givewp-list-table-${name}`];
 
-// The status colors are WordPress admin tokens, so they are not in `_tokens.scss`. The fallback hex values
-// are read from `InterweaveSSR/styles.scss`. The selected row is the stock 4% admin color on white.
+// The status and goal icons are graphics, so they need 3:1. Their hex values are read from the files
+// that draw them. The selected row is the stock 4% admin color on white.
 const statusStyles = readFileSync(join(__dirname, '..', 'InterweaveSSR', 'styles.scss'), 'utf8');
-const statusFallback = (token: string) =>
-    new RegExp(`var\\(--wpds-color-${token}, (#[0-9a-f]{6})\\)`, 'i').exec(statusStyles)?.[1] as string;
-const STATUS_RED = statusFallback('stroke-interactive-error');
-const STATUS_AMBER = statusFallback('stroke-surface-warning-strong');
+const goalView = readFileSync(
+    join(__dirname, '..', '..', '..', '..', 'Framework', 'ListTable', 'Views', 'GoalProgress.php'),
+    'utf8'
+);
 const SELECTED_ROW = '#f7f8fe';
+const statusColors = [...statusStyles.matchAll(/var\(--givewp-[a-z]+-\d+, (#[0-9a-f]{6})\)/gi)].map((match) => match[1]);
+const goalColor = (name: string) => new RegExp(`const ${name} = '(#[0-9a-f]{6})'`, 'i').exec(goalView)?.[1] as string;
+// The ring track is left out on purpose: it carries nothing that the percentage beside it does not say.
+const goalColors = [
+    goalColor('RING_COLOR'),
+    /&__check \{[^}]*background-color: (#[0-9a-f]{6})/i.exec(statusStyles)?.[1] as string,
+];
+
+describe('status and goal graphics', () => {
+    it('reads the colors', () => {
+        expect(statusColors.length).toBeGreaterThanOrEqual(10);
+        goalColors.forEach((color) => expect(color).toBeDefined());
+    });
+
+    it.each([...new Set([...statusColors, ...goalColors])])('%s passes 3:1 on every row background', (color) => {
+        ['#ffffff', T('row-hover'), SELECTED_ROW].forEach((background) => {
+            expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(3);
+        });
+    });
+});
 
 describe('list table tokens', () => {
     it.each([
@@ -22,12 +42,6 @@ describe('list table tokens', () => {
         ['secondary text on hover row', T('text-secondary'), T('row-hover'), 4.5],
         // Table text is read at 13px, so the secondary gray passes the stricter 7:1 on white.
         ['secondary text on white (AAA)', T('text-secondary'), '#ffffff', 7],
-        ['failed status text on white', STATUS_RED, '#ffffff', 4.5],
-        ['failed status text on hover row', STATUS_RED, T('row-hover'), 4.5],
-        ['failed status text on selected row', STATUS_RED, SELECTED_ROW, 4.5],
-        ['attention status text (amber) on white', STATUS_AMBER, '#ffffff', 4.5],
-        ['attention status text (amber) on hover row', STATUS_AMBER, T('row-hover'), 4.5],
-        ['attention status text (amber) on selected row', STATUS_AMBER, SELECTED_ROW, 4.5],
         ['control edge on white (UI edge)', T('control-edge'), '#ffffff', 3],
         ['tag text on the neutral status fill', T('tag-text'), T('status-neutral-bg'), 4.5],
         ['test badge text on its fill', T('text'), T('test-badge-bg'), 4.5],

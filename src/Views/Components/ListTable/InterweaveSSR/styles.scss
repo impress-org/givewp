@@ -1,8 +1,11 @@
 @use '../layout/breakpoints' as *;
 @use '@givewp/css/Safe-Rem/functions' as *;
 
-// The check of a finished thing: a completed status and a reached goal.
+// The check of a completed status.
 $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 18.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm11.53-1.47-1.06-1.06L11 12.94l-1.47-1.47-1.06 1.06L11 15.06l4.53-4.53Z'/%3E%3C/svg%3E");
+
+// The mark of a reached goal: a solid circle with the check cut out, so it does not read as a status.
+$icon-achieved: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16'%3E%3Cpath fill-rule='evenodd' d='M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm11.53-1.47-1.06-1.06L11 12.94l-1.47-1.47-1.06 1.06L11 15.06l4.53-4.53Z'/%3E%3C/svg%3E");
 
 .interweave {
     // Status and type show as plain text. The WordPress `p` margin would make every row taller.
@@ -10,7 +13,8 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         margin: 0;
     }
 
-    // Status is a small icon and the word, like the Site Editor. The icon is a mask in the text color.
+    // Status is a small icon and the word, like the Site Editor. The icon is a mask in the color of the status;
+    // the word keeps the text color of the cell. The hues are the ones the status pills used before.
     // A value with no rule below (a new status) gets a blank icon space, so the words line up.
     .statusBadge {
         display: inline-flex;
@@ -23,7 +27,7 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
             inline-size: 24px;
             block-size: 24px;
             margin-inline-start: -4px;
-            background-color: currentColor;
+            background-color: var(--icon-color, var(--givewp-grey-500, #737373));
             mask: var(--icon, linear-gradient(#0000, #0000)) center / contain no-repeat;
         }
 
@@ -65,16 +69,49 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
             --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M5.5 12a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0ZM12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-.75 12v-1.5h1.5V16h-1.5Zm0-8v5h1.5V8h-1.5Z'/%3E%3C/svg%3E");
         }
 
-        // Color only for the statuses that need a look. The icon shape and the word still tell them apart.
-        &--failed,
-        &--failing {
-            color: var(--wpds-color-stroke-interactive-error, #cc1818);
+        // A value with no color rule (inactive, archived, paused) keeps the gray icon.
+        &--completed {
+            --icon-color: var(--givewp-emerald-700, #078c4a);
         }
 
-        &--refunded,
-        &--expired,
+        &--publish,
+        &--active {
+            --icon-color: var(--givewp-green-600, #2d802f);
+        }
+
+        &--pending,
+        &--processing {
+            --icon-color: var(--givewp-blue-500, #0b72d9);
+        }
+
+        &--refunded {
+            --icon-color: var(--givewp-blue-700, #074a8c);
+        }
+
+        &--failed,
+        &--cancelled,
+        &--abandoned,
+        &--revoked,
+        &--expired {
+            --icon-color: var(--givewp-red-600, #a62308);
+        }
+
+        &--trash,
+        &--trashed {
+            --icon-color: var(--givewp-red-700, #8c1700);
+        }
+
+        &--failing,
         &--suspended {
-            color: var(--wpds-color-stroke-surface-warning-strong, #926300);
+            --icon-color: var(--givewp-yellow-700, #8c7607);
+        }
+
+        &--draft {
+            --icon-color: var(--givewp-orange-600, #a66710);
+        }
+
+        &--upgraded {
+            --icon-color: var(--givewp-purple-500, #2511a6);
         }
 
         @media (forced-colors: active) {
@@ -192,13 +229,13 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         }
     }
 
-    // A progress ring beside the target. Once the goal is met, the Completed status check replaces the ring and
-    // "Goal achieved" replaces the percentage. It is as quiet as the Status cell: the text color of the cell,
-    // no bold, and the same 24px icon box.
+    // A progress ring beside the target. Once the goal is met, a solid green check replaces the ring and
+    // "Goal achieved" replaces the percentage. Only the ring and the check have color: the text keeps the cell
+    // color, with no bold. The ring and the check are 20px, a little larger than the status circle.
     .givewp-goal-progress {
         align-items: center;
         display: inline-flex;
-        gap: 4px;
+        gap: 8px;
 
         // On the narrowest phones a long amount does not fit beside the ring, so it moves under it.
         @media (max-width: $givewp-list-table-narrow) {
@@ -209,14 +246,8 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         &__check {
             box-sizing: border-box;
             flex-shrink: 0;
-            height: 24px;
-            width: 24px;
-            margin-inline-start: -4px;
-        }
-
-        // The ring is as wide as the circle of the status icons.
-        &__ring {
-            padding: 4px;
+            height: 20px;
+            width: 20px;
         }
 
         &__ring-image {
@@ -226,8 +257,8 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         }
 
         &__check {
-            background-color: currentColor;
-            mask: $icon-completed center / contain no-repeat;
+            background-color: #19661c;
+            mask: $icon-achieved center / contain no-repeat;
             display: none;
 
             @media (forced-colors: active) {
@@ -248,8 +279,8 @@ $icon-completed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
             // A phone card has no room for the target on one line: it wraps instead of being cut off. It stays
             // beside the ring while it has 7rem there.
             @media (max-width: $givewp-list-table-narrow) {
-                flex: 1 1 7rem;
-                min-inline-size: 0;
+                flex: 1 1 0;
+                min-inline-size: 7rem;
                 white-space: normal;
             }
         }

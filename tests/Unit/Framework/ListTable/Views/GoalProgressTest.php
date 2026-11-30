@@ -36,13 +36,16 @@ class GoalProgressTest extends TestCase
     }
 
     /**
-     * A see-through track stays quieter than the arc on white, on selected rows and in dark high contrast.
+     * A calm track as wide as the arc. The track only decorates: the percentage is written beside the ring.
      *
      * @since TBD
      */
-    public function testDrawsTheTrackAsASeeThroughGray(): void
+    public function testDrawsALightTrackAsWideAsTheGreenArc(): void
     {
-        $this->assertStringContainsString('stroke-opacity=&#039;0.25&#039;', GoalProgress::render(7, 40, '$100 raised'));
+        $html = GoalProgress::render(7, 40, '$100 raised');
+
+        $this->assertStringContainsString('stroke=&#039;%23c3c4c7&#039; stroke-width=&#039;4&#039;', $html);
+        $this->assertStringContainsString('stroke=&#039;%2319661c&#039; stroke-width=&#039;4&#039;', $html);
     }
 
     /**
@@ -53,7 +56,7 @@ class GoalProgressTest extends TestCase
         $html = GoalProgress::render(7, -5, '$100 raised');
 
         $this->assertStringContainsString('aria-valuenow="0"', $html);
-        // The track has the same gray, so the empty ring is told by an arc with no stroke.
+        // At 0% only the track shows: the arc has no stroke.
         $this->assertStringContainsString('stroke=&#039;none&#039;', $html);
     }
 
@@ -64,7 +67,7 @@ class GoalProgressTest extends TestCase
     {
         $html = GoalProgress::render(7, 3, '$100 raised');
 
-        $this->assertStringContainsString('stroke=&#039;%23646970&#039;', $html);
+        $this->assertStringContainsString('stroke=&#039;%2319661c&#039;', $html);
         $this->assertStringContainsString('stroke-dasharray=&#039;0 100&#039;', $html);
     }
 
