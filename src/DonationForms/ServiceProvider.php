@@ -3,9 +3,10 @@
 namespace Give\DonationForms;
 
 use Exception;
-use Give\DonationForms\OrphanedForms\Actions\Assets as OrphanedFormsAssets;
 use Give\DonationForms\Actions\AddHoneyPotFieldToDonationForms;
 use Give\DonationForms\Actions\DispatchDonateControllerDonationCreatedListeners;
+use Give\DonationForms\Actions\GenerateExternalEmbedScriptUrl;
+use Give\DonationForms\Actions\GetExternalEmbedScriptData;
 use Give\DonationForms\Actions\DispatchDonateControllerSubscriptionCreatedListeners;
 use Give\DonationForms\Actions\PrintFormMetaTags;
 use Give\DonationForms\Actions\RegisterFormEntity;
@@ -103,11 +104,6 @@ class ServiceProvider implements ServiceProviderInterface
         ]);
 
         /**
-         * @since 4.2.0
-         */
-        Hooks::addAction('admin_init', OrphanedFormsAssets::class);
-
-        /**
          * @since 3.16.0
          * Print form meta tags
          */
@@ -194,11 +190,17 @@ class ServiceProvider implements ServiceProviderInterface
         Route::post('authenticate', AuthenticationRoute::class);
 
         /**
+         * @since 4.17.0
+         */
+        Route::script(GenerateExternalEmbedScriptUrl::URI, GIVE_PLUGIN_DIR . 'build/donationFormExternalEmbed.js')
+            ->localize('givewpDonationFormEmbed', new GetExternalEmbedScriptData());
+
+        /**
          * @since 3.22.0 Add locale support
          * @since 3.0.0
          */
         Route::get('donation-form-view', static function (array $request) {
-            ini_set('display_errors', 0);
+            ini_set('display_errors', 0); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- keeps PHP warnings out of the HTML document this route prints into the donation form iframe; it only changes this request.
             $routeData = DonationFormViewRouteData::fromRequest($request);
 
             if ($locale = $request['locale'] ?? '') {
@@ -213,7 +215,7 @@ class ServiceProvider implements ServiceProviderInterface
          * @since 3.0.0
          */
         Route::get('donation-confirmation-receipt-view', static function (array $request) {
-            ini_set('display_errors', 0);
+            ini_set('display_errors', 0); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- keeps PHP warnings out of the HTML document this route prints into the donation form iframe; it only changes this request.
             $routeData = DonationConfirmationReceiptViewRouteData::fromRequest($request);
 
             if ($locale = $request['locale'] ?? '') {
@@ -228,8 +230,8 @@ class ServiceProvider implements ServiceProviderInterface
          * @since 3.0.0
          */
         Route::post('donation-form-view-preview', static function () {
-            ini_set('display_errors', 0);
-            $requestData = (new SanitizeDonationFormPreviewRequest())($_REQUEST);
+            ini_set('display_errors', 0); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- keeps PHP warnings out of the HTML document this route prints into the donation form iframe; it only changes this request.
+            $requestData = (new SanitizeDonationFormPreviewRequest())($_REQUEST); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- preview request from the form builder; the action only unslashes. The form id is cast to int, settings and blocks are parsed from JSON into typed objects, and the preview renders them without saving anything.
             $routeData = DonationFormPreviewRouteData::fromRequest($requestData);
 
             if ($locale = $requestData['locale'] ?? '') {

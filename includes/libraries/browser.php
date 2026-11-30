@@ -144,7 +144,7 @@
  *   Removed Netscape checks (matches heavily with firefox & mozilla)
  *
  */
-class Browser {
+class Browser { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- vendored Browser detection library (copy modified for EDD); class name stays as upstream.
 	public $_agent = '';
 	public $_browser_name = '';
 	public $_version = '';
@@ -232,7 +232,7 @@ class Browser {
 	 * Reset all properties
 	 */
 	function reset() {
-		$this->_agent        = isset( $_SERVER['HTTP_USER_AGENT'] ) ? $_SERVER['HTTP_USER_AGENT'] : "";
+		$this->_agent        = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : "";
 		$this->_browser_name = $this->BROWSER_UNKNOWN;
 		$this->_version      = $this->VERSION_UNKNOWN;
 		$this->_platform     = $this->PLATFORM_UNKNOWN;

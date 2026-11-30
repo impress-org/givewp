@@ -75,6 +75,9 @@ const legacyStyleEntry = {
         __dirname,
         'node_modules/@givewp/design-system-foundation/css/foundation.css'
     ),
+    // intl-tel-input styles for the legacy donor screen phone field (IntlTelInput::getCssUrl()). Built
+    // as an entry so its flag images resolve to the copies webpack already emits in build/images.
+    'assets/dist/css/intl-tel-input': path.resolve(__dirname, 'node_modules/intl-tel-input/build/css/intlTelInput.css'),
 };
 
 /**
@@ -116,7 +119,6 @@ const legacyScriptsEntry = {
     'assets/dist/js/donation-options': srcPath('Promotions/InPluginUpsells/resources/js/donation-options.ts'),
     'assets/dist/js/payment-gateway': srcPath('Promotions/InPluginUpsells/resources/js/payment-gateway.ts'),
     'assets/dist/js/welcome-banner': srcPath('Promotions/WelcomeBanner/resources/js/index.tsx'),
-    'assets/dist/js/orphaned-forms-list-table': srcPath('DonationForms/OrphanedForms/resources/index.tsx'),
     'assets/dist/js/parent-page': assetPath('src/js/plugins/form-template/parent-page.js'),
     'assets/dist/js/utils': assetPath('src/js/plugins/form-template/utils.js'),
     'assets/dist/js/iframe-content': assetPath('src/js/plugins/form-template/iframe-content.js'),
@@ -164,6 +166,7 @@ const entry = {
     donationFormRegistrars: srcPath('DonationForms/resources/registrars/index.ts'),
     donationFormEmbed: srcPath('DonationForms/resources/embed.ts'),
     donationFormEmbedInside: srcPath('DonationForms/resources/embedInside.ts'),
+    donationFormExternalEmbed: srcPath('DonationForms/resources/externalEmbed/index.ts'),
     eventTicketsBlock: srcPath('EventTickets/resources/blocks/index.ts'),
     eventTicketsTemplate: srcPath('EventTickets/resources/templates/index.ts'),
     stripePaymentElementGateway: srcPath(
@@ -184,6 +187,7 @@ const entry = {
     twoPanelStepsFormLayoutCss: srcPath('DonationForms/FormDesigns/TwoPanelStepsFormLayout/css/main.scss'),
     donationConfirmationReceiptApp: srcPath('DonationForms/resources/receipt/DonationConfirmationReceiptApp.tsx'),
     baseFormDesignCss: srcPath('DonationForms/resources/styles/base.scss'),
+    donationFormSkeletonCss: srcPath('DonationForms/resources/styles/skeleton.scss'),
     formBuilderApp: srcPath('FormBuilder/resources/js/form-builder/src/index.tsx'),
     formBuilderRegistrars: srcPath('FormBuilder/resources/js/registrars/index.ts'),
     formTaxonomySettings: srcPath('FormTaxonomies/resources/form-builder/index.tsx'),
@@ -254,6 +258,25 @@ const plugins = [
                 from: assetPath('src/fonts'),
                 to: path.resolve(__dirname, 'build/assets/dist/fonts'),
             },
+            // intl-tel-input files served from the plugin instead of a CDN (see IntlTelInput.php).
+            // `minimized` keeps the production build from minifying them again, so they ship as published.
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/build/js/intlTelInput.min.js'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/intlTelInput.min.js'),
+                toType: 'file',
+                info: {minimized: true},
+            },
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/build/js/utils.js'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/utils.js'),
+                toType: 'file',
+                info: {minimized: true},
+            },
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/LICENSE'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/LICENSE.txt'),
+                toType: 'file',
+            },
         ],
     }),
     // Generate RTL files
@@ -285,12 +308,43 @@ const plugins = [
  */
 module.exports = {
     ...defaultConfig,
+    // Persist the build cache under .cache/webpack so repeat builds, locally and in CI, only
+    // recompile what changed. It lives outside node_modules because `npm ci` deletes node_modules
+    // first, and pup's build (.puprc) runs `npm ci` right before `npm run build`, so a cache in
+    // there never lives long enough to be used. .cache is git-ignored and kept out of the plugin zip
+    // by .distignore. Webpack invalidates entries by content hash, so a stale cache is safe.
+    cache: {
+        type: 'filesystem',
+        cacheDirectory: path.resolve(__dirname, '.cache/webpack'),
+        buildDependencies: {
+            config: [__filename],
+        },
+    },
     resolve: {
         ...defaultConfig.resolve,
         alias,
     },
     entry,
     plugins,
+    module: {
+        ...defaultConfig.module,
+        rules: [
+            /**
+             * `import css from './styles.scss?inline'` yields the compiled CSS as a string instead of an
+             * extracted file. The external embed script injects its styles this way because the route
+             * that serves it sends one JS file and nothing else.
+             */
+            ...defaultConfig.module.rules.map((rule) =>
+                String(rule.test).includes('sc|sa') ? {...rule, resourceQuery: {not: [/inline/]}} : rule
+            ),
+            {
+                test: /\.(sc|sa)ss$/,
+                resourceQuery: /inline/,
+                type: 'asset/source',
+                use: ['sass-loader'],
+            },
+        ],
+    },
     optimization: {
         ...defaultConfig.optimization,
         splitChunks: {

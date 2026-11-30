@@ -185,6 +185,7 @@ class DonationController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
      * @since 4.6.0
      */
     public function get_items($request)
@@ -226,6 +227,7 @@ class DonationController extends WP_REST_Controller
             $query->whereIn('post_status', (array)$status);
         }
 
+        $totalQuery = clone $query;
         $query
             ->limit($perPage)
             ->offset(($page - 1) * $perPage)
@@ -243,7 +245,7 @@ class DonationController extends WP_REST_Controller
             );
         }, $donations);
 
-        $totalDonations = empty($donations) ? 0 : Donation::query()->count();
+        $totalDonations = empty($donations) ? 0 : $totalQuery->count();
         $totalPages = (int)ceil($totalDonations / $perPage);
 
         $response = rest_ensure_response($donations);
@@ -901,6 +903,7 @@ class DonationController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.19.0 Allow a null campaignId for donations to standalone forms
      * @since 4.13.0 Updated schema to match actual response, add schema description
      * @since 4.8.0 Change default status to complete
      * @since 4.7.0 Change title to givewp/donation and add custom fields schema
@@ -986,8 +989,8 @@ class DonationController extends WP_REST_Controller
                     'default' => false,
                 ],
                 'campaignId' => [
-                    'type' => 'integer',
-                    'description' => esc_html__('Campaign ID', 'give'),
+                    'type' => ['integer', 'null'],
+                    'description' => esc_html__('Campaign ID, or null for a donation to a standalone form', 'give'),
                 ],
                 'formId' => [
                     'type' => 'integer',

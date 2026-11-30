@@ -21,15 +21,17 @@ class HoneyPotRule implements ValidationRule
     }
 
     /**
+     * @since 4.17.0 Declare the nullable parameter explicitly.
      * @since 3.16.2
      */
-    public static function fromString(string $options = null): ValidationRule
+    public static function fromString(?string $options = null): ValidationRule
     {
         return new self();
     }
 
     /**
-    * @since 3.16.2
+     * @since 4.19.1 Escape exception message.
+     * @since 3.16.2
      * @throws SpamDonationException
      */
     public function __invoke($value, Closure $fail, string $key, array $values)
@@ -39,7 +41,7 @@ class HoneyPotRule implements ValidationRule
                 'formId' => $values['formId'] ?? null,
             ]);
 
-            throw new SpamDonationException(__('Thank you for the submission!', 'give'));
+            throw new SpamDonationException(esc_html__('Thank you for the submission!', 'give'));
         }
     }
 }

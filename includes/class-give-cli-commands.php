@@ -171,6 +171,7 @@ class GIVE_CLI_COMMAND {
 	 * wp give forms --id=103
 	 * wp give forms --number=103
 	 *
+	 * @since 4.19.1 Add translators comments.
 	 * @since         1.7
 	 * @access        public
 	 *
@@ -279,6 +280,7 @@ class GIVE_CLI_COMMAND {
 			$is_table_first_row_set = false;
 			$table_column_count     = 0;
 
+			/* translators: %d: Number of donation forms */
 			WP_CLI::line( $this->color_message( sprintf( __( '%d donation forms found', 'give' ), count( $forms['forms'] ) ), '', false ) );
 
 			foreach ( $forms['forms'] as $index => $form_data ) {
@@ -365,6 +367,8 @@ class GIVE_CLI_COMMAND {
 	 * wp give donors --number=1000
 	 * wp give donors --form-id=1024
 	 *
+	 * @since 4.20.0 Use wp_is_writable() to check the CSV file.
+	 * @since 4.19.1 Use gmdate() and wp_date() instead of date(), and add translators comments.
 	 * @since         1.7
 	 * @access        public
 	 *
@@ -418,6 +422,7 @@ class GIVE_CLI_COMMAND {
 				$donor_id = Give()->donors->add( $args );
 
 				if ( $donor_id ) {
+					/* translators: %d: Donor ID */
 					WP_CLI::line( $this->color_message( sprintf( __( 'Donor #%d created successfully', 'give' ), $donor_id ) ) );
 				} else {
 					WP_CLI::error( __( 'Failed to create donor', 'give' ) );
@@ -427,6 +432,7 @@ class GIVE_CLI_COMMAND {
 				$email = $name = false;
 			}
 
+			/* translators: 1: Number of donors, 2: Number of seconds */
 			WP_CLI::line( $this->color_message( sprintf( __( '%1$d donors created in %2$d seconds', 'give' ), $number, time() - $start ) ) );
 
 		} else {
@@ -547,14 +553,16 @@ class GIVE_CLI_COMMAND {
 					break;
 
 				case 'csv':
-					$file_path = trailingslashit( WP_CONTENT_DIR ) . 'uploads/give_donors_' . date( 'Y_m_d_s', current_time( 'timestamp' ) ) . '.csv';
+					$file_path = trailingslashit( WP_CONTENT_DIR ) . 'uploads/give_donors_' . wp_date( 'Y_m_d_s', current_time( 'timestamp' ), new DateTimeZone( 'UTC' ) ) . '.csv';
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- WP-CLI only; fputcsv() below needs a file handle, and WP_Filesystem has no handle API.
 					$fp        = fopen( $file_path, 'w' );
 
-					if ( is_writable( $file_path ) ) {
+					if ( wp_is_writable( $file_path ) ) {
 						foreach ( $table_data as $fields ) {
 							fputcsv( $fp, $fields );
 						}
 
+						// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the handle opened above for fputcsv().
 						fclose( $fp );
 
 						WP_CLI::success( "Donors list csv created successfully: {$file_path}" );
@@ -585,6 +593,7 @@ class GIVE_CLI_COMMAND {
 	 * wp give donations
 	 * wp give donations --number=100
 	 *
+	 * @since 4.19.1 Add translators comments.
 	 * @since         1.7
 	 * @access        public
 	 *
@@ -626,6 +635,7 @@ class GIVE_CLI_COMMAND {
 		self::$counter = 1;
 
 		foreach ( $donations['donations'] as $key => $donation ) {
+			/* translators: 1: Position in the list, 2: Donation ID */
 			$this->color_main_heading( sprintf( __( '%1$s. Donation #%2$s', 'give' ), self::$counter, $donation['ID'] ), 'Y' );
 			self::$counter ++;
 
@@ -769,6 +779,7 @@ class GIVE_CLI_COMMAND {
 	/**
 	 * Delete all form stat transient
 	 *
+	 * @since 4.19.1 Remove the quotes around the placeholders.
 	 * @since     1.7
 	 * @access    private
 	 *
@@ -777,9 +788,9 @@ class GIVE_CLI_COMMAND {
 	private function delete_stats_transients() {
 		global $wpdb;
 
-		$stat_option_names = $wpdb->get_results(
+		$stat_option_names = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WP-CLI command; finds stats transient rows in wp_options by name pattern, which get_option() cannot do.
 			$wpdb->prepare(
-				"SELECT option_name FROM {$wpdb->options} where (option_name LIKE '%s' OR option_name LIKE '%s')",
+				"SELECT option_name FROM {$wpdb->options} where (option_name LIKE %s OR option_name LIKE %s)",
 				array(
 					'%_transient_give_stats_%',
 					'%give_cache%',
@@ -942,6 +953,7 @@ class GIVE_CLI_COMMAND {
 	/**
 	 * Get random user name
 	 *
+	 * @since 4.20.0 Use wp_rand() to pick the names.
 	 * @since 1.8.17
 	 * @return string
 	 */
@@ -975,10 +987,10 @@ class GIVE_CLI_COMMAND {
 		);
 
 		// Generate a random forename.
-		$random_name = $names[ mt_rand( 0, sizeof( $names ) - 1 ) ];
+		$random_name = $names[ wp_rand( 0, sizeof( $names ) - 1 ) ];
 
 		// Generate a random surname.
-		$random_surname = $surnames[ mt_rand( 0, sizeof( $surnames ) - 1 ) ];
+		$random_surname = $surnames[ wp_rand( 0, sizeof( $surnames ) - 1 ) ];
 
 		// Generate name.
 		$name = "{$random_name} {$random_surname}";
@@ -1126,6 +1138,7 @@ class GIVE_CLI_COMMAND {
 	 * @param array $pos   Array of positional arguments.
 	 * @param array $assoc Array of associative arguments.
 	 *
+	 * @since 4.19.1 Add translators comments.
 	 * @since 2.1.3
 	 *
 	 * @subcommand add-on-update
@@ -1151,6 +1164,7 @@ class GIVE_CLI_COMMAND {
 			 * not exist.
 			 */
 			if ( empty( $give_addon_path ) ) {
+				/* translators: %s: Add-on name */
 				WP_CLI::error( sprintf( __( "The GiveWP add-on '%s' does not exist.", 'give' ), $addon_name ) );
 			}
 
@@ -1171,6 +1185,7 @@ class GIVE_CLI_COMMAND {
 			 * Take the latest pull of the current branch, i.e.;
 			 * sync it with origin.
 			 */
+			// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- developer-only WP-CLI command (wp give add-on-update): runs git pull in a local add-on checkout and streams git's output; no WordPress API does this.
 			passthru( "cd $give_addon_path[0] && git pull origin $branch_name", $return_var );
 
 			/**
@@ -1178,10 +1193,12 @@ class GIVE_CLI_COMMAND {
 			 * current branch of the addon was updated or not.
 			 */
 			if ( 0 === $return_var ) {
+				/* translators: %s: Add-on name */
 				WP_CLI::success( sprintf( __( "The GiveWP add-on '%s' is up-to-date with origin.", 'give' ), $addon_name ) );
 
 				return;
 			} elseif ( 1 === $return_var ) {
+				/* translators: %s: Add-on name */
 				WP_CLI::error( sprintf( __( "The GiveWP add-on '%s' was not updated.", 'give' ), $addon_name ) );
 			}
 		}
@@ -1246,6 +1263,7 @@ class GIVE_CLI_COMMAND {
 			 * remote `origin`.
 			 */
 			if ( ! empty( $branch_name ) ) {
+				// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- developer-only WP-CLI command (wp give add-on-update): runs git pull in a local add-on checkout and streams git's output; no WordPress API does this.
 				passthru( "cd $repo && git pull origin $branch_name", $return_var );
 			}
 

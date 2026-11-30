@@ -1,5 +1,6 @@
 import {RequestUtils} from '@wordpress/e2e-test-utils-playwright';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
+import {wp} from './utils/wp-cli';
 
 const GIVEWP_REST_NAMESPACE = 'givewp/v3';
 const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environment with WP_BASE_URL.';
@@ -9,16 +10,6 @@ const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environme
  * through `storageState` in playwright.config.ts, so no test pays for a login round trip.
  */
 async function globalSetup(): Promise<void> {
-    /*
-     * `RequestUtils` builds its own request context and offers no way to pass `ignoreHTTPSErrors`,
-     * so a local TLS proxy with a self-signed certificate fails the login before any spec runs,
-     * while the browser, which does get `ignoreHTTPSErrors`, would have been fine. Match the two
-     * for local runs only. CI talks to wp-env over plain HTTP and keeps verification on.
-     */
-    if (!process.env.CI && WP_BASE_URL.startsWith('https://')) {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-    }
-
     const requestUtils = await RequestUtils.setup({
         baseURL: WP_BASE_URL,
         storageStatePath: STORAGE_STATE_PATH,
@@ -33,6 +24,34 @@ async function globalSetup(): Promise<void> {
     await requestUtils.request.get(`${WP_BASE_URL}/wp-admin/`);
 
     await assertGiveWpIsActive(requestUtils);
+    dismissFormBuilderTours();
+}
+
+/*
+ * The form builder opens a guided tour over itself the first time a user reaches each of its two
+ * editor modes, which on a fresh install is every run and which covers the canvas the builder specs
+ * click into. The tour is the product's, not the suite's, and marking it seen is what the builder
+ * does when a person finishes it.
+ *
+ * The builder's AJAX handler wants a nonce that only the builder page prints, so this sets the same
+ * user meta the handler sets, through WP-CLI. A failure here says the tour is still armed, which is
+ * worth knowing directly rather than through builder specs timing out on a canvas behind a modal.
+ */
+function dismissFormBuilderTours(): void {
+    for (const mode of ['design', 'schema']) {
+        try {
+            const completedAt = String(Math.floor(Date.now() / 1000));
+
+            wp('user', 'meta', 'update', '1', `givewp-form-builder-${mode}-tour-completed`, completedAt);
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+
+            throw new Error(
+                `Could not mark the form builder's ${mode} tour as seen: ${reason}. ` +
+                    'The builder specs will be blocked by the tour modal.'
+            );
+        }
+    }
 }
 
 /*

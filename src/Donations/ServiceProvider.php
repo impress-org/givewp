@@ -17,9 +17,12 @@ use Give\Donations\LegacyListeners\UpdateDonationMetaWithLegacyFormCurrencySetti
 use Give\Donations\Listeners\DonationCreated\UpdateDonationMetaWithCurrencySettings;
 use Give\Donations\Listeners\DonationCreated\UpdateDonorMetaWithLastDonatedCurrency;
 use Give\Donations\ListTable\DonationsListTable;
+use Give\Donations\Migrations\AddIndexesToDonationMetaTable;
+use Give\Donations\Migrations\AddIndexToSequentialOrderingTable;
 use Give\Donations\Migrations\AddMissingDonorIdToDonationComments;
 use Give\Donations\Migrations\MoveDonationCommentToDonationMetaTable;
 use Give\Donations\Migrations\RecalculateExchangeRate;
+use Give\Donations\Migrations\SanitizeSerializedObjectPayloads;
 use Give\Donations\Migrations\SetAutomaticFormattingOption;
 use Give\Donations\Migrations\UnserializeTitlePrefix;
 use Give\Donations\Models\Donation;
@@ -63,6 +66,9 @@ class ServiceProvider implements ServiceProviderInterface
             MoveDonationCommentToDonationMetaTable::class,
             UnserializeTitlePrefix::class,
             RecalculateExchangeRate::class,
+            SanitizeSerializedObjectPayloads::class,
+            AddIndexesToDonationMetaTable::class,
+            AddIndexToSequentialOrderingTable::class,
         ]);
     }
 
@@ -130,11 +136,13 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.19.1 Escape output.
      * @since 3.0.0
      */
     private function addCustomFieldsToDonationDetails()
     {
         add_action('give_view_donation_details_billing_after', static function ($donationId) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renders the full donation details page; its view escapes its own values.
             echo (new DonationDetailsController())->show($donationId);
         });
     }

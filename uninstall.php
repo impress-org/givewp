@@ -4,11 +4,17 @@
  * Uninstall Give
  *
  * @package     Give
+ * @since       4.20.0 Use give_ names for the loop variables.
+ * @since       4.19.1 Delete only the options that start with a GiveWP prefix, prepare SQL with placeholders, and skip DROP TABLE when there are no tables.
  * @since       1.0
  * @copyright   Copyright (c) 2016, GiveWP
  * @license     https://opensource.org/licenses/gpl-license GNU Public License
  * @subpackage  Uninstall
  */
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall script; it drops GiveWP tables and deletes its data once, so there is nothing to cache.
+
+use Give\Uninstall\Actions\DeleteGiveOptions;
 
 // Exit if accessed directly.
 if (!defined('WP_UNINSTALL_PLUGIN')) {
@@ -43,7 +49,7 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
             $give_taxonomies[] = $taxonomy;
         }
 
-        $items = get_posts(
+        $give_items = get_posts(
             [
                 'post_type'   => $post_type,
                 'post_status' => 'any',
@@ -52,9 +58,9 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
             ]
         );
 
-        if ($items) {
-            foreach ($items as $item) {
-                wp_delete_post($item, true);
+        if ($give_items) {
+            foreach ($give_items as $give_item) {
+                wp_delete_post($give_item, true);
             }
         }
     }
@@ -62,14 +68,14 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
     // Delete All the Terms & Taxonomies.
     foreach (array_unique(array_filter($give_taxonomies)) as $taxonomy) {
 
-        $terms = $wpdb->get_results(
+        $give_terms = $wpdb->get_results(
             $wpdb->prepare(
                 "
 				SELECT t.*, tt.*
 				FROM $wpdb->terms AS t
 				INNER JOIN $wpdb->term_taxonomy AS tt
 					ON t.term_id = tt.term_id
-				WHERE tt.taxonomy IN ('%s')
+				WHERE tt.taxonomy IN (%s)
 				ORDER BY t.name ASC
 				",
                 $taxonomy
@@ -77,8 +83,8 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
         );
 
         // Delete Terms.
-        if ($terms) {
-            foreach ($terms as $term) {
+        if ($give_terms) {
+            foreach ($give_terms as $term) {
                 $wpdb->delete($wpdb->term_taxonomy, ['term_taxonomy_id' => $term->term_taxonomy_id]);
                 $wpdb->delete($wpdb->terms, ['term_id' => $term->term_id]);
             }
@@ -90,8 +96,8 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
 
     // Delete the Plugin Pages.
     $give_created_pages = ['success_page', 'failure_page', 'history_page'];
-    foreach ($give_created_pages as $p) {
-        $page = give_get_option($p, false);
+    foreach ($give_created_pages as $give_page_key) {
+        $page = give_get_option($give_page_key, false);
         if ($page) {
             wp_delete_post($page, true);
         }
@@ -108,7 +114,9 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
 
     // Remove all give database tables.
     $give_tables = $wpdb->get_col("SHOW TABLES LIKE '{$wpdb->prefix}give_%'");
-    $wpdb->query('DROP TABLE ' . implode(',', $give_tables));
+    if (!empty($give_tables)) {
+        $wpdb->query($wpdb->prepare('DROP TABLE ' . implode(',', array_fill(0, count($give_tables), '%i')), $give_tables));
+    }
 
     // Cleanup Cron Events.
     wp_clear_scheduled_hook('give_daily_scheduled_events');
@@ -116,29 +124,6 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
     wp_clear_scheduled_hook('give_daily_cron');
     wp_clear_scheduled_hook('give_weekly_cron');
 
-    // Get all options.
-    $give_option_names = $wpdb->get_col(
-        $wpdb->prepare(
-            "
-			SELECT option_name
-			FROM {$wpdb->options}
-			WHERE option_name LIKE '%s'
-			",
-            '%give%'
-        )
-    );
-
-    if (!empty($give_option_names)) {
-        // Convert option name to transient or option name.
-        $new_give_option_names = [];
-
-        // Delete all the Plugin Options.
-        foreach ($give_option_names as $option) {
-            if (false !== strpos($option, 'give_cache')) {
-                Give_Cache::delete($option);
-            } else {
-                delete_option($option);
-            }
-        }
-    }
+    // Delete all the Plugin Options. Only options that start with a GiveWP prefix are deleted.
+    (new DeleteGiveOptions())();
 }

@@ -9,6 +9,11 @@
         "env": "wp-env",
         "env:start": "wp-env start --auto-port",
         "env:stop": "wp-env stop",
+        "env:test": "wp-env --config .wp-env.test.json",
+        "env:test:start": "wp-env --config .wp-env.test.json start --auto-port",
+        "env:test:stop": "wp-env --config .wp-env.test.json stop",
+        "test:php": "wp-env --config .wp-env.test.json run cli --env-cwd=wp-content/plugins/give composer test",
+        "test:php:serial": "wp-env --config .wp-env.test.json run cli --env-cwd=wp-content/plugins/give vendor/bin/phpunit --colors",
         "test:e2e": "playwright test --project=chromium",
         "test:e2e:ui": "playwright test --project=chromium --ui",
         "test:e2e:headed": "playwright test --project=headed",
@@ -42,11 +47,11 @@
         "files": [
             {
                 "path": "readme.txt",
-                "strategy": "bin/lib/changelog-strategy.js"
+                "strategy": "stellarwp-readme"
             },
             {
                 "path": "changelog.txt",
-                "strategy": "bin/lib/changelog-strategy.js"
+                "strategy": "stellarwp-readme"
             }
         ]
     },
@@ -63,7 +68,7 @@
     ],
     "devDependencies": {
         "@playwright/test": "^1.62.1",
-        "@stellarwp/changelogger": "^0.10.0",
+        "@stellarwp/changelogger": "^1.0.0",
         "@types/lodash": "^4.14.199",
         "@types/node": "^20.19.43",
         "@types/react": "^18.0.38",
@@ -72,7 +77,7 @@
         "@types/wordpress__blocks": "^12.5.0",
         "@types/wordpress__components": "^23.0.1",
         "@wordpress/e2e-test-utils-playwright": "^1.53.0",
-        "@wordpress/env": "^11.13.0",
+        "@wordpress/env": "11.16.0",
         "@wordpress/scripts": "^26.19.0",
         "bats": "^1.13.0",
         "bats-assert": "^2.2.4",
@@ -123,7 +128,6 @@
         "ajv": "^8.17.1",
         "ajv-errors": "3.0.0",
         "ajv-formats": "3.0.1",
-        "axios": "^1.7.9",
         "chart.js": "^2.9.3",
         "chartjs-plugin-crosshair": "^1.1.4",
         "chosen-js": "^1.8.7",
