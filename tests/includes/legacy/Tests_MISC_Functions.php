@@ -416,9 +416,9 @@ class Tests_MISC_Functions extends Give_Unit_Test_Case {
 
 		$payment_id = Give_Helper_Payment::create_simple_guest_payment();
 		$donor      = Give()->donors->get_donor_by( 'email', 'guest@example.org' );
-		Give()->donors->update( $donor->id, [ 'verify_key' => 'a-real-verify-key' ] );
+		Give()->donors->update( $donor->id, [ 'verify_key' => 'abcdefghijklmnopqrst' ] );
 
-		$_COOKIE['give_nl'] = 'a-real-verify-key';
+		$_COOKIE['give_nl'] = 'abcdefghijklmnopqrst';
 
 		$this->assertTrue( give_can_view_receipt( $payment_id ) );
 
@@ -439,6 +439,42 @@ class Tests_MISC_Functions extends Give_Unit_Test_Case {
 		$payment_id = Give_Helper_Payment::create_simple_guest_payment();
 
 		$_COOKIE['give_nl'] = [ 0 => [ 1 ] ];
+
+		$this->assertFalse( give_can_view_receipt( $payment_id ) );
+
+		unset( $_COOKIE['give_nl'] );
+	}
+
+	/**
+	 * give_is_valid_email_access_token() must only accept the generated token format.
+	 *
+	 * @since TBD
+	 */
+	public function test_give_is_valid_email_access_token_format() {
+		$this->assertTrue( give_is_valid_email_access_token( 'abcdefghijklmnopqrst' ) );
+		$this->assertFalse( give_is_valid_email_access_token( "\xC2\xAD" ) );
+		$this->assertFalse( give_is_valid_email_access_token( "\xE2\x80\x8B" ) );
+		$this->assertFalse( give_is_valid_email_access_token( 'short-token' ) );
+		$this->assertFalse( give_is_valid_email_access_token( '' ) );
+		$this->assertFalse( give_is_valid_email_access_token( [ 'abcdefghijklmnopqrst' ] ) );
+	}
+
+	/**
+	 * A logged-out visitor presenting a token outside the generated format must never be
+	 * authenticated as any donor.
+	 *
+	 * @since TBD
+	 * @cover give_can_view_receipt()
+	 */
+	public function test_give_can_view_receipt_denies_invisible_character_token() {
+		wp_set_current_user( 0 );
+		give_update_option( 'email_access', 'enabled' );
+
+		$payment_id = Give_Helper_Payment::create_simple_guest_payment();
+		$donor      = Give()->donors->get_donor_by( 'email', 'guest@example.org' );
+		Give()->donors->update( $donor->id, [ 'verify_key' => "\xC2\xAD" ] );
+
+		$_COOKIE['give_nl'] = "\xC2\xAD";
 
 		$this->assertFalse( give_can_view_receipt( $payment_id ) );
 

@@ -196,9 +196,9 @@ class Tests_Donors_DB extends TestCase {
 	public function test_get_donor_by_token_returns_donor_for_valid_token() {
 
 		$donor = Give()->donors->get_donor_by( 'email', 'testadmin@domain.com' );
-		Give()->donors->update( $donor->id, [ 'verify_key' => 'a-real-verify-key' ] );
+		Give()->donors->update( $donor->id, [ 'verify_key' => 'abcdefghijklmnopqrst' ] );
 
-		$result = Give()->donors->get_donor_by_token( 'a-real-verify-key' );
+		$result = Give()->donors->get_donor_by_token( 'abcdefghijklmnopqrst' );
 
 		$this->assertIsObject( $result );
 		$this->assertEquals( $donor->id, $result->id );
@@ -243,9 +243,29 @@ class Tests_Donors_DB extends TestCase {
 	 */
 	public function test_get_donor_by_token_returns_null_for_unknown_token() {
 
-		$result = Give()->donors->get_donor_by_token( 'this-token-does-not-exist' );
+		$result = Give()->donors->get_donor_by_token( 'unknownTokenAbcdefgh' );
 
 		$this->assertNull( $result );
+
+	}
+
+	/**
+	 * get_donor_by_token() must reject tokens that contain characters outside the
+	 * format used for generated email access tokens.
+	 *
+	 * @since TBD
+	 *
+	 * @covers Give_DB_Donors::get_donor_by_token
+	 */
+	public function test_get_donor_by_token_rejects_invisible_character_token() {
+
+		$donor = Give()->donors->get_donor_by( 'email', 'testadmin@domain.com' );
+
+		foreach ( [ "\xC2\xAD", "\xE2\x80\x8B" ] as $token ) {
+			Give()->donors->update( $donor->id, [ 'verify_key' => $token ] );
+
+			$this->assertNull( Give()->donors->get_donor_by_token( $token ) );
+		}
 
 	}
 

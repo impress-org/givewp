@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved validation of the donor email access token.
+timestamp: 2026-11-30T17:14:35.809Z
