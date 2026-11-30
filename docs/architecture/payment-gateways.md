@@ -189,6 +189,8 @@ earlier keep arriving through earlier webhooks, at the same listener URL.
   account's webhook, so PayPal does not narrow it. Admins remove stored entries in PayPal settings.
   `give_paypal_commerce_previous_webhook_ids` adds IDs for sites that lost theirs; those are not
   listed in settings and can only be removed from the filter callback.
+- A rejected or failed event must not get a success response, or PayPal does not send it again.
+  `Route\PayPalWebhooks` catches the exception, responds 500, and logs the event and subscription IDs.
 - Last event times live in `give_paypal_commerce_{mode}_previous_webhook_events`. Events must not
   write the trust list, or one in flight could restore an entry an admin just removed.
 - With no account connected, kept events are failed on purpose so PayPal retries them.
