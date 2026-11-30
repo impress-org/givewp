@@ -30,6 +30,10 @@ describe('DataViews polyfill styles', () => {
         expect(rules[`.has-compact-density ${header}`]).toBe('padding-inline: 0;');
     });
 
+    it('draws the titles semibold, as newer DataViews does', () => {
+        expect(rules['.givewp-list-table .dataviews-title-field']).toBe('font-weight: 600;');
+    });
+
     it('shares the free width between the columns', () => {
         expect(rules[' col.dataviews-view-table__col-primary']).toBe('width: 8%;');
         expect(rules[' col.dataviews-view-table__col-checkbox']).toBe('width: 0.1%;');

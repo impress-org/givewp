@@ -12,6 +12,7 @@ until you do. The removal steps for most entries are in
 |:--|:--|:--|
 | Free width shared between all columns | `_polyfill.scss` | Keep. Rename `col-primary` to `col-first-data` and measure again. |
 | 24px edges: cells, header, footer, states, cards | `_polyfill.scss` | Remove if the new stock spacing matches. |
+| Semibold titles (600) | `_polyfill.scss` | Remove if stock titles are 600. |
 | Row checkboxes always visible | `_polyfill.scss` | Remove if stock shows them without hover. |
 | Footer total ("30 of 464 Items") | `ListTableTotal.tsx`, `__total` in `_polyfill.scss` | Remove with `ListTableFooter` (12.0.1 or later). Check the locale format. |
 | "Reset view" inside View options | `ListTableViewReset/` | Pass the stock `onReset` prop (12 or newer) and delete the folder. |

@@ -89,6 +89,11 @@ $edge: var(--givewp-spacing-6);
     }
 }
 
+// Semibold titles, as in newer DataViews (10.1.7 uses 500). The table rows and the phone cards.
+.givewp-list-table .dataviews-title-field {
+    font-weight: 600;
+}
+
 // Row checkboxes are always visible, as in the DataViews that WordPress 7.x ships. The pinned
 // 10.1.7 (WordPress 6.9 line) hides them until the row is hovered. Remove this rule when the pin
 // moves to a version with the newer behavior.
