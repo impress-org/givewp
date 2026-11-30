@@ -20,6 +20,8 @@ describe('list table tokens', () => {
         ['text on hover row', T('text'), T('row-hover'), 4.5],
         ['secondary text on white', T('text-secondary'), '#ffffff', 4.5],
         ['secondary text on hover row', T('text-secondary'), T('row-hover'), 4.5],
+        // Table text is read at 13px, so the secondary gray passes the stricter 7:1 on white.
+        ['secondary text on white (AAA)', T('text-secondary'), '#ffffff', 7],
         ['failed status text on white', STATUS_RED, '#ffffff', 4.5],
         ['failed status text on hover row', STATUS_RED, T('row-hover'), 4.5],
         ['failed status text on selected row', STATUS_RED, SELECTED_ROW, 4.5],
