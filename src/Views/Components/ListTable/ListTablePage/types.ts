@@ -169,6 +169,8 @@ export type ListActionContext = {
     report: ReportOutcome;
     refresh: () => Promise<unknown>;
     clearSelection: () => void;
+    /** Points out new records in the list. */
+    highlight?: (ids: string[]) => void;
 };
 
 /**
@@ -193,6 +195,8 @@ export interface ListTableRowAction<Item extends ListTableItem = ListTableItem> 
     isDestructive?: boolean;
     /** The snackbar text when the action succeeds, in place of the generic "updated" message. */
     successMessage?: (items: Item[]) => string;
+    /** The reply's `successes` are new records: the list points them out after it reloads. */
+    highlightsResult?: boolean;
     href?: (item: Item) => string;
     confirm?: {
         title: string;

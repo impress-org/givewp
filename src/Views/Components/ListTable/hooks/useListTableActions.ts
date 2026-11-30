@@ -54,12 +54,13 @@ export default function useListTableActions({
     report,
     refresh,
     clearSelection,
+    highlight,
 }: UseListTableActionsArgs) {
     const [actionDialog, setActionDialog] = useState<ActionDialogRequest | null>(null);
     const [customAction, setCustomAction] = useState<CustomActionRequest | null>(null);
 
     const actions = useMemo<Action<ListTableItem>[]>(() => {
-        const context = {report, refresh, clearSelection};
+        const context = {report, refresh, clearSelection, highlight};
 
         return [
             ...(rowActions
@@ -103,7 +104,7 @@ export default function useListTableActions({
                 },
             }),
         ];
-    }, [rowActions, bulkActions, data, parameters, selection, pluralName, report, refresh, clearSelection]);
+    }, [rowActions, bulkActions, data, parameters, selection, pluralName, report, refresh, clearSelection, highlight]);
 
     const setCustomActionOpen = (isOpen: boolean) => setCustomAction((current) => current && {...current, isOpen});
 

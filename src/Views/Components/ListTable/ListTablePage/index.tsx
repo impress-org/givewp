@@ -387,6 +387,10 @@ const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(
             [isNarrow, onChangeView, onChangeTableView, view]
         );
 
+        // The records to point out in the list, for example the copy a duplicate made.
+        const [highlighted, setHighlighted] = useState<string[]>([]);
+        const endHighlight = useCallback(() => setHighlighted([]), []);
+
         const {actions, actionDialog, closeActionDialog, customAction, setCustomActionOpen} = useListTableActions({
             rowActions: typedRowActions,
             bulkActions,
@@ -397,6 +401,7 @@ const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(
             report,
             refresh,
             clearSelection,
+            highlight: setHighlighted,
         });
 
         useEffect(() => {
@@ -462,6 +467,8 @@ const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(
                     hasError={Boolean(error)}
                     selection={selection}
                     onChangeSelection={onChangeSelection}
+                    highlighted={highlighted}
+                    onHighlightEnd={endHighlight}
                     empty={
                         error ? (
                             <ListTableEmptyState

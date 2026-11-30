@@ -12,24 +12,29 @@ export type RunListActionArgs = {
     label: string;
     /** The snackbar text when records changed, in place of the generic "updated" message. */
     successMessage?: string;
+    /** The reply's `successes` are new records to point out once the list has reloaded. */
+    highlightsResult?: boolean;
     /** Called once the request is done and before the result shows, for example to close a modal. */
     onDone?: () => void;
 };
 
 /**
  * Runs a list action the same way everywhere: calls the endpoint, reports what changed and what
- * failed, clears the selection when everything succeeded, and reloads the list.
+ * failed, clears the selection when everything succeeded, reloads the list, and points out the new
+ * records when the action makes some.
  *
  * @since TBD
  */
 export async function runListAction(
-    {run, ids, label, successMessage, onDone}: RunListActionArgs,
-    {report, refresh, clearSelection}: ListActionContext
+    {run, ids, label, successMessage, highlightsResult, onDone}: RunListActionArgs,
+    {report, refresh, clearSelection, highlight}: ListActionContext
 ): Promise<void> {
     let outcome: ActionOutcome;
+    let reply: {successes?: unknown} | undefined;
 
     try {
-        outcome = normalizeActionResult(await run(), ids);
+        reply = (await run()) as typeof reply;
+        outcome = normalizeActionResult(reply, ids);
     } catch (error) {
         outcome = normalizeActionResult(error, ids);
     }
@@ -46,4 +51,8 @@ export async function runListAction(
     }
 
     await refresh();
+
+    if (highlightsResult && Array.isArray(reply?.successes)) {
+        highlight?.(reply.successes.map(String));
+    }
 }

@@ -21,6 +21,7 @@ import ListTableTotal from '../dataviewsPolyfill/ListTableTotal';
 import ListTableViewReset from '../dataviewsPolyfill/ListTableViewReset';
 import useActionsColumnStuck from '../dataviewsPolyfill/useActionsColumnStuck';
 import useDelayedFlag from '../hooks/useDelayedFlag';
+import useNewRecordHighlight from '../hooks/useNewRecordHighlight';
 import ListTablePagination, {ArrowsPagination} from './ListTablePagination';
 import './styles.scss';
 
@@ -34,6 +35,7 @@ export type ListTableLayoutMode = 'wide' | 'narrow';
 /**
  * @since TBD Add the `viewMenu` slot.
  * @since TBD Add `layoutMode`.
+ * @since TBD Add `highlighted` and `onHighlightEnd`.
  * @since TBD Drop `search` and `searchLabel`: the search box and the filter bar are always Give's.
  * @since TBD Add the `searchBox`, `searchHint` and `filterBar` slots.
  * @since TBD
@@ -53,6 +55,10 @@ export interface DataViewsListTableProps {
     hasError?: boolean;
     selection: string[];
     onChangeSelection: (ids: string[]) => void;
+    /** New records to point out: their rows fade in, and a single one is scrolled to. */
+    highlighted?: string[];
+    /** Called once the highlight is over. */
+    onHighlightEnd?: () => void;
     empty: ReactNode;
     perPageSizes: number[];
     /** True while the layout is the screen default. "Reset view" in the view options is disabled then. */
@@ -72,6 +78,8 @@ export interface DataViewsListTableProps {
 }
 
 const getItemId = (item: ListTableItem) => String(item.id);
+
+const NO_RECORDS: string[] = [];
 
 const canSelect = (actions: Action<ListTableItem>[], item: ListTableItem) =>
     actions.some((action) => action.supportsBulk && (!action.isEligible || action.isEligible(item)));
@@ -136,6 +144,27 @@ function withCardCheckbox(fields: Field<ListTableItem>[], titleField: string | u
         field.id !== titleField
             ? field
             : {...field, render: (renderProps) => <CardTitle field={field} renderProps={renderProps} />}
+    );
+}
+
+/** The ids of the new records, read by their title cells (through context, as the card titles do). */
+const HighlightContext = createContext<string[]>([]);
+
+/** The title of a record, marked while it is new: DataViews takes no class for a row or a card. */
+function HighlightTitle({field, renderProps}: CardTitleProps) {
+    const isNew = useContext(HighlightContext).includes(getItemId(renderProps.item));
+    const title = field.render
+        ? createElement(field.render, renderProps)
+        : String(field.getValue?.({item: renderProps.item}) ?? '');
+
+    return isNew ? <span className="givewp-list-table__new-record">{title}</span> : <>{title}</>;
+}
+
+function withHighlight(fields: Field<ListTableItem>[], titleField: string | undefined): Field<ListTableItem>[] {
+    return fields.map((field) =>
+        field.id !== titleField
+            ? field
+            : {...field, render: (renderProps) => <HighlightTitle field={field} renderProps={renderProps} />}
     );
 }
 
@@ -385,6 +414,8 @@ export default function DataViewsListTable({
     hasError = false,
     selection,
     onChangeSelection: changeSelection,
+    highlighted = NO_RECORDS,
+    onHighlightEnd,
     empty,
     perPageSizes,
     isDefaultLayout = true,
@@ -399,10 +430,12 @@ export default function DataViewsListTable({
     useActionsColumnStuck(rootRef);
     const isNarrow = layoutMode === 'narrow';
     const hasBulkActions = actions.some((action) => action.supportsBulk);
-    const shownFields = useMemo(
-        () => (isNarrow && hasBulkActions ? withCardCheckbox(fields, view.titleField) : fields),
-        [isNarrow, hasBulkActions, fields, view.titleField]
-    );
+    const shownFields = useMemo(() => {
+        const marked = withHighlight(fields, view.titleField);
+
+        return isNarrow && hasBulkActions ? withCardCheckbox(marked, view.titleField) : marked;
+    }, [isNarrow, hasBulkActions, fields, view.titleField]);
+    useNewRecordHighlight(rootRef, highlighted, isLoading, onHighlightEnd);
 
     // A failed request has no pages of its own. The page control keeps the last known ones, for the same
     // search and filters only: another list's pages must not show. Kept in state, adjusted while rendering,
@@ -483,46 +516,48 @@ export default function DataViewsListTable({
                 'givewp-list-table--has-selection': selection.length > 0,
             })}
         >
-            <CardSelectionContext.Provider value={cardSelection}>
-                <DataViews<ListTableItem>
-                    view={view}
-                    onChangeView={onChangeView}
-                    fields={shownFields}
-                    actions={actions}
-                    data={data}
-                    getItemId={getItemId}
-                    paginationInfo={paginationInfo}
-                    isLoading={isLoading}
-                    selection={selection}
-                    onChangeSelection={onChangeSelection}
-                    empty={empty}
-                    config={{perPageSizes}}
-                    search={false}
-                    // One layout at a time, so DataViews offers no layout switcher: the window width picks it.
-                    defaultLayouts={isNarrow ? {grid: {}} : {table: {}}}
-                >
-                    <ListTableLayout
-                        actions={actions}
-                        data={data}
-                        totalItems={knownPagination ? knownPagination.totalItems : null}
-                        totalPages={knownPagination ? knownPagination.totalPages : null}
-                        hasNextPage={hasNextPage}
-                        hasSelection={selection.length > 0}
-                        isSlow={isSlow}
-                        announce={announce}
-                        hasError={hasError}
+            <HighlightContext.Provider value={highlighted}>
+                <CardSelectionContext.Provider value={cardSelection}>
+                    <DataViews<ListTableItem>
                         view={view}
                         onChangeView={onChangeView}
-                        isDefaultLayout={isDefaultLayout}
-                        onResetLayout={onResetLayout}
-                        searchBox={searchBox}
-                        searchHint={searchHint}
-                        filterBar={filterBar}
-                        layoutMode={layoutMode}
-                        viewMenu={viewMenu}
-                    />
-                </DataViews>
-            </CardSelectionContext.Provider>
+                        fields={shownFields}
+                        actions={actions}
+                        data={data}
+                        getItemId={getItemId}
+                        paginationInfo={paginationInfo}
+                        isLoading={isLoading}
+                        selection={selection}
+                        onChangeSelection={onChangeSelection}
+                        empty={empty}
+                        config={{perPageSizes}}
+                        search={false}
+                        // One layout at a time, so DataViews offers no layout switcher: the window width picks it.
+                        defaultLayouts={isNarrow ? {grid: {}} : {table: {}}}
+                    >
+                        <ListTableLayout
+                            actions={actions}
+                            data={data}
+                            totalItems={knownPagination ? knownPagination.totalItems : null}
+                            totalPages={knownPagination ? knownPagination.totalPages : null}
+                            hasNextPage={hasNextPage}
+                            hasSelection={selection.length > 0}
+                            isSlow={isSlow}
+                            announce={announce}
+                            hasError={hasError}
+                            view={view}
+                            onChangeView={onChangeView}
+                            isDefaultLayout={isDefaultLayout}
+                            onResetLayout={onResetLayout}
+                            searchBox={searchBox}
+                            searchHint={searchHint}
+                            filterBar={filterBar}
+                            layoutMode={layoutMode}
+                            viewMenu={viewMenu}
+                        />
+                    </DataViews>
+                </CardSelectionContext.Provider>
+            </HighlightContext.Provider>
         </div>
     );
 }

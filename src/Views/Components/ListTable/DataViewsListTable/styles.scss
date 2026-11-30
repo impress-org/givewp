@@ -239,3 +239,20 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
         }
     }
 }
+
+// A new record (a duplicate) fades in on its row or card, as on the old list.
+@keyframes givewp-list-table-new-record {
+    from {
+        filter: grayscale(1);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .givewp-list-table {
+        .dataviews-view-table__row:has(.givewp-list-table__new-record),
+        .dataviews-view-grid__card:has(.givewp-list-table__new-record) {
+            animation: givewp-list-table-new-record 0.5s ease-in;
+        }
+    }
+}

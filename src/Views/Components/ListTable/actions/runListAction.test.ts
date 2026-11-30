@@ -36,4 +36,24 @@ describe('runListAction', () => {
         expect(pageContext.clearSelection).not.toHaveBeenCalled();
         expect(pageContext.refresh).toHaveBeenCalled();
     });
+
+    it('points out the records the reply names, after the reload, when the action asks for it', async () => {
+        const calls: string[] = [];
+        const pageContext = {
+            ...context(),
+            refresh: jest.fn(async () => void calls.push('refresh')),
+            highlight: jest.fn(() => void calls.push('highlight')),
+        };
+        const run = async () => ({errors: [], successes: [99]});
+
+        await runListAction({run, ids: [1], label: 'Duplicate'}, pageContext);
+
+        expect(pageContext.highlight).not.toHaveBeenCalled();
+        calls.length = 0;
+
+        await runListAction({run, ids: [1], label: 'Duplicate', highlightsResult: true}, pageContext);
+
+        expect(pageContext.highlight).toHaveBeenCalledWith(['99']);
+        expect(calls).toEqual(['refresh', 'highlight']);
+    });
 });

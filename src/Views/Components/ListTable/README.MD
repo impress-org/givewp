@@ -55,7 +55,11 @@ The A+ look is kept small and in a few known places. Keep it that way.
 - **Totals.** The rows do not wait for the total. `ListTablePage` requests rows with `withCount=false`
   (answer: `items`, `hasNextPage`) and the total from `<apiRoot>/count` (`hooks/useListTableTotals`).
   `DataViewsListTable` takes `paginationInfo={null}` while the total is unknown and then shows only
-  the previous and next arrows (`ArrowsPagination`); Next follows `hasNextPage`.
+  the first, previous and next arrows (`ArrowsPagination`); Next follows `hasNextPage`.
+- **Page control.** `ListTablePagination` is ours: the stock markup plus "First page" and "Last page",
+  which the stock control lacks, and a number box above 100 pages.
+- **New records.** An action with `highlightsResult` (Duplicate on forms) has its reply's `successes`
+  fade in after the reload; a single one is scrolled to (`useNewRecordHighlight`).
 - **The pin.** `@wordpress/dataviews` is pinned to `10.1.7` in `package.json`. When the pin moves, go
   through [dataviewsPolyfill/README.md](dataviewsPolyfill/README.md) (a test fails until you do) and check
   the `_wp-look.scss` rules in the browser.

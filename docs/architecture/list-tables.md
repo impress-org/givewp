@@ -433,8 +433,8 @@ parameters (`viewToParameters`). Filters are declared per entity (see [Filters](
 itself is assembled in `ListTable/state/` (see [View state](#view-state)). Sorting, filtering,
 searching and paging stay on the server.
 
-- **Stock behavior inside the list.** Toolbar, view options, row menu, selection bar, loading state
-  and pagination are DataViews' own, as WordPress core uses them. Loading shows the stock dim and the stock
+- **Stock behavior inside the list.** Toolbar, view options, row menu, selection bar and loading state
+  are DataViews' own, as WordPress core uses them. Loading shows the stock dim and the stock
   first-load spinner; the only extra is a "Loading…" with a small spinner in the footer, and the stock
   under-table spinner is hidden. Give adds the page header, stat
   tiles, the notice area, empty states, confirm bodies and action notices around it. **The
@@ -450,9 +450,10 @@ searching and paging stay on the server.
   reads `hasNextPage`, and asks `<root>/count` for the total on its own (`hooks/useListTableTotals`).
   The count is keyed without page and sort, so paging does not count again, and it never keeps the
   answer of another request, so a count for old filters never shows. While the total is unknown, the
-  footer has only the previous and next arrows (Next follows `hasNextPage`, and is on until the first
-  rows response); the "N found" text and the footer total wait too. When it arrives, the stock page
-  control (or the page number box above 100 pages) shows, and a page above the total is moved to the
+  footer has only the first, previous and next arrows (Next follows `hasNextPage`, and is on until the first
+  rows response); the "N found" text and the footer total wait too. When it arrives, the full page
+  control shows (`ListTablePagination`: the stock markup with "First page" and "Last page" added, and a
+  number box in place of the page select above 100 pages), and a page above the total is moved to the
   last page. If a rows response has `totalItems` and `totalPages`, they are used. If the count request
   fails, the arrows and the table stay. A page typed in the URL loads its rows at once.
 - **One layout change: the selection bar sits above the table.** In the Site Editor the list fills

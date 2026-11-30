@@ -22,11 +22,11 @@ const changed = (items: ListTableItem[]) => ({errors: [], successes: items.map((
 
 /**
  * The Donation Forms actions. "Edit" is inline ("Restore" in the trash view); the rest are in the
- * row menu. Trash and Delete also run on a selection. The campaign's default form cannot be trashed
- * or deleted.
+ * row menu. Restore, Trash, Delete and Edit author or status also run on a selection. The
+ * campaign's default form cannot be trashed, or deleted unless it is already in the trash.
  *
- * @since TBD Declare the actions as data for the list engine; Trash, Delete and Edit author or status
- *            serve both the row menu and the selection bar; errors show as notices.
+ * @since TBD Declare the actions as data for the list engine; Restore, Trash, Delete and Edit author
+ *            or status serve both the row menu and the selection bar; errors show as notices.
  */
 export function useDonationFormsRowActions(
     entity?: CampaignEntity,
@@ -45,6 +45,7 @@ export function useDonationFormsRowActions(
                 id: 'restore',
                 label: __('Restore', 'give'),
                 isPrimary: true,
+                supportsBulk: true,
                 isVisible: (data, parameters) => isTrashView(parameters),
                 run: (items) => API.fetchWithArgs('/restore', {ids: idsOf(items)}, 'POST'),
             },
@@ -71,7 +72,7 @@ export function useDonationFormsRowActions(
                 isDestructive: true,
                 supportsBulk: true,
                 isVisible: (data, parameters) => isTrashView(parameters) || !data?.trash,
-                isEligible: (item) => !item.isDefaultCampaignForm,
+                isEligible: (item) => item.status_raw === 'trash' || !item.isDefaultCampaignForm,
                 confirm: {
                     title: __('Delete donation forms', 'give'),
                     body: () => <p>{__('Really delete the following donation forms?', 'give')}</p>,
@@ -89,6 +90,7 @@ export function useDonationFormsRowActions(
                 id: 'duplicate',
                 label: __('Duplicate', 'give'),
                 isVisible: outsideTrash,
+                highlightsResult: true,
                 run: (items) => API.fetchWithArgs('/duplicate', {ids: idsOf(items)}, 'POST'),
             },
             {
@@ -176,7 +178,6 @@ export function useDonationFormsRowActions(
                 id: 'edit-author-status',
                 label: __('Edit author or status', 'give'),
                 supportsBulk: true,
-                isVisible: outsideTrash,
                 Dialog: (props) => (
                     <BulkEditDonationFormsDialog
                         {...props}

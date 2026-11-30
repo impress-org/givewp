@@ -24,6 +24,7 @@ function runArgs(rowAction: ListTableRowAction, items: ListTableItem[]): RunList
         ids: items.map((item) => item.id),
         label: typeof rowAction.label === 'function' ? rowAction.label(items) : rowAction.label,
         successMessage: rowAction.successMessage?.(items),
+        highlightsResult: rowAction.highlightsResult,
     };
 }
 

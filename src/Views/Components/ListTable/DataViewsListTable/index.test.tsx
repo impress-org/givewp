@@ -269,7 +269,7 @@ describe('DataViewsListTable page control switch', () => {
         expect(pageInput()).not.toBeNull();
     });
 
-    it('keeps the stock control above 100 pages when infinite scroll is on', async () => {
+    it('shows no page control when infinite scroll is on, as the stock one', async () => {
         await render({page: 1, rows: items, totalItems: 3030, viewExtras: {infiniteScrollEnabled: true}});
 
         expect(pageInput()).toBeNull();
@@ -335,11 +335,12 @@ describe('DataViewsListTable column widths', () => {
 
 describe('DataViewsListTable while the total is not known', () => {
     const arrows = () => [...container.querySelectorAll<HTMLButtonElement>('.givewp-list-table__footer button')];
+    const arrow = (label: string) => arrows().find((button) => button.getAttribute('aria-label') === label)!;
 
     it('shows only the previous and next arrows, with no page box, no "of N" and no total', async () => {
         await render({page: 1, rows: items, totalItems: null});
 
-        expect(arrows().map((button) => button.getAttribute('aria-label'))).toEqual(['Previous page', 'Next page']);
+        expect(arrows().map((button) => button.getAttribute('aria-label'))).toEqual(['First page', 'Previous page', 'Next page']);
         expect(container.querySelector('.givewp-list-table__page-input, select')).toBeNull();
         expect(container.querySelector('.givewp-list-table__footer')?.textContent).not.toContain(' of ');
         expect(container.querySelector('.givewp-list-table__total')).toBeNull();
@@ -348,21 +349,21 @@ describe('DataViewsListTable while the total is not known', () => {
     it('turns Previous off on page 1 and on above it', async () => {
         await render({page: 1, rows: items, totalItems: null});
 
-        expect(arrows()[0].getAttribute('aria-disabled')).toBe('true');
+        expect(arrow('Previous page').getAttribute('aria-disabled')).toBe('true');
 
         await render({page: 4, rows: items, totalItems: null});
 
-        expect(arrows()[0].getAttribute('aria-disabled')).toBe('false');
+        expect(arrow('Previous page').getAttribute('aria-disabled')).toBe('false');
     });
 
     it('follows hasNextPage for Next, and treats it as on by default', async () => {
         await render({page: 1, rows: items, totalItems: null});
 
-        expect(arrows()[1].getAttribute('aria-disabled')).toBe('false');
+        expect(arrow('Next page').getAttribute('aria-disabled')).toBe('false');
 
         await render({page: 1, rows: items, totalItems: null, hasNextPage: false});
 
-        expect(arrows()[1].getAttribute('aria-disabled')).toBe('true');
+        expect(arrow('Next page').getAttribute('aria-disabled')).toBe('true');
     });
 
     it('goes to the next and previous page', async () => {
@@ -385,8 +386,8 @@ describe('DataViewsListTable while the total is not known', () => {
             );
         });
 
-        await act(() => arrows()[1].click());
-        await act(() => arrows()[0].click());
+        await act(() => arrow('Next page').click());
+        await act(() => arrow('Previous page').click());
 
         expect(onChangeView.mock.calls.map(([next]) => next.page)).toEqual([3, 1]);
     });
@@ -398,7 +399,7 @@ describe('DataViewsListTable while the total is not known', () => {
 
         await render({page: 5, rows: [], totalItems: null});
 
-        expect(arrows()[0].getAttribute('aria-disabled')).toBe('false');
+        expect(arrow('Previous page').getAttribute('aria-disabled')).toBe('false');
     });
 
     it('shows the normal control and the total when the count arrives', async () => {
@@ -422,6 +423,62 @@ describe('DataViewsListTable while the total is not known', () => {
     it('keeps Previous after a failed request on a later page', async () => {
         await render({page: 3, rows: [], totalItems: null, hasError: true});
 
-        expect(arrows()[0].getAttribute('aria-disabled')).toBe('false');
+        expect(arrow('Previous page').getAttribute('aria-disabled')).toBe('false');
+    });
+});
+
+// As on the old list: the copy a duplicate makes fades in and, when it is the only one, scrolls into view.
+describe('DataViewsListTable new records', () => {
+    const scrollIntoView = jest.fn();
+    const onHighlightEnd = jest.fn();
+    const marked = () => [...container.querySelectorAll('.givewp-list-table__new-record')].map((el) => el.textContent);
+    const renderHighlighted = (highlighted: string[]) =>
+        render({
+            page: 1,
+            rows: items,
+            totalItems: 30,
+            viewExtras: {titleField: 'name', fields: []},
+            layout: {highlighted, onHighlightEnd},
+        });
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        scrollIntoView.mockClear();
+        onHighlightEnd.mockClear();
+        Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        delete (Element.prototype as {scrollIntoView?: unknown}).scrollIntoView;
+    });
+
+    it('marks the new record, scrolls to it, then ends the highlight', async () => {
+        await renderHighlighted(['3']);
+
+        expect(marked()).toEqual(['Row 3']);
+
+        act(() => {
+            jest.advanceTimersByTime(100);
+        });
+
+        expect(scrollIntoView).toHaveBeenCalledWith({behavior: 'smooth', block: 'center'});
+
+        act(() => {
+            jest.advanceTimersByTime(500);
+        });
+
+        expect(onHighlightEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('marks nothing when there is no new record', async () => {
+        await renderHighlighted([]);
+        act(() => {
+            jest.advanceTimersByTime(1000);
+        });
+
+        expect(marked()).toEqual([]);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        expect(onHighlightEnd).not.toHaveBeenCalled();
     });
 });
