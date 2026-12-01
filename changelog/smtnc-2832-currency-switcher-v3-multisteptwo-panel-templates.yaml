@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Corrected the default donation amount in the Multi-Step and Two Panel
+  form templates so it is no longer converted when only one currency is offered,
+  and so the default amount level stays selected.
+timestamp: 2026-12-01T02:13:29.269Z
