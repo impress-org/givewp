@@ -8,7 +8,7 @@ use Give\Donations\Endpoints\ListDonationsStats;
 use Give\Donations\Counters\SyncDonationCounters;
 use Give\Donations\Models\Donation;
 use Give\Donations\Counters\DonationCounters;
-use Give\Donations\Counters\DonationCountersRebuild;
+use Give\Donations\Counters\DonationCountersRecount;
 use Give\Donations\Counters\DonationCountersSchedule;
 use Give\Donations\Counters\DonationTotals;
 use Give\Donations\ValueObjects\DonationMetaKeys;
@@ -704,7 +704,7 @@ class TestDonationCounters extends TestCase
         $this->rawInsertDonation('publish', DonationMode::LIVE);
 
         $created = [];
-        $rebuild = new DonationCountersRebuild(1, 0, function () use (&$created) {
+        $rebuild = new DonationCountersRecount(1, 0, function () use (&$created) {
             $this->onAnotherConnection(function () use (&$created) {
                 $created[] = Donation::factory()->create(['status' => DonationStatus::PENDING(), 'mode' => DonationMode::LIVE()])->id;
                 $created[] = Donation::factory()->create(['status' => DonationStatus::COMPLETE(), 'mode' => DonationMode::TEST()])->id;
@@ -728,7 +728,7 @@ class TestDonationCounters extends TestCase
     {
         $this->insertWritingRow(time());
 
-        $result = (new DonationCountersRebuild(3, 0))();
+        $result = (new DonationCountersRecount(3, 0))();
 
         $this->assertSame('inexact', $result['status']);
         $this->assertSame(3, $result['attempts']);
@@ -740,9 +740,9 @@ class TestDonationCounters extends TestCase
      */
     public function testRebuildIgnoresAndRemovesAnExpiredWriter(): void
     {
-        $name = $this->insertWritingRow(time() - DonationCountersRebuild::WRITING_EXPIRES_AFTER - 10);
+        $name = $this->insertWritingRow(time() - DonationCountersRecount::WRITING_EXPIRES_AFTER - 10);
 
-        $result = (new DonationCountersRebuild(3, 0))();
+        $result = (new DonationCountersRecount(3, 0))();
 
         $this->assertSame('exact', $result['status']);
         $this->assertSame(1, $result['attempts']);
@@ -765,11 +765,11 @@ class TestDonationCounters extends TestCase
      */
     public function testRebuildRunsOneAtATime(): void
     {
-        $lock = new \Give\Donations\Counters\DonationTotalsLock(DonationCountersRebuild::LOCK);
+        $lock = new \Give\Donations\Counters\DonationTotalsLock(DonationCountersRecount::LOCK);
         $lock->acquire();
 
         try {
-            $this->assertSame('busy', (new DonationCountersRebuild())()['status']);
+            $this->assertSame('busy', (new DonationCountersRecount())()['status']);
         } finally {
             $lock->release();
         }
@@ -1209,7 +1209,7 @@ class TestDonationCounters extends TestCase
      */
     private function rebuild(): array
     {
-        return (new DonationCountersRebuild(1, 0))();
+        return (new DonationCountersRecount(1, 0))();
     }
 
     /**

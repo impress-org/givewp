@@ -26,7 +26,7 @@ class DonationCountersCommand
      */
     public function rebuild(): void
     {
-        $result = (new DonationCountersRebuild())();
+        $result = (new DonationCountersRecount())();
 
         if ($result['status'] === 'busy') {
             WP_CLI::error('Another rebuild is running.');
@@ -95,7 +95,7 @@ class DonationCountersCommand
     public function verify(): void
     {
         $counters = DonationCounters::read()['buckets'];
-        $counts = (new DonationCountersRebuild())->count();
+        $counts = (new DonationCountersRecount())->count();
         $mismatches = 0;
 
         foreach (array_keys($counters + $counts) as $bucket) {

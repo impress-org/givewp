@@ -9,9 +9,9 @@ use RecursiveIteratorIterator;
 
 /**
  * The plugin zip is built with pup, which reads `.distignore` as unanchored patterns: a line with
- * no leading slash or dot matches anywhere in a path. `build.php` once dropped
- * `DonationCountersRebuild.php` from the zip that way, and the counters job failed on a site with
- * "class not found". Every pattern that could do that must be pinned to the plugin root.
+ * no leading slash or dot matches anywhere in a path. `build.php` once dropped a class whose file
+ * name ended in "Rebuild.php" from the zip, and the job that used it failed on a site with
+ * "class not found". No file in `src` or `includes` may contain a loose `.distignore` pattern.
  *
  * @since TBD
  */
@@ -44,7 +44,7 @@ final class DistIgnoreTest extends TestCase
             }
         }
 
-        $this->assertSame([], $excluded, 'Anchor these .distignore lines with a leading slash.');
+        $this->assertSame([], $excluded, 'Rename these files, or anchor the .distignore lines with a leading slash.');
     }
 
     /**
