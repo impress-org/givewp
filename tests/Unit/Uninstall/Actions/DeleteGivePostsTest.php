@@ -2,11 +2,13 @@
 
 namespace Give\Tests\Unit\Uninstall\Actions;
 
+use Give\Campaigns\Actions\PreventDeleteDefaultForm;
 use Give\Campaigns\Models\Campaign;
 use Give\DonationForms\Models\DonationForm;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Uninstall\Actions\DeleteGivePosts;
+use RuntimeException;
 use WPDieException;
 
 /**
@@ -58,5 +60,32 @@ final class DeleteGivePostsTest extends TestCase
         $this->expectException(WPDieException::class);
 
         wp_delete_post($protectedCampaign->defaultFormId, true);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldRemoveTheProtectionBypassWhenDeletingThrows(): void
+    {
+        $disableHook = 'give_disable_hook-before_delete_post:' . PreventDeleteDefaultForm::class . '@__invoke';
+        $form = DonationForm::factory()->create();
+        $throw = static function () {
+            throw new RuntimeException('Delete failed');
+        };
+
+        add_action('before_delete_post', $throw);
+
+        try {
+            (new DeleteGivePosts())(['give_forms']);
+
+            $this->fail('Expected the exception to propagate.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Delete failed', $exception->getMessage());
+        } finally {
+            remove_action('before_delete_post', $throw);
+        }
+
+        $this->assertNotNull(get_post($form->id));
+        $this->assertFalse(has_filter($disableHook, '__return_true'));
     }
 }
