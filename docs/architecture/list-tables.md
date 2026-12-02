@@ -227,7 +227,7 @@ recounts and the CLI command are not registered, because counts from `give_donat
   `give_donation_counters_clean` is the dirty value the last recount covered. While dirty (or never
   built, or turned off) the endpoints use the computed totals (the transient path), and a recount runs about a minute
   later (one Action Scheduler action, `givewp_donation_counters_recount`, however many writes asked).
-- **The full rebuild.** `DonationCountersRebuildAction` recounts every bucket with the index-driven counts
+- **The full rebuild.** `RebuildDonationCounters` recounts every bucket with the index-driven counts
   of the stats endpoint grouped by status (3 million rows read at 1M donations, 11-22 s), inside one
   `REPEATABLE READ` snapshot that also reads the counters. Each bucket then gets
   `count + (recount - counter in the snapshot)` atomically, so writes that land while it counts are

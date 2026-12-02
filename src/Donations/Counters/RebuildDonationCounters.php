@@ -28,7 +28,7 @@ use Throwable;
  *
  * @internal
  */
-class DonationCountersRebuildAction
+class RebuildDonationCounters
 {
     /**
      * @since TBD

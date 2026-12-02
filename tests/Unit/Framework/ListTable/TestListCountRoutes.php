@@ -7,7 +7,7 @@ use Give\DonationForms\V2\Models\DonationForm;
 use Give\Donations\Counters\DonationTotals;
 use Give\Donations\Counters\SyncDonationCounters;
 use Give\Donations\Models\Donation;
-use Give\Donations\Counters\DonationCountersRebuildAction;
+use Give\Donations\Counters\RebuildDonationCounters;
 use Give\Donations\ValueObjects\DonationMode;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Donors\Models\Donor;
@@ -58,7 +58,7 @@ class TestListCountRoutes extends TestCase
         // tests, so ids repeat, and a remembered bucket would hide a new donation from the counters.
         $this->deleteDonationTotals();
         give(SyncDonationCounters::class)->reset();
-        (new DonationCountersRebuildAction(1, 0))();
+        (new RebuildDonationCounters(1, 0))();
     }
 
     /**
