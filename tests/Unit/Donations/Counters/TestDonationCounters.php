@@ -8,7 +8,7 @@ use Give\Donations\Endpoints\ListDonationsStats;
 use Give\Donations\Counters\SyncDonationCounters;
 use Give\Donations\Models\Donation;
 use Give\Donations\Counters\DonationCounters;
-use Give\Donations\Counters\DonationCountersRecount;
+use Give\Donations\Counters\DonationCountersRebuilder;
 use Give\Donations\Counters\DonationCountersSchedule;
 use Give\Donations\Counters\DonationTotals;
 use Give\Donations\ValueObjects\DonationMetaKeys;
@@ -52,14 +52,14 @@ class TestDonationCounters extends TestCase
         give(SyncDonationCounters::class)->reset();
         DonationCountersSchedule::reset();
         as_unschedule_all_actions(DonationCountersSchedule::RECOUNT_HOOK);
-        as_unschedule_all_actions(DonationCountersSchedule::SCHEDULED_HOOK);
+        as_unschedule_all_actions(DonationCountersSchedule::REBUILD_HOOK);
 
         $user = wp_get_current_user();
         $user->add_cap('delete_give_payments');
         $user->add_cap('edit_give_payments');
         $user->add_cap('view_give_payments');
 
-        $this->recount();
+        $this->rebuild();
     }
 
     /**
@@ -443,7 +443,7 @@ class TestDonationCounters extends TestCase
         $this->assertTrue(as_has_scheduled_action(DonationCountersSchedule::RECOUNT_HOOK));
         $this->assertScreensShowRecount();
 
-        $this->recount();
+        $this->rebuild();
         $this->assertExactEverywhere();
     }
 
@@ -531,7 +531,7 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    public function testMissingCountersFallBackAndScheduleTheFirstRecount(): void
+    public function testMissingCountersFallBackAndScheduleTheFirstRebuild(): void
     {
         Donation::factory()->count(2)->create(['status' => DonationStatus::COMPLETE(), 'mode' => DonationMode::TEST()]);
         $this->deleteCounterRows();
@@ -541,7 +541,7 @@ class TestDonationCounters extends TestCase
         $this->assertScreensShowRecount();
         $this->assertTrue(as_has_scheduled_action(DonationCountersSchedule::RECOUNT_HOOK));
 
-        $this->recount();
+        $this->rebuild();
         $this->assertNotNull(DonationCounters::statistics(true));
         $this->assertExactEverywhere();
     }
@@ -573,14 +573,14 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    public function testRecountRepairsDriftFromARawSqlInsert(): void
+    public function testRebuildRepairsDriftFromARawSqlInsert(): void
     {
         Donation::factory()->create(['status' => DonationStatus::COMPLETE(), 'mode' => DonationMode::TEST()]);
         $id = $this->rawInsertDonation('publish', DonationMode::TEST);
 
         $this->assertBucket('test_onetime_publish', 1);
 
-        $result = $this->recount();
+        $result = $this->rebuild();
 
         $this->assertSame('exact', $result['status']);
         $this->assertSame([DonationCounters::bucket('test', 'onetime', 'publish') => 1], $result['changed']);
@@ -590,7 +590,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * Before the recount, a page read that contradicts the counter fixes the displayed total and
+     * Before the rebuild, a page read that contradicts the counter fixes the displayed total and
      * marks the counters dirty.
      *
      * @since TBD
@@ -671,7 +671,7 @@ class TestDonationCounters extends TestCase
         rsort($ids);
 
         foreach ([-6, 7] as $error) {
-            $this->recount();
+            $this->rebuild();
             DonationCounters::add([DonationCounters::bucket('test', 'onetime', 'publish') => $error]);
 
             $seen = [];
@@ -689,29 +689,29 @@ class TestDonationCounters extends TestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // Recount races
+    // Rebuild races
     // -----------------------------------------------------------------------------------------
 
     /**
-     * Writes from another connection while the recount counts are kept: the recount adds its
+     * Writes from another connection while the rebuild counts are kept: the rebuild adds its
      * correction to the counters instead of replacing them.
      *
      * @since TBD
      */
-    public function testRecountKeepsWritesThatLandWhileItCounts(): void
+    public function testRebuildKeepsWritesThatLandWhileItCounts(): void
     {
         Donation::factory()->count(2)->create(['status' => DonationStatus::COMPLETE(), 'mode' => DonationMode::LIVE()]);
         $this->rawInsertDonation('publish', DonationMode::LIVE);
 
         $created = [];
-        $recount = new DonationCountersRecount(1, 0, function () use (&$created) {
+        $rebuild = new DonationCountersRebuilder(1, 0, function () use (&$created) {
             $this->onAnotherConnection(function () use (&$created) {
                 $created[] = Donation::factory()->create(['status' => DonationStatus::PENDING(), 'mode' => DonationMode::LIVE()])->id;
                 $created[] = Donation::factory()->create(['status' => DonationStatus::COMPLETE(), 'mode' => DonationMode::TEST()])->id;
             });
         });
 
-        $result = $recount();
+        $result = $rebuild();
 
         $this->assertSame('exact', $result['status']);
         $this->assertCount(2, $created);
@@ -724,11 +724,11 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    public function testRecountWaitsForALiveWriterAndMarksDirtyWhenItNeverFinishes(): void
+    public function testRebuildWaitsForALiveWriterAndMarksDirtyWhenItNeverFinishes(): void
     {
         $this->insertWritingRow(time());
 
-        $result = (new DonationCountersRecount(3, 0))();
+        $result = (new DonationCountersRebuilder(3, 0))();
 
         $this->assertSame('inexact', $result['status']);
         $this->assertSame(3, $result['attempts']);
@@ -738,11 +738,11 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    public function testRecountIgnoresAndRemovesAnExpiredWriter(): void
+    public function testRebuildIgnoresAndRemovesAnExpiredWriter(): void
     {
-        $name = $this->insertWritingRow(time() - DonationCountersRecount::WRITING_EXPIRES_AFTER - 10);
+        $name = $this->insertWritingRow(time() - DonationCountersRebuilder::WRITING_EXPIRES_AFTER - 10);
 
-        $result = (new DonationCountersRecount(3, 0))();
+        $result = (new DonationCountersRebuilder(3, 0))();
 
         $this->assertSame('exact', $result['status']);
         $this->assertSame(1, $result['attempts']);
@@ -763,13 +763,13 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    public function testRecountRunsOneAtATime(): void
+    public function testRebuildRunsOneAtATime(): void
     {
-        $lock = new \Give\Donations\Counters\DonationTotalsLock(DonationCountersRecount::LOCK);
+        $lock = new \Give\Donations\Counters\DonationTotalsLock(DonationCountersRebuilder::LOCK);
         $lock->acquire();
 
         try {
-            $this->assertSame('busy', (new DonationCountersRecount())()['status']);
+            $this->assertSame('busy', (new DonationCountersRebuilder())()['status']);
         } finally {
             $lock->release();
         }
@@ -847,10 +847,10 @@ class TestDonationCounters extends TestCase
      *
      * @param mixed $value
      */
-    public function testRecountIntervalFilter($value, int $expected): void
+    public function testRebuildIntervalFilter($value, int $expected): void
     {
         if ($value !== null) {
-            $this->addTestFilter('givewp_donation_counters_recount_interval', static function () use ($value) {
+            $this->addTestFilter('givewp_donation_counters_rebuild_interval', static function () use ($value) {
                 return $value;
             });
         }
@@ -864,10 +864,10 @@ class TestDonationCounters extends TestCase
      *
      * @since TBD
      */
-    public function testScheduledRecountFollowsTheIntervalFilter(): void
+    public function testScheduledRebuildFollowsTheIntervalFilter(): void
     {
         $interval = 120;
-        $this->addTestFilter('givewp_donation_counters_recount_interval', static function () use (&$interval) {
+        $this->addTestFilter('givewp_donation_counters_rebuild_interval', static function () use (&$interval) {
             return $interval;
         });
 
@@ -905,7 +905,7 @@ class TestDonationCounters extends TestCase
         $enabled = true;
         $this->assertNull(DonationCounters::statistics(true), 'Writes made while off must be recounted first.');
 
-        $this->recount();
+        $this->rebuild();
         $this->assertExactEverywhere();
     }
 
@@ -1040,7 +1040,7 @@ class TestDonationCounters extends TestCase
     private function assertExactEverywhere(): void
     {
         $this->assertNotDirty();
-        $this->assertSame($this->countDirectly(), $this->nonZero(DonationCounters::read()['buckets']), 'counters vs direct recount');
+        $this->assertSame($this->recount(), $this->nonZero(DonationCounters::read()['buckets']), 'counters vs direct recount');
         $this->assertNotNull(DonationCounters::statistics(true), 'counters are used');
         $this->assertScreensShowRecount();
     }
@@ -1053,7 +1053,7 @@ class TestDonationCounters extends TestCase
      */
     private function assertScreensShowRecount(): void
     {
-        $recount = $this->countDirectly();
+        $recount = $this->recount();
 
         foreach ([true, false] as $testMode) {
             $expected = $this->expectedStatistics($recount, $testMode);
@@ -1139,13 +1139,13 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * Buckets counted with plain SQL, independent of the recount queries.
+     * Buckets counted with plain SQL, independent of the rebuild's queries.
      *
      * @return array<string, int>
      *
      * @since TBD
      */
-    private function countDirectly(): array
+    private function recount(): array
     {
         $posts = DB::prefix('posts');
         $meta = DB::prefix('give_donationmeta');
@@ -1207,9 +1207,9 @@ class TestDonationCounters extends TestCase
     /**
      * @since TBD
      */
-    private function recount(): array
+    private function rebuild(): array
     {
-        return (new DonationCountersRecount(1, 0))();
+        return (new DonationCountersRebuilder(1, 0))();
     }
 
     /**
@@ -1318,7 +1318,7 @@ class TestDonationCounters extends TestCase
     {
         $intervals = [];
 
-        foreach (as_get_scheduled_actions(['hook' => DonationCountersSchedule::SCHEDULED_HOOK, 'status' => 'pending'], 'ids') as $id) {
+        foreach (as_get_scheduled_actions(['hook' => DonationCountersSchedule::REBUILD_HOOK, 'status' => 'pending'], 'ids') as $id) {
             $intervals[] = (int)\ActionScheduler::store()->fetch_action($id)->get_schedule()->get_recurrence();
         }
 

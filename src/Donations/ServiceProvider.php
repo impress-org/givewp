@@ -30,7 +30,7 @@ use Give\Donations\Migrations\UnserializeTitlePrefix;
 use Give\Donations\Models\Donation;
 use Give\Donations\Repositories\DonationNotesRepository;
 use Give\Donations\Counters\DonationCounters;
-use Give\Donations\Counters\DonationCountersRecount;
+use Give\Donations\Counters\DonationCountersRebuilder;
 use Give\Donations\Counters\DonationCountersSchedule;
 use Give\Donations\Repositories\DonationRepository;
 use Give\Framework\Migrations\MigrationsRegister;
@@ -174,12 +174,12 @@ class ServiceProvider implements ServiceProviderInterface
 
         give(SyncDonationCounters::class)->register();
 
-        $recount = static function () {
-            (new DonationCountersRecount())();
+        $rebuild = static function () {
+            (new DonationCountersRebuilder())();
         };
 
-        add_action(DonationCountersSchedule::SCHEDULED_HOOK, $recount);
-        add_action(DonationCountersSchedule::RECOUNT_HOOK, $recount);
+        add_action(DonationCountersSchedule::REBUILD_HOOK, $rebuild);
+        add_action(DonationCountersSchedule::RECOUNT_HOOK, $rebuild);
 
         add_action('action_scheduler_ensure_recurring_actions', static function () {
             DonationCountersSchedule::ensureScheduled(DonationCounters::read()['builtAt'], true);
