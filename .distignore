@@ -63,7 +63,7 @@ phpstan.neon
 sample-data/wordpress.sql
 sample-data/sample-data.numbers
 bower.json
-build.php
+/build.php
 composer.json
 composer.lock
 package.json
