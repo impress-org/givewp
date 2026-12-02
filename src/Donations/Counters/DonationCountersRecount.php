@@ -16,7 +16,7 @@ use Throwable;
  * in one atomic statement. A write after the snapshot changed the counter after it as well, so its
  * delta survives; a write before it is in both numbers. The one unsafe moment is a write whose data
  * is committed but whose counter update is not yet: each request holds a "writing" row for that
- * time, and the rebuild only starts a snapshot in which no such row is held, trying again shortly
+ * time, and the recount only starts a snapshot in which no such row is held, trying again shortly
  * otherwise. If it never finds one, it applies the result and marks the counters dirty, so they are
  * not used until a later recount.
  *
@@ -33,10 +33,10 @@ class DonationCountersRecount
     /**
      * @since TBD
      */
-    public const LOCK = 'give_donation_counters_rebuild_lock';
+    public const LOCK = 'give_donation_counters_recount_lock';
 
     /**
-     * A rebuild at a few million donations takes minutes; past this its lock is taken over.
+     * A recount at a few million donations takes minutes; past this its lock is taken over.
      *
      * @since TBD
      */
@@ -91,14 +91,14 @@ class DonationCountersRecount
         }
 
         try {
-            $result = $this->rebuild();
+            $result = $this->recount();
         } finally {
             $lock->release();
         }
 
         $result['seconds'] = round(microtime(true) - $startedAt, 3);
 
-        update_option(DonationCounters::LAST_REBUILD, [
+        update_option(DonationCounters::LAST_RECOUNT, [
             'status' => $result['status'],
             'seconds' => $result['seconds'],
             'attempts' => $result['attempts'],
@@ -114,7 +114,7 @@ class DonationCountersRecount
      *
      * @return array{status: string, seconds: float, attempts: int, changed: array<string, int>}
      */
-    private function rebuild(): array
+    private function recount(): array
     {
         $attempt = 0;
 
@@ -268,7 +268,7 @@ class DonationCountersRecount
         global $wpdb;
 
         // Applies to the next transaction only. It fails inside an open transaction, which a
-        // background rebuild never runs in; the snapshot then keeps the session's level
+        // background recount never runs in; the snapshot then keeps the session's level
         // (REPEATABLE READ by default), so the failure is silenced.
         $suppressed = $wpdb->suppress_errors(true);
         $wpdb->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');

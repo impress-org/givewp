@@ -79,7 +79,7 @@ class DonationCountersCommand
             $state['dirty'],
             $state['clean'],
             DonationCountersSchedule::interval(),
-            wp_json_encode(get_option(DonationCounters::LAST_REBUILD))
+            wp_json_encode(get_option(DonationCounters::LAST_RECOUNT))
         ));
     }
 

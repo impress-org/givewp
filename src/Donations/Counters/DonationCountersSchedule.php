@@ -9,13 +9,13 @@ use Throwable;
 /**
  * Schedules the donation counters' recounts through Action Scheduler.
  *
- * - The scheduled rebuild: a recurring action every rebuild interval (the
+ * - The scheduled recount: a recurring action every recount interval (the
  *   `givewp_donation_counters_recount_interval` filter, 3600 seconds by default). The interval is
  *   read on every scheduling decision, and a scheduled action with another interval is replaced.
  *   0 or less turns it off; then the counters rely on the writes, the recount after a write that
  *   could not be counted, and the `wp give donation-counters recount` command.
  * - The recount after a dirty write: one single action about a minute later, however many writes
- *   asked for it (debounced), and never two rebuilds at once (the rebuild holds a lock).
+ *   asked for it (debounced), and never two recounts at once (the recount holds a lock).
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
@@ -28,7 +28,7 @@ class DonationCountersSchedule
     /**
      * @since TBD
      */
-    public const REBUILD_HOOK = 'givewp_donation_counters_rebuild';
+    public const SCHEDULED_HOOK = 'givewp_donation_counters_scheduled_recount';
 
     /**
      * @since TBD
@@ -60,7 +60,7 @@ class DonationCountersSchedule
     public const RECOUNT_DELAY = 60;
 
     /**
-     * How often a read checks that the scheduled rebuild matches the interval, in seconds.
+     * How often a read checks that the scheduled recount matches the interval, in seconds.
      *
      * @since TBD
      */
@@ -77,7 +77,7 @@ class DonationCountersSchedule
     private static $checked = false;
 
     /**
-     * Seconds between scheduled rebuilds, or 0 when they are off.
+     * Seconds between scheduled recounts, or 0 when they are off.
      *
      * @since TBD
      */
@@ -111,7 +111,7 @@ class DonationCountersSchedule
     }
 
     /**
-     * Makes the scheduled rebuild match the interval: schedules it when missing, replaces it when its
+     * Makes the scheduled recount match the interval: schedules it when missing, replaces it when its
      * interval differs, removes it when the interval is 0 or the counters are off. Checked at most
      * once per CHECK_EVERY seconds from reads, unless the counters look overdue.
      *
@@ -164,7 +164,7 @@ class DonationCountersSchedule
     private static function syncRecurringAction(int $interval): void
     {
         $actionIds = as_get_scheduled_actions([
-            'hook' => self::REBUILD_HOOK,
+            'hook' => self::SCHEDULED_HOOK,
             'group' => self::GROUP,
             'status' => \ActionScheduler_Store::STATUS_PENDING,
             'per_page' => 5,
@@ -184,7 +184,7 @@ class DonationCountersSchedule
         }
 
         if (!$matches && $interval > 0) {
-            AsBackgroundJobs::scheduleRecurringAction(time() + $interval, $interval, self::REBUILD_HOOK, [], self::GROUP);
+            AsBackgroundJobs::scheduleRecurringAction(time() + $interval, $interval, self::SCHEDULED_HOOK, [], self::GROUP);
         }
     }
 

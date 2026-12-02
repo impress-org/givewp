@@ -32,10 +32,10 @@ use WP_Post;
  * functions built on it (status changes, bulk actions, the CSV importer, gateways), the WordPress
  * post API (wp_insert_post, wp_update_post, wp_trash_post, wp_untrash_post, wp_delete_post) and the
  * donation metadata API for the mode and subscription keys. Not covered: raw SQL; the scheduled
- * rebuild repairs that.
+ * recount repairs that.
  *
  * Between a write's before and after hooks the request holds a "writing" options row, so the
- * rebuild never takes its snapshot while a write is committed but not yet counted.
+ * recount never takes its snapshot while a write is committed but not yet counted.
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
@@ -551,7 +551,7 @@ class SyncDonationCounters
         try {
             $this->releaseWritingRow();
         } catch (Throwable $exception) {
-            // The rebuild ignores a writing row once it has expired.
+            // The recount ignores a writing row once it has expired.
         }
     }
 

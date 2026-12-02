@@ -192,7 +192,7 @@ Everything else (search, campaign, form, donor, dates) still uses the computed t
 The counters are a temporary stopgap (SOFT-5015), off on table storage: when the option
 `give_donation_storage` is `table`, `DonationCounters::isEnabled()` is false and the listener, the
 recounts and the CLI command are not registered, because counts from `give_donations` replace them.
-(`classify()` and the rebuild read `wp_posts` and `give_donationmeta` directly.)
+(`classify()` and the recount read `wp_posts` and `give_donationmeta` directly.)
 
 - **One bucket per donation.** Each donation is in exactly one bucket named after its mode (test when
   it has a `_give_payment_mode = test` row), its type (recurring when it has a `subscription_id` row
@@ -227,14 +227,14 @@ recounts and the CLI command are not registered, because counts from `give_donat
   `give_donation_counters_clean` is the dirty value the last recount covered. While dirty (or never
   built, or turned off) the endpoints use the computed totals (the transient path), and a recount runs about a minute
   later (one Action Scheduler action, `givewp_donation_counters_recount`, however many writes asked).
-- **The full rebuild.** `DonationCountersRecount` recounts every bucket with the index-driven counts
+- **The full recount.** `DonationCountersRecount` recounts every bucket with the index-driven counts
   of the stats endpoint grouped by status (3 million rows read at 1M donations, 11-22 s), inside one
   `REPEATABLE READ` snapshot that also reads the counters. Each bucket then gets
   `count + (recount - counter in the snapshot)` atomically, so writes that land while it counts are
   kept. The one unsafe moment is a write whose data is committed but whose counter update is not: each
   request holds a `give_donation_counters_writing_*` row between its before and after hooks, and the
-  rebuild starts only a snapshot that sees none (it retries for about ten seconds, then applies its
-  result and marks the counters dirty). Runs one at a time (`DonationTotalsLock`, used by the rebuild only). On demand:
+  recount starts only a snapshot that sees none (it retries for about ten seconds, then applies its
+  result and marks the counters dirty). Runs one at a time (`DonationTotalsLock`, used by the recount only). On demand:
   `wp give donation-counters recount`; `status` shows the counters and `verify` compares them with a
   direct recount.
 - **Never for choosing rows.** Same rule as the totals above: a page read forward bounds the displayed
@@ -253,7 +253,7 @@ Filters:
 
 | Filter | Default | Meaning |
 |:--|:--|:--|
-| `givewp_donation_counters_recount_interval` | `3600` | Seconds between scheduled full rebuilds. Read on every scheduling decision (reads check at most every 10 minutes, and Action Scheduler's daily `action_scheduler_ensure_recurring_actions`), and a scheduled action with another interval is replaced. `0` or less turns the scheduled rebuild off: the counters then rely on the writes, the recount after a dirty write and the command, so drift from raw SQL stays until the next dirty mark or a manual rebuild. Values under `60` are raised to `60`; a value that is not a number falls back to `3600`. |
+| `givewp_donation_counters_recount_interval` | `3600` | Seconds between scheduled full recounts. Read on every scheduling decision (reads check at most every 10 minutes, and Action Scheduler's daily `action_scheduler_ensure_recurring_actions`), and a scheduled action with another interval is replaced. `0` or less turns the scheduled recount off: the counters then rely on the writes, the recount after a dirty write and the command, so drift from raw SQL stays until the next dirty mark or a manual recount. Values under `60` are raised to `60`; a value that is not a number falls back to `3600`. |
 | `givewp_donation_counters_enabled` | `true` | `false` stops reading and updating the counters; the screens use the computed totals. The first write while off marks the counters dirty, so turning them back on recounts before they are used. |
 
 ```php
@@ -266,12 +266,12 @@ add_filter('givewp_donation_counters_recount_interval', static function () {
 add_filter('givewp_donation_counters_enabled', '__return_false');
 ```
 
-What is not covered, so only the next rebuild (or a dirty mark) fixes it: raw SQL writes to
+What is not covered, so only the next recount (or a dirty mark) fixes it: raw SQL writes to
 `wp_posts` or `wp_give_donationmeta`; a `delete_metadata()` call for every donation at once; a
 change to the same donation made by two requests at the same moment (each moves it from the bucket it
 read); mode or subscription meta changes made in a request while a model create in it is unfinished (a
 create that threw): they are skipped and the counters are marked dirty at the end of the request; a database proxy that sends
-the rebuild's reads to a replica (the snapshot then does not hold). A deleted or recreated
+the recount's reads to a replica (the snapshot then does not hold). A deleted or recreated
 `give_donation_counters_*` row is detected as "never built" or dirty.
 
 ### v2 forms list: async columns, not caching

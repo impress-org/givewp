@@ -174,12 +174,12 @@ class ServiceProvider implements ServiceProviderInterface
 
         give(SyncDonationCounters::class)->register();
 
-        $rebuild = static function () {
+        $recount = static function () {
             (new DonationCountersRecount())();
         };
 
-        add_action(DonationCountersSchedule::REBUILD_HOOK, $rebuild);
-        add_action(DonationCountersSchedule::RECOUNT_HOOK, $rebuild);
+        add_action(DonationCountersSchedule::SCHEDULED_HOOK, $recount);
+        add_action(DonationCountersSchedule::RECOUNT_HOOK, $recount);
 
         add_action('action_scheduler_ensure_recurring_actions', static function () {
             DonationCountersSchedule::ensureScheduled(DonationCounters::read()['builtAt'], true);

@@ -12,7 +12,7 @@ use Throwable;
  * Every donation sits in exactly one bucket, named after its mode (test or live), its type
  * (recurring or one-time) and its post status. A write moves a donation from one bucket to
  * another (see SyncDonationCounters), and the stats and the list count are sums of buckets. A full
- * recount runs in the background at most every rebuild interval and fixes any drift (see
+ * recount runs in the background at most every recount interval and fixes any drift (see
  * DonationCountersRecount).
  *
  * Storage: one options row per bucket, not autoloaded, changed only with
@@ -63,11 +63,11 @@ class DonationCounters
     /**
      * @since TBD
      */
-    public const LAST_REBUILD = self::STATE_PREFIX . 'last_rebuild';
+    public const LAST_RECOUNT = self::STATE_PREFIX . 'last_recount';
 
     /**
      * Prefix of the rows a request holds while one of its donation writes is between its before and
-     * after hooks. The rebuild waits for none to be held.
+     * after hooks. The recount waits for none to be held.
      *
      * @since TBD
      */
@@ -188,7 +188,7 @@ class DonationCounters
                 DonationCountersSchedule::scheduleRecount();
             }
         } catch (Throwable $exception) {
-            // Nothing else to fall back to: the next rebuild and any later write still correct it.
+            // Nothing else to fall back to: the next recount and any later write still correct it.
         }
     }
 
