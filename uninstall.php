@@ -4,6 +4,7 @@
  * Uninstall Give
  *
  * @package     Give
+ * @since       TBD Escape the underscore in the table name pattern so tables of other plugins are not dropped.
  * @since       4.20.0 Use give_ names for the loop variables.
  * @since       4.19.1 Delete only the options that start with a GiveWP prefix, prepare SQL with placeholders, and skip DROP TABLE when there are no tables.
  * @since       1.0
@@ -15,6 +16,7 @@
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall script; it drops GiveWP tables and deletes its data once, so there is nothing to cache.
 
 use Give\Uninstall\Actions\DeleteGiveOptions;
+use Give\Uninstall\Actions\GetGiveTableNames;
 
 // Exit if accessed directly.
 if (!defined('WP_UNINSTALL_PLUGIN')) {
@@ -113,7 +115,7 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
     }
 
     // Remove all give database tables.
-    $give_tables = $wpdb->get_col("SHOW TABLES LIKE '{$wpdb->prefix}give_%'");
+    $give_tables = (new GetGiveTableNames())();
     if (!empty($give_tables)) {
         $wpdb->query($wpdb->prepare('DROP TABLE ' . implode(',', array_fill(0, count($give_tables), '%i')), $give_tables));
     }
