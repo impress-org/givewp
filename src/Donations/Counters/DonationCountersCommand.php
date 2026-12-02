@@ -5,7 +5,7 @@ namespace Give\Donations\Counters;
 use WP_CLI;
 
 /**
- * Rebuilds, shows and checks the donation counters behind the Donations screen's stats and count.
+ * Recounts, shows and checks the donation counters behind the Donations screen's stats and count.
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
@@ -20,20 +20,20 @@ class DonationCountersCommand
      *
      * ## EXAMPLES
      *
-     *     wp give donation-counters rebuild
+     *     wp give donation-counters recount
      *
      * @since TBD
      */
-    public function rebuild(): void
+    public function recount(): void
     {
         $result = (new DonationCountersRecount())();
 
         if ($result['status'] === 'busy') {
-            WP_CLI::error('Another rebuild is running.');
+            WP_CLI::error('Another recount is running.');
         }
 
         WP_CLI::success(sprintf(
-            '%s rebuild in %.2f s after %d attempt(s); %d bucket(s) corrected.',
+            '%s recount in %.2f s after %d attempt(s); %d bucket(s) corrected.',
             ucfirst($result['status']),
             $result['seconds'],
             $result['attempts'],
@@ -42,7 +42,7 @@ class DonationCountersCommand
     }
 
     /**
-     * Shows the counters, whether they are used, and the rebuild schedule.
+     * Shows the counters, whether they are used, and the recount schedule.
      *
      * ## OPTIONS
      *
@@ -73,7 +73,7 @@ class DonationCountersCommand
         }
 
         WP_CLI::log(sprintf(
-            'enabled: %s; built at: %s; dirty: %d; clean: %d; interval: %d s; last rebuild: %s',
+            'enabled: %s; built at: %s; dirty: %d; clean: %d; interval: %d s; last recount: %s',
             DonationCounters::isEnabled() ? 'yes' : 'no',
             $state['builtAt'] ? gmdate('c', (int)$state['builtAt']) : 'never',
             $state['dirty'],

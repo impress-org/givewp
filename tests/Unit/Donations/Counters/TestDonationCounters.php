@@ -850,7 +850,7 @@ class TestDonationCounters extends TestCase
     public function testRebuildIntervalFilter($value, int $expected): void
     {
         if ($value !== null) {
-            $this->addTestFilter('givewp_donation_counters_rebuild_interval', static function () use ($value) {
+            $this->addTestFilter('givewp_donation_counters_recount_interval', static function () use ($value) {
                 return $value;
             });
         }
@@ -867,7 +867,7 @@ class TestDonationCounters extends TestCase
     public function testScheduledRebuildFollowsTheIntervalFilter(): void
     {
         $interval = 120;
-        $this->addTestFilter('givewp_donation_counters_rebuild_interval', static function () use (&$interval) {
+        $this->addTestFilter('givewp_donation_counters_recount_interval', static function () use (&$interval) {
             return $interval;
         });
 

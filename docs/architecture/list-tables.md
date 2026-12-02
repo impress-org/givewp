@@ -235,7 +235,7 @@ recounts and the CLI command are not registered, because counts from `give_donat
   request holds a `give_donation_counters_writing_*` row between its before and after hooks, and the
   rebuild starts only a snapshot that sees none (it retries for about ten seconds, then applies its
   result and marks the counters dirty). Runs one at a time (`DonationTotalsLock`, used by the rebuild only). On demand:
-  `wp give donation-counters rebuild`; `status` shows the counters and `verify` compares them with a
+  `wp give donation-counters recount`; `status` shows the counters and `verify` compares them with a
   direct recount.
 - **Never for choosing rows.** Same rule as the totals above: a page read forward bounds the displayed
   total, a deep page counts live. A forward page that contradicts a counted total marks the counters
@@ -253,12 +253,12 @@ Filters:
 
 | Filter | Default | Meaning |
 |:--|:--|:--|
-| `givewp_donation_counters_rebuild_interval` | `3600` | Seconds between scheduled full rebuilds. Read on every scheduling decision (reads check at most every 10 minutes, and Action Scheduler's daily `action_scheduler_ensure_recurring_actions`), and a scheduled action with another interval is replaced. `0` or less turns the scheduled rebuild off: the counters then rely on the writes, the recount after a dirty write and the command, so drift from raw SQL stays until the next dirty mark or a manual rebuild. Values under `60` are raised to `60`; a value that is not a number falls back to `3600`. |
+| `givewp_donation_counters_recount_interval` | `3600` | Seconds between scheduled full rebuilds. Read on every scheduling decision (reads check at most every 10 minutes, and Action Scheduler's daily `action_scheduler_ensure_recurring_actions`), and a scheduled action with another interval is replaced. `0` or less turns the scheduled rebuild off: the counters then rely on the writes, the recount after a dirty write and the command, so drift from raw SQL stays until the next dirty mark or a manual rebuild. Values under `60` are raised to `60`; a value that is not a number falls back to `3600`. |
 | `givewp_donation_counters_enabled` | `true` | `false` stops reading and updating the counters; the screens use the computed totals. The first write while off marks the counters dirty, so turning them back on recounts before they are used. |
 
 ```php
 // Recount every 15 minutes.
-add_filter('givewp_donation_counters_rebuild_interval', static function () {
+add_filter('givewp_donation_counters_recount_interval', static function () {
     return 15 * MINUTE_IN_SECONDS;
 });
 

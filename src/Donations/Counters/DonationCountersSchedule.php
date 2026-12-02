@@ -10,10 +10,10 @@ use Throwable;
  * Schedules the donation counters' recounts through Action Scheduler.
  *
  * - The scheduled rebuild: a recurring action every rebuild interval (the
- *   `givewp_donation_counters_rebuild_interval` filter, 3600 seconds by default). The interval is
+ *   `givewp_donation_counters_recount_interval` filter, 3600 seconds by default). The interval is
  *   read on every scheduling decision, and a scheduled action with another interval is replaced.
  *   0 or less turns it off; then the counters rely on the writes, the recount after a write that
- *   could not be counted, and the `wp give donation-counters rebuild` command.
+ *   could not be counted, and the `wp give donation-counters recount` command.
  * - The recount after a dirty write: one single action about a minute later, however many writes
  *   asked for it (debounced), and never two rebuilds at once (the rebuild holds a lock).
  *
@@ -95,7 +95,7 @@ class DonationCountersSchedule
          *
          * @param int $interval
          */
-        $interval = apply_filters('givewp_donation_counters_rebuild_interval', self::DEFAULT_INTERVAL);
+        $interval = apply_filters('givewp_donation_counters_recount_interval', self::DEFAULT_INTERVAL);
 
         if (!is_numeric($interval)) {
             return self::DEFAULT_INTERVAL;
