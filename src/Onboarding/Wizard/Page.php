@@ -183,10 +183,19 @@ class Page
             ->enqueue();
     }
 
+    /**
+     * @since TBD Skip the redirect in WP-CLI and keep it for the first browser visit.
+     */
     public function redirect()
     {
         // Bail if no activation redirect
         if (!\Give_Cache::get('_give_activation_redirect', true) || wp_doing_ajax()) {
+            return;
+        }
+
+        // WP-CLI 3 runs admin_init, and the exit below would stop the command with no output.
+        // Leave the transient in place so the first browser visit still gets the redirect.
+        if (defined('WP_CLI') && WP_CLI) {
             return;
         }
 
