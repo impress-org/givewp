@@ -197,25 +197,32 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 							'give_settings',                  // Plugin settings - preserve to avoid pages recreation
 						];
 
-						// Delete the GiveWP options except the essential ones, which prevents deactivation issues,
-						// and the license and version options, which a reset of the stats does not cover.
+						/*
+						 * Delete the GiveWP options except the essential ones, which prevents deactivation issues,
+						 * and the license and version options, which a reset of the stats does not cover.
+						 */
 						$options_where   = $this->get_options_where( $essential_options );
 						$deleted_options = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE {$options_where}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- reads the names the next query deletes, so their cache entries can be cleared; $options_where is built with $wpdb->prepare().
 						$sql[]           = "DELETE FROM {$wpdb->options} WHERE {$options_where}";
 
-						// Clear Action Scheduler data related to GiveWP
-						$sql[] = $wpdb->prepare(
-							"DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE hook LIKE %s OR hook LIKE %s",
-							$wpdb->esc_like( 'give_' ) . '%',
-							$wpdb->esc_like( 'givewp_' ) . '%'
-						);
-						$sql[] = $wpdb->prepare(
-							"DELETE FROM {$wpdb->prefix}actionscheduler_groups WHERE slug = %s OR slug LIKE %s OR slug LIKE %s OR slug LIKE %s",
+						/*
+						 * Clear Action Scheduler data related to GiveWP. The actions of the deleted groups go too,
+						 * because the batch migrations schedule `givewp-batch-*` hooks in `give-*` groups.
+						 */
+						$groups_where = $wpdb->prepare(
+							'slug = %s OR slug LIKE %s OR slug LIKE %s OR slug LIKE %s',
 							'give',
 							$wpdb->esc_like( 'give_' ) . '%',
 							$wpdb->esc_like( 'give-' ) . '%',
 							$wpdb->esc_like( 'givewp' ) . '%'
 						);
+						$sql[]        = $wpdb->prepare(
+							"DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE hook LIKE %s OR hook LIKE %s",
+							$wpdb->esc_like( 'give_' ) . '%',
+							$wpdb->esc_like( 'givewp_' ) . '%'
+						);
+						$sql[]        = "DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE group_id IN (SELECT group_id FROM {$wpdb->prefix}actionscheduler_groups WHERE {$groups_where})";
+						$sql[]        = "DELETE FROM {$wpdb->prefix}actionscheduler_groups WHERE {$groups_where}";
 
 						// Delete Give related categories and tags data from taxonomy tables.
 						$sql[] = $wpdb->prepare(

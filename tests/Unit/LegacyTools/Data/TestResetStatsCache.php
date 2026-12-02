@@ -118,4 +118,23 @@ final class TestResetStatsCache extends TestCase
 
         $this->assertSame($eventTablesExist, count($eventQueries) > 0);
     }
+
+    /**
+     * @since TBD
+     */
+    public function testDeletesTheActionsOfTheDeletedActionSchedulerGroups(): void
+    {
+        $postId = wp_insert_post(['post_type' => 'give_payment', 'post_status' => 'publish', 'post_title' => 'Donation']);
+        update_option('give_temp_reset_ids', wp_json_encode([['id' => $postId, 'type' => 'give_payment']]), false);
+
+        $batchHook = 'givewp-batch-give-events-create-events-tickets-table';
+        $otherHook = 'otherplugin_batch_hook';
+        as_enqueue_async_action($batchHook, [1, 2], 'give-events-create-events-tickets-table');
+        as_enqueue_async_action($otherHook, [1, 2], 'otherplugin-group');
+
+        (new Give_Tools_Reset_Stats(1))->get_data();
+
+        $this->assertSame([], as_get_scheduled_actions(['hook' => $batchHook, 'per_page' => -1], 'ids'));
+        $this->assertCount(1, as_get_scheduled_actions(['hook' => $otherHook, 'per_page' => -1], 'ids'));
+    }
 }
