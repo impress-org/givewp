@@ -24,7 +24,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // Load Give file.
-include_once('give.php');
+include_once __DIR__ . '/give.php';
 
 /**
  * Initialize the main Give class, which includes loading the code necessary to process the uninstall.
