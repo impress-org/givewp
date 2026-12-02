@@ -1,5 +1,5 @@
 significance: patch
 type: fix
-entry: Prevented the Multi Form Goal progress bar from fataling when no forms
-  match, and made it report zero revenue and donations instead.
+entry: Resolved an issue where the Multi Form Goal progress bar caused a fatal
+  error when none of its forms were published.
 timestamp: 2026-11-27T16:06:13.407Z
