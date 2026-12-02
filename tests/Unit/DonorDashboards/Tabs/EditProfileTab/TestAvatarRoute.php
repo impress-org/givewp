@@ -10,7 +10,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * @since TBD
+ * @since 4.20.0.1
  *
  * @coversDefaultClass \Give\DonorDashboards\Tabs\EditProfileTab\AvatarRoute
  */
@@ -31,7 +31,7 @@ class TestAvatarRoute extends RestApiTestCase
     private $tempFiles = [];
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function setUp(): void
     {
@@ -50,7 +50,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function tearDown(): void
     {
@@ -72,7 +72,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testUploadRefusedWhenStoredAvatarIsNotOwned()
     {
@@ -94,7 +94,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testUploadReplacesOwnedStoredAvatar()
     {
@@ -118,7 +118,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testUploadReplacesPreStampStoredAvatar()
     {
@@ -137,7 +137,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     private function actAsDonorViaEmailToken(): void
     {
@@ -153,7 +153,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     private function createAttachment(int $authorId): int
     {
@@ -172,7 +172,7 @@ class TestAvatarRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     private function dispatchUpload(): WP_REST_Response
     {

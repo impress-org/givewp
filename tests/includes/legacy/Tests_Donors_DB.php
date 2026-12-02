@@ -253,7 +253,7 @@ class Tests_Donors_DB extends TestCase {
 	 * get_donor_by_token() must reject tokens that contain characters outside the
 	 * format used for generated email access tokens.
 	 *
-	 * @since TBD
+	 * @since 4.20.0.1
 	 *
 	 * @covers Give_DB_Donors::get_donor_by_token
 	 */

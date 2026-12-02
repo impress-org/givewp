@@ -200,7 +200,7 @@ class Profile
     }
 
     /**
-     * @since TBD Require a donor-matched upload stamp or a logged-in author for avatar ownership.
+     * @since 4.20.0.1 Require a donor-matched upload stamp or a logged-in author for avatar ownership.
      * @since 3.14.2
      */
     public function avatarBelongsToCurrentUser(?int $avatarId = null): bool

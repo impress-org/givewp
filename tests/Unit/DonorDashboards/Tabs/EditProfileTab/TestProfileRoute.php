@@ -27,7 +27,7 @@ class TestProfileRoute extends RestApiTestCase
     private $donor;
 
     /**
-     * @since TBD Create the test donor without an avatar.
+     * @since 4.20.0.1 Create the test donor without an avatar.
      * @since 4.20.0
      */
     public function setUp(): void
@@ -156,7 +156,7 @@ class TestProfileRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testAvatarIdRefusedForAttachmentTheDonorDoesNotOwn()
     {
@@ -181,7 +181,7 @@ class TestProfileRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testAvatarIdStoredForDonorStampedUpload()
     {
@@ -206,7 +206,7 @@ class TestProfileRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     public function testAvatarIdStoredForOwnAuthoredAttachment()
     {
@@ -225,7 +225,7 @@ class TestProfileRoute extends RestApiTestCase
      * Read the donor's stored avatar ID straight from the database, bypassing any meta cache
      * left over from an earlier test in the same process.
      *
-     * @since TBD
+     * @since 4.20.0.1
      */
     private function getStoredAvatarId()
     {
@@ -240,7 +240,7 @@ class TestProfileRoute extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.1
      */
     private function createAttachment(int $authorId): int
     {

@@ -26,7 +26,7 @@ class UpdateDonorAvatar implements Stage
     }
 
     /**
-     * @since TBD Verify avatar ownership before storing any avatar ID.
+     * @since 4.20.0.1 Verify avatar ownership before storing any avatar ID.
      */
     protected function updateAvatarInMetaDB()
     {

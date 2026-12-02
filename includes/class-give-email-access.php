@@ -284,7 +284,7 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid token?
 	 *
-	 * @since TBD Require the generated token format.
+	 * @since 4.20.0.1 Require the generated token format.
 	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  4.16.7 Only accept non-empty string tokens.
 	 * @since  1.0
@@ -366,7 +366,7 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid verify key?
 	 *
-	 * @since TBD Require the generated token format.
+	 * @since 4.20.0.1 Require the generated token format.
 	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  4.18.0 Verify keys expire with the same window as access tokens.
 	 * @since  4.16.7 Only accept non-empty string tokens.

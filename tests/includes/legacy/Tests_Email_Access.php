@@ -115,7 +115,7 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 	/**
 	 * is_valid_token() must reject tokens outside the generated format.
 	 *
-	 * @since TBD
+	 * @since 4.20.0.1
 	 */
 	public function test_is_valid_token_rejects_invisible_character_token() {
 
@@ -138,7 +138,7 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 	/**
 	 * is_valid_verify_key() must reject tokens outside the generated format.
 	 *
-	 * @since TBD
+	 * @since 4.20.0.1
 	 */
 	public function test_is_valid_verify_key_rejects_invisible_character_token() {
 

@@ -448,7 +448,7 @@ class Tests_MISC_Functions extends Give_Unit_Test_Case {
 	/**
 	 * give_is_valid_email_access_token() must only accept the generated token format.
 	 *
-	 * @since TBD
+	 * @since 4.20.0.1
 	 */
 	public function test_give_is_valid_email_access_token_format() {
 		$this->assertTrue( give_is_valid_email_access_token( 'abcdefghijklmnopqrst' ) );
@@ -463,7 +463,7 @@ class Tests_MISC_Functions extends Give_Unit_Test_Case {
 	 * A logged-out visitor presenting a token outside the generated format must never be
 	 * authenticated as any donor.
 	 *
-	 * @since TBD
+	 * @since 4.20.0.1
 	 * @cover give_can_view_receipt()
 	 */
 	public function test_give_can_view_receipt_denies_invisible_character_token() {

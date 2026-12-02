@@ -595,7 +595,7 @@ add_action( 'current_screen', 'give_donation_metabox_menu' );
  * Access tokens are generated with wp_generate_password( 20, false ), so they
  * contain only letters and digits and are at least 20 characters long.
  *
- * @since TBD
+ * @since 4.20.0.1
  *
  * @param mixed $token Token to check.
  *

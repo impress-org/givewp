@@ -500,7 +500,7 @@ class Give_DB_Donors extends Give_DB {
 	 * Note: This function is for internal purposes only. Don't use this function as it will be deprecated soon.
 	 *
 	 * @param int $id Email Access Token ID.
-	 * @since TBD Require a valid email access token format and a non-empty stored key.
+	 * @since 4.20.0.1 Require a valid email access token format and a non-empty stored key.
 	 * @since 4.16.6 Require a non-empty, scalar string token before querying.
 	 * @since 2.3.1
 	 *

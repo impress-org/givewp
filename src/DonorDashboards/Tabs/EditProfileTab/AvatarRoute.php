@@ -30,7 +30,7 @@ class AvatarRoute extends RouteAbstract
     }
 
     /**
-     * @since TBD Stamp uploaded avatars with the donor ID for ownership checks.
+     * @since 4.20.0.1 Stamp uploaded avatars with the donor ID for ownership checks.
      *
      * @inheritDoc
      *
