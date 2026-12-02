@@ -13,7 +13,7 @@ use Throwable;
  * (recurring or one-time) and its post status. A write moves a donation from one bucket to
  * another (see SyncDonationCounters), and the stats and the list count are sums of buckets. A full
  * recount runs in the background at most every rebuild interval and fixes any drift (see
- * DonationCountersRebuilder).
+ * DonationCountersRebuildAction).
  *
  * Storage: one options row per bucket, not autoloaded, changed only with
  * `INSERT ... ON DUPLICATE KEY UPDATE option_value = option_value + delta`. The option name is a
