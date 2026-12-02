@@ -1,0 +1,6 @@
+significance: patch
+type: tweak
+entry: Corrected the documentation link below the Webhook URL on the Stripe
+  Webhooks settings tab so it opens the Stripe gateway webhooks section instead
+  of the general webhooks page.
+timestamp: 2026-12-02T04:30:58.445Z
