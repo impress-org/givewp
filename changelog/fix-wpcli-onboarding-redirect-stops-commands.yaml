@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where activating Give with WP-CLI 3 stopped the next WP-CLI command with no output. The onboarding wizard redirect is now left for the first browser visit.
+timestamp: 2026-12-02T12:00:00.000Z
