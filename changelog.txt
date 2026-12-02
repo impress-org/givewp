@@ -1,5 +1,10 @@
 == Changelog ==
 
+= [4.20.0.1] 2026-12-02 =
+
+* Security - Improved validation of the donor dashboard avatar upload.
+* Security - Improved validation of the donor email access token.
+
 = [4.20.0] 2026-11-25 =
 
 * Enhancement - The Reports page now loads much faster on sites with hundreds of thousands of donations
