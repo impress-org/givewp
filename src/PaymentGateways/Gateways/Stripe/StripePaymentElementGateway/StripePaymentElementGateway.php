@@ -9,19 +9,23 @@ use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
+use Give\Framework\PaymentGateways\Contracts\PaymentGatewayReturnVerifiable;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\Support\Scripts\Concerns\HasScriptAssetFile;
 use Give\Helpers\Language;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\FindPaymentElementReturnedDonation;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\DataTransferObjects\StripeGatewayData;
+use Give\PaymentGateways\Gateways\Stripe\Traits\VerifiesStripePaymentFailure;
 use Stripe\Exception\ApiErrorException;
 
 /**
  * @since 3.0.0
  */
-class StripePaymentElementGateway extends PaymentGateway implements PaymentGatewayRefundable
+class StripePaymentElementGateway extends PaymentGateway implements PaymentGatewayRefundable, PaymentGatewayReturnVerifiable
 {
     use StripePaymentElementRepository;
+    use VerifiesStripePaymentFailure;
     use HasScriptAssetFile;
 
     /**
@@ -207,5 +211,12 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
             throw new PaymentGatewayException(sprintf(__('Stripe API error: %s', 'give'), $e->getMessage())); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Stripe API text shown on the donation form as JSON/text (HandleHttpResponses); esc_html() here would double-encode quotes.
         }
     }
-}
 
+    /**
+     * @since TBD
+     */
+    public function findReturnedDonation(array $queryParams): ?Donation
+    {
+        return (new FindPaymentElementReturnedDonation())($queryParams);
+    }
+}
