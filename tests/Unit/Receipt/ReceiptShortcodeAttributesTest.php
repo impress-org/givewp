@@ -59,6 +59,12 @@ final class ReceiptShortcodeAttributesTest extends TestCase
     {
         global $give_receipt_args;
 
+        /*
+         * Another test in the same process may have defined DOING_AJAX. Keep the shortcode on its
+         * placeholder path so it settles the arguments without rendering the receipt.
+         */
+        add_filter('wp_doing_ajax', '__return_false');
+
         $atts = (array) json_decode(sanitize_text_field($shortcodeAtts), true);
 
         give_receipt_shortcode($atts);
