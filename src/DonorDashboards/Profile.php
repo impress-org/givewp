@@ -34,6 +34,7 @@ class Profile
     /**
      * Handles updating relevant profile fields in donor database and meta database
      *
+     * @since 4.19.0.1 The primary email can only change to an email already on the donor record.
      * @since 4.17.0 Logged-in donors can no longer add unverified email addresses.
      * @since 2.27.3 Use Donor model to update data used by webhooks addon to prevent multiple events creation
      * @since      2.10.0
@@ -48,10 +49,14 @@ class Profile
     {
         $donor = Donor::find($this->donor->id);
 
+        $canChangePrimaryEmail = $donor->hasEmail((string)$data['primaryEmail']);
+
         $allowed = array_merge($donor->additionalEmails ?? [], [$donor->email]);
         $donor->additionalEmails = array_values(array_intersect($data['additionalEmails'] ?: [], $allowed));
 
-        $donor->email = $data['primaryEmail'];
+        if ($canChangePrimaryEmail) {
+            $donor->email = $data['primaryEmail'];
+        }
 
         if ( ! empty($data['firstName']) && ! empty($data['lastName'])) {
             $firstName = $data['firstName'];
@@ -195,10 +200,36 @@ class Profile
     }
 
     /**
+     * @since 4.20.0.1 Require a donor-matched upload stamp or a logged-in author for avatar ownership.
      * @since 3.14.2
      */
     public function avatarBelongsToCurrentUser(?int $avatarId = null): bool
     {
-        return (int)get_post_field("post_author", $avatarId ?? $this->getAvatarId()) === get_current_user_id();
+        $avatarId = (int) ($avatarId ?? $this->getAvatarId());
+
+        if (! $avatarId) {
+            return false;
+        }
+
+        $stampDonorId = (int) get_post_meta($avatarId, '_give_donor_avatar_donor_id', true);
+        $donorId = (int) $this->getId();
+
+        // Dashboard uploads are stamped with the donor ID, which also covers email-token sessions.
+        if ($donorId && $stampDonorId === $donorId) {
+            return true;
+        }
+
+        // Avatars uploaded before the stamp existed can only be matched to a logged-in author.
+        $userId = get_current_user_id();
+
+        if ($userId > 0 && (int) get_post_field('post_author', $avatarId) === $userId) {
+            return true;
+        }
+
+        // Pre-stamp avatars have no author to match in an email-token session; only the donor's
+        // own currently stored avatar qualifies.
+        return ! $stampDonorId
+            && (int) get_post_field('post_author', $avatarId) === 0
+            && $avatarId === (int) $this->getAvatarId();
     }
 }

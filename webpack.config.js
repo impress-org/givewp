@@ -75,6 +75,9 @@ const legacyStyleEntry = {
         __dirname,
         'node_modules/@givewp/design-system-foundation/css/foundation.css'
     ),
+    // intl-tel-input styles for the legacy donor screen phone field (IntlTelInput::getCssUrl()). Built
+    // as an entry so its flag images resolve to the copies webpack already emits in build/images.
+    'assets/dist/css/intl-tel-input': path.resolve(__dirname, 'node_modules/intl-tel-input/build/css/intlTelInput.css'),
 };
 
 /**
@@ -120,6 +123,27 @@ const legacyScriptsEntry = {
     'assets/dist/js/utils': assetPath('src/js/plugins/form-template/utils.js'),
     'assets/dist/js/iframe-content': assetPath('src/js/plugins/form-template/iframe-content.js'),
 };
+
+/**
+ * Entries that render an admin list table and load the shared `givewp-list-table` chunk.
+ */
+const LIST_TABLE_ENTRIES = [
+    'campaignListTable',
+    'campaignDetails',
+    'subscriptionDetails',
+    'assets/dist/js/give-admin-donation-forms',
+    'assets/dist/js/give-admin-donations',
+    'assets/dist/js/give-admin-donors',
+    'assets/dist/js/give-admin-event-tickets',
+    'assets/dist/js/give-admin-subscriptions',
+];
+
+/**
+ * Modules that go into the shared list table chunk: DataViews, the packages it bundles, and the
+ * shared list table components.
+ */
+const LIST_TABLE_SHARED_MODULES =
+    /[\\/](node_modules[\\/](@wordpress[\\/](dataviews|icons|primitives)|@ariakit|@floating-ui|date-fns|remove-accents|deepmerge|fast-deep-equal|colord|clsx)|src[\\/]Views[\\/]Components[\\/]ListTable)[\\/]/;
 
 /**
  * Alias
@@ -255,6 +279,25 @@ const plugins = [
                 from: assetPath('src/fonts'),
                 to: path.resolve(__dirname, 'build/assets/dist/fonts'),
             },
+            // intl-tel-input files served from the plugin instead of a CDN (see IntlTelInput.php).
+            // `minimized` keeps the production build from minifying them again, so they ship as published.
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/build/js/intlTelInput.min.js'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/intlTelInput.min.js'),
+                toType: 'file',
+                info: {minimized: true},
+            },
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/build/js/utils.js'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/utils.js'),
+                toType: 'file',
+                info: {minimized: true},
+            },
+            {
+                from: path.resolve(__dirname, 'node_modules/intl-tel-input/LICENSE'),
+                to: path.resolve(__dirname, 'build/assets/dist/js/intl-tel-input/LICENSE.txt'),
+                toType: 'file',
+            },
         ],
     }),
     // Generate RTL files
@@ -329,6 +372,21 @@ module.exports = {
             ...defaultConfig.optimization.splitChunks,
             cacheGroups: {
                 ...defaultConfig.optimization.splitChunks.cacheGroups,
+                /**
+                 * One shared chunk for the admin list screens: the DataViews engine and the shared
+                 * list table components. Registered by hand in PHP as the `givewp-list-table`
+                 * handle, because dependency extraction writes asset files for entries only.
+                 * Extracted CSS stays with each screen's own stylesheet, so no shared style handle
+                 * is needed.
+                 */
+                listTable: {
+                    name: 'givewp-list-table',
+                    test: (module) =>
+                        module.type !== 'css/mini-extract' &&
+                        LIST_TABLE_SHARED_MODULES.test(module.nameForCondition() || ''),
+                    chunks: (chunk) => LIST_TABLE_ENTRIES.includes(chunk.name),
+                    enforce: true,
+                },
                 style: {
                     ...defaultConfig.optimization.splitChunks.cacheGroups.style,
                     /**

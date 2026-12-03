@@ -71,7 +71,7 @@ class StoreCustomFields
      */
     protected function handleFileUpload(File $field): ?array
     {
-        if (!isset($_FILES[$field->getName()])) {
+        if (!isset($_FILES[$field->getName()])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- v3 donation request; the signed route (DonateRouteData::validateSignature()) protects it.
             return null;
         }
 
@@ -104,11 +104,32 @@ class StoreCustomFields
 
 
     /**
+     * A blank value is treated as an omitted field, so it must not erase existing donor meta.
+     *
+     * @since 4.20.0
+     *
+     * @param mixed $value
+     */
+    protected function isBlankValue($value): bool
+    {
+        if (is_string($value)) {
+            return trim($value) === '';
+        }
+
+        return $value === null || $value === [];
+    }
+
+    /**
+     * @since 4.20.0 Skip blank values for donor scoped fields so they do not overwrite existing donor meta.
      * @since 3.0.0
      */
     protected function persistFieldScope(Field $field, $value, Donation $donation, ?Subscription $subscription): void
     {
         if ($field->getScope()->isDonor()) {
+            if ($this->isBlankValue($value)) {
+                return;
+            }
+
             $this->storeAsDonorMeta($donation->donorId, $field->getMetaKey() ?? $field->getName(), $value);
         } elseif ($field->getScope()->isDonation()) {
             $this->storeAsDonationMeta($donation->id, $field->getMetaKey() ?? $field->getName(), $value);

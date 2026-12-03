@@ -1,4 +1,4 @@
 significance: patch
-type: changed
-entry: Avoid serializing submitted donation form data in error logs.
+type: enhancement
+entry: Donation form error logs no longer store the details donors submitted.
 timestamp: 2026-10-10T08:33:30.313Z

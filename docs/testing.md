@@ -128,8 +128,9 @@ slow test with a worse failure message.
 
 **One spec file per screen**, named for the screen, holding everything that screen is covered for:
 `campaigns.spec.ts`, `donation-details.spec.ts`, `donation-forms.spec.ts`, `donations-list.spec.ts`,
-`donor-dashboard.spec.ts`, `form-builder.spec.ts`, `forms-list.spec.ts`, `legacy-donation-forms.spec.ts`,
-`reports.spec.ts`, `tools-logs.spec.ts`, `tools-migrations.spec.ts`.
+`donor-dashboard.spec.ts`, `donor-details.spec.ts`, `donors-list.spec.ts`, `form-builder.spec.ts`, `forms-list.spec.ts`,
+`legacy-donation-forms.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`, `tools-migrations.spec.ts`.
+The shared list filters follow the same rule: each screen's filter tests sit in that screen's file.
 
 A v3 donation form is two screens, not one: the form builder that edits it in wp-admin and the
 form itself on the front end. They share a subject and nothing else - different apps, different
@@ -157,8 +158,10 @@ and enables a gateway for it through `utils/wp-cli.ts`, because neither has a RE
 is a post with protected meta, and GiveWP's settings are one option. `utils/donation.ts` records a
 completed test donation the same way, because the REST route that creates one wants a donor and no
 route creates a donor; the list and details specs use it so they do not drive the donate flow for each
-donation they need. `utils/async-select.ts` picks an option from the admin's searchable dropdowns,
-whose options carry no `role=option`. WP-CLI runs in the wp-env this
+donation they need. `utils/subscription.ts` records a donor with a subscription and one renewal, for
+the screens that have to label a renewal. `utils/async-select.ts` picks an option from the admin's searchable dropdowns,
+whose options carry no `role=option`. `utils/list-table.ts` finds the rows, chips and popovers of the
+admin list screens and holds the list filter helpers their specs share. WP-CLI runs in the wp-env this
 checkout started, so those fixtures assume `WP_BASE_URL` points at it. Assert on that traffic rather than on
 rendered records: a wrong route, a missing nonce, or a response shape the client no longer unwraps
 all produce a page that builds and mounts cleanly and then shows nothing.
@@ -243,20 +246,33 @@ Every pull request gets a "WordPress Playground Preview" comment from
 running the pull request's build, logged in and opened on the Campaigns screen. The preview is rebuilt
 on every push, and the build takes several minutes.
 
+The workflow is a short caller of the shared one in
+[stellarwp/plugin-toolbox](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/workflows/playground-preview.yml).
 The zip is the same dev build the packaging bot makes: the shared StellarWP `zip.yml` workflow
 builds it with pup and puts it in the public zip bucket, and the links' blueprint points at that
 file through the same `evnt.is/test-zip` link the bot posts to Slack. Nothing is hosted anywhere
 new, and a branch the bot already packaged is not built twice. Pull requests from forks get no
-preview, because they cannot see the bucket credentials.
+preview, because they cannot see the bucket credentials. The caller passes the bucket secrets one by
+one, because `secrets: inherit` does not work across organizations. The toolbox's
+[playground-preview README](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/actions/playground-preview/README.md)
+describes every input and the blueprint rules. The caller pins a toolbox
+commit, like GiveWP's other toolbox calls, so a toolbox change reaches GiveWP when that commit is
+bumped.
 
 While the zip builds, the same comment says "building", so the links of an older push are never left
 on the pull request. If the build fails, it says "failed" with a link to the run. When the build is
-done, the comment is a short list with icons, like the zip comment in Kadence Blocks: a heading with the
-commit, a time badge, and three links: an empty site, a site with sample data, and the zip. The
-sample-data link also installs the
+done, the comment is a short list with icons: a heading with the commit, a time badge, and three
+links: an empty site, a site with sample data, and the zip.
+
+The two sites are two blueprint files in `.github/playground/`, one link each. The caller lists them
+in `blueprints:`, `{{ZIP_URL}}` in each file becomes the link to the pull request's zip, and
+`meta.title` is the link's label. `blueprint-sample-data.json` also installs the
 [Give Data Generator](https://github.com/impress-org/give-data-generator) release and runs
 `wp give-data donations 100 --campaigns=3` before opening, with the site switched to test mode so
-the Donations and Donors screens show what it made. It takes a few minutes longer to open.
+the Donations and Donors screens show what it made. It takes a few minutes longer to open. To
+change what a preview does, edit these files; to try one, paste its JSON, with `{{ZIP_URL}}`
+replaced by a zip link and the `meta` object removed (Playground's schema wants an `author` in it),
+into the [Playground Blueprint Builder](https://playground.wordpress.net/builder/builder.html).
 
 `.wordpress-org/blueprints/blueprint.json` is the same blueprint pointed at the WordPress.org
 release. It gives the plugin page its Live Preview button.
@@ -272,45 +288,86 @@ against it. It is for looking at a change, not for gateway or database work.
 plugin as the release ships it: pup builds and packages the zip with `.puprc` and `.distignore`,
 and the action checks the unzipped `give` folder. Every category runs, except the five runtime checks
 (in `performance`). They boot WordPress with a scratch table prefix, GiveWP's custom tables do not
-exist under it, and the whole run dies with `Error: Database Query` (SOFT-4567).
+exist under it, and the whole run dies with `Error: Database Query` (SOFT-4567). The five are listed in
+`.plugin-check.json`, which CI and a local run both read. Remove them there once that is solved.
 
-The workflow has three jobs:
+The workflow is a short caller of the shared one in
+[stellarwp/plugin-toolbox](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/workflows/plugin-check.yml),
+so the build, the check, the comment and the baseline logic are the same for every plugin. What is
+GiveWP's own is in the caller's `with:`: the plugin folder `give`, the pup version, the runner and the
+webpack cache path. The excluded checks are in `.plugin-check.json`. The toolbox's
+[plugin-check-report README](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/actions/plugin-check-report/README.md)
+describes every input, and how the comparison and the baseline work. The caller pins a toolbox
+commit, like GiveWP's other toolbox calls, so a toolbox change reaches GiveWP when that commit is
+bumped.
+
+The shared workflow has these jobs. They show in GiveWP as `plugin-check / Plugin Check start`,
+`plugin-check / Plugin Check plan`, `plugin-check / Plugin Check run (head)` and
+`plugin-check / Plugin Check`. With no baseline file there is also
+`plugin-check / Plugin Check run (base)`:
 
 - **Plugin Check start** posts the "in progress" comment.
-- **Plugin Check run** builds the zip and runs the action. It has a read-only token, because it runs
+- **Plugin Check plan** decides whether the target branch has to be built too (see below).
+- **Plugin Check run (head)** builds the zip and runs the action. It has a read-only token, because it runs
   a third-party action. The action also tries to post its own comment, and with this token that
-  fails (the log shows "Failed to post PR comment"), so the only comment is ours.
+  fails (the log shows "Failed to post PR comment"), so the only comment is the shared workflow's.
 - **Plugin Check** (the check to watch) compares the results with the baseline and replaces the
   comment with the result.
 
 GiveWP still has known problems, fixed ticket by ticket, and the action fails on any error. So the
-last job counts instead: `.github/plugin-check/ratchet.sh` counts errors and warnings per rule code
-and compares them with `.github/plugin-check/baseline.json`:
+last job counts instead: it counts errors and warnings per rule code and compares them with the
+baseline:
 
 - a rule with more errors than the baseline fails the check;
 - a rule with more warnings only gets a notice;
-- a rule with fewer errors or warnings passes, with a notice to lower the baseline.
+- a rule with fewer errors or warnings passes.
 
 On pull requests from this repository the comment is short: totals, the top rules that went up, and
 links. Pull requests from forks get no comment (their token is read-only), but the job summary shows
-the same text. The full results are in the `plugin-check-report` artifact (the raw results and a new
-`baseline.json`).
+the same text. The full results are in the `plugin-check-report` artifact (the raw results and a
+`baseline.json` made from them).
 
-The comment shows the change against the **target branch**: the `baseline.json` of the branch the
-pull request goes into. A pull request that fixes errors and lowers its own `baseline.json` therefore
-still shows what it fixed. Pass or fail still comes from the `baseline.json` in the pull request, and
-the comment notes any rule whose baseline was raised above the target branch.
+**The baseline** is `.plugin-check-baseline.json` at the root: a count for each rule code, with no
+file names or line numbers, so it only changes when a rule gains or loses an error somewhere.
 
-**Lowering the baseline.** After fixing problems, download the `plugin-check-report` artifact from
-your pull request's run and copy its `baseline.json` over `.github/plugin-check/baseline.json`.
-Commit it in the same pull request as the fix.
+- A **pull request** is compared with the file in its own checkout, so a pull request that fixes
+  errors lowers the file in the same diff, and one that adds an error on purpose raises it in the
+  same diff, where a reviewer sees it. The comment says so when the pull request changes the file.
+- A **push** to `develop` or `master` is compared with the file at that commit. Two pull requests
+  can each pass on their own and still add errors together once both are merged; this is where that
+  shows up, as a failed check on the branch.
+- With **no baseline file**, a pull request builds and checks the target branch too and compares
+  with that, which is slower, and the comment says to commit the file. A push with no file passes
+  with a warning.
+- A file that is not valid fails the check with the reason.
+
+To make or lower the file, download the `plugin-check-report` artifact of a run on the branch and copy
+its `baseline.json` to `.plugin-check-baseline.json` (the job summary shows the command with the run
+number filled in), or run `update` locally, as in the toolbox's
+[README](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/actions/plugin-check-report/README.md#running-it-locally).
+The workflow never commits the file itself. After errors are fixed, lower the file in the same pull
+request: when counts go down and the file is not updated, the check passes with a notice and the
+comment asks for the update. If two pull requests change the same count, git reports a conflict:
+merge the target branch, then make the file again from the new run instead of merging the numbers
+by hand.
+
+There is no switch to accept new errors beyond changing the baseline. Fix them, or, when a finding
+is a false positive, add a `phpcs:ignore` comment for that rule with the reason, as the existing
+code does.
+
+**Running it by hand.** In the Actions tab, pick "Plugin Check", then "Run workflow". `Branch to
+check` is what gets built and checked. `Branch to compare with` is where the baseline comes from: its
+`.plugin-check-baseline.json`. There is no pull request, so no comment is written. The result is in
+the run's summary page and in the `plugin-check-report` artifact, and the run fails by the same rule
+as a pull request. From the terminal:
+`gh workflow run plugin-check.yml -f head-ref=my-branch -f base-ref=develop`.
 
 **Plugin Check version.** The action always installs the latest Plugin Check, so a new release can
-add rules and raise counts on pull requests with no code change. If that happens, commit the new
-baseline in a separate pull request.
+add rules and raise counts with no code change. The check then fails on the new rules. Make the
+baseline file again from a fresh run on the branch.
 
-Once every error count is zero, remove the first and last jobs and `continue-on-error` from the run
-job. The action then fails on any error and posts its own comment.
+Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
+any error, with no baseline.
 
 ## Add-on smoke tests in CI
 
@@ -321,7 +378,8 @@ specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,
 because Recurring reaches core's campaign lookup on that path and a standalone form is where an
-empty lookup would show.
+empty lookup would show. It also holds the Subscriptions list filter test, which skips unless Give
+Recurring is active.
 
 ### Add-ons come from their release zips, not from source
 

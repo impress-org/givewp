@@ -15,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Give\Helpers\Table;
+use Give\Uninstall\Actions\DeleteGiveOptions;
+
 /**
  * Give_Tools_Reset_Stats Class
  *
@@ -67,6 +70,8 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * Get the Export Data
 	 *
 	 * @access public
+	 * @since TBD Limit the option, user meta and Action Scheduler deletes to GiveWP names, keep license and version options, and skip the event tables when they do not exist.
+	 * @since 4.19.1 Document why the reset queries are safe, and clear the cache of the deleted options only.
 	 * @since 4.10.0 Added deletion logic for campaigns, campaign pages, subscriptions, events, logs, revenue, usermeta, etc.
 	 * @since  1.5
 	 * @global object $wpdb Used to query the database using the WordPress
@@ -86,6 +91,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 		$step_items = array_slice( $items, $offset, $this->per_step );
 
 		if ( $step_items ) {
+			$deleted_options = [];
 
 			$step_ids = [
 				'customers' => [],
@@ -170,13 +176,15 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 						$sql[] = "DELETE FROM {$wpdb->prefix}give_subscriptionmeta";
 						$sql[] = "DELETE FROM {$wpdb->prefix}give_subscriptions";
 
-						// Delete events and related data
-						$sql[] = "DELETE FROM {$wpdb->prefix}give_event_tickets";
-						$sql[] = "DELETE FROM {$wpdb->prefix}give_event_ticket_types";
-						$sql[] = "DELETE FROM {$wpdb->prefix}give_events";
+						// Delete events and related data. The tables only exist when the Event Tickets feature created them.
+						foreach ( [ 'give_event_tickets', 'give_event_ticket_types', 'give_events' ] as $event_table ) {
+							if ( Table::tableExists( Table::prefixTableName( $event_table ) ) ) {
+								$sql[] = "DELETE FROM {$wpdb->prefix}{$event_table}";
+							}
+						}
 
-						// Clear all Give user meta data (notices, preferences, etc.)
-						$sql[] = "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '%give%'";
+						// Clear the Give user meta data (notices, preferences, etc.)
+						$sql[] = $this->get_delete_user_meta_query();
 
 						// Reset GiveWP options to default values (preserve essential ones)
 						// Essential options that must be preserved to prevent plugin deactivation issues
@@ -189,14 +197,32 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 							'give_settings',                  // Plugin settings - preserve to avoid pages recreation
 						];
 
-						// Create SQL placeholder string for the essential options list
-						$essential_options_placeholder = implode( "','", $essential_options );
-						// Delete all GiveWP options except the essential ones to prevent deactivation issues
-						$sql[] = "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%give%' AND option_name NOT IN ('{$essential_options_placeholder}')";
+						/*
+						 * Delete the GiveWP options except the essential ones, which prevents deactivation issues,
+						 * and the license and version options, which a reset of the stats does not cover.
+						 */
+						$options_where   = $this->get_options_where( $essential_options );
+						$deleted_options = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE {$options_where}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- reads the names the next query deletes, so their cache entries can be cleared; $options_where is built with $wpdb->prepare().
+						$sql[]           = "DELETE FROM {$wpdb->options} WHERE {$options_where}";
 
-						// Clear Action Scheduler data related to GiveWP
-						$sql[] = "DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE hook LIKE '%give%'";
-						$sql[] = "DELETE FROM {$wpdb->prefix}actionscheduler_groups WHERE slug LIKE '%give%'";
+						/*
+						 * Clear Action Scheduler data related to GiveWP. The actions of the deleted groups go too,
+						 * because the batch migrations schedule `givewp-batch-*` hooks in `give-*` groups.
+						 */
+						$groups_where = $wpdb->prepare(
+							'slug = %s OR slug LIKE %s OR slug LIKE %s OR slug LIKE %s',
+							'give',
+							$wpdb->esc_like( 'give_' ) . '%',
+							$wpdb->esc_like( 'give-' ) . '%',
+							$wpdb->esc_like( 'givewp' ) . '%'
+						);
+						$sql[]        = $wpdb->prepare(
+							"DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE hook LIKE %s OR hook LIKE %s",
+							$wpdb->esc_like( 'give_' ) . '%',
+							$wpdb->esc_like( 'givewp_' ) . '%'
+						);
+						$sql[]        = "DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE group_id IN (SELECT group_id FROM {$wpdb->prefix}actionscheduler_groups WHERE {$groups_where})";
+						$sql[]        = "DELETE FROM {$wpdb->prefix}actionscheduler_groups WHERE {$groups_where}";
 
 						// Delete Give related categories and tags data from taxonomy tables.
 						$sql[] = $wpdb->prepare(
@@ -234,8 +260,11 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 
 			if ( is_array( $sql ) && count( $sql ) > 0 ) {
 				foreach ( $sql as $query ) {
-					$wpdb->query( $query );
+					$wpdb->query( $query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- one-off bulk reset of GiveWP tables, posts and options; no WordPress API or object cache covers it. Table and column names come from give_v20_bc_table_details() and Give()->donor_meta; ids are (int) post or donor ids or values added by the give_reset_items filter; the give_reset_add_queries_{$type} filter lets add-ons append raw SQL that runs as-is.
 				}
+
+				// The raw delete above skips the options cache. Clear it so the batch tools do not read removed options.
+				$this->clear_options_cache( $deleted_options );
 			}
 
 			return true;
@@ -244,6 +273,59 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 
 		return false;
 
+	}
+
+	/**
+	 * Build the WHERE clause that selects the options a reset deletes: the options of GiveWP and its add-ons,
+	 * without the essential options, the license options and the version options.
+	 *
+	 * @since TBD
+	 *
+	 * @param string[] $essential_options Names of the options to keep.
+	 *
+	 * @return string
+	 */
+	private function get_options_where( array $essential_options ) {
+		global $wpdb;
+
+		$include_patterns = give( DeleteGiveOptions::class )->getLikePatterns();
+		$keep_patterns    = array_merge(
+			array_map( [ $wpdb, 'esc_like' ], $essential_options ),
+			[
+				$wpdb->esc_like( 'give_licenses' ) . '%',
+				'%' . $wpdb->esc_like( '_version' ),
+				'%' . $wpdb->esc_like( '_version_upgraded_from' ),
+				'%' . $wpdb->esc_like( '_pages_created' ),
+			]
+		);
+
+		$where = '(' . implode( ' OR ', array_fill( 0, count( $include_patterns ), 'option_name LIKE %s' ) ) . ')'
+				. str_repeat( ' AND option_name NOT LIKE %s', count( $keep_patterns ) );
+
+		return $wpdb->prepare( $where, array_merge( $include_patterns, $keep_patterns ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the placeholders are generated above, one per pattern.
+	}
+
+	/**
+	 * Build the query that deletes the user meta of GiveWP and its add-ons.
+	 *
+	 * @since TBD
+	 *
+	 * @return string
+	 */
+	private function get_delete_user_meta_query() {
+		global $wpdb;
+
+		$patterns = [
+			$wpdb->esc_like( 'give_' ) . '%',
+			$wpdb->esc_like( 'givewp_' ) . '%',
+			$wpdb->esc_like( 'givewp-' ) . '%',
+			$wpdb->esc_like( '_give_' ) . '%',
+		];
+
+		return $wpdb->prepare(
+			"DELETE FROM {$wpdb->usermeta} WHERE " . implode( ' OR ', array_fill( 0, count( $patterns ), 'meta_key LIKE %s' ) ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the placeholders are generated here, one per pattern.
+			$patterns
+		);
 	}
 
 	/**
@@ -399,6 +481,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	/**
 	 * Given a key, get the information from the Database Directly.
 	 *
+	 * @since 4.19.1 Use the options API.
 	 * @since  1.5
 	 *
 	 * @param  string $key The option_name
@@ -406,8 +489,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * @return mixed       Returns the data from the database.
 	 */
 	private function get_stored_data( $key ) {
-		global $wpdb;
-		$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", $key ) );
+		$value = get_option( $key, null );
 
 		if ( empty( $value ) ) {
 			return false;
@@ -424,6 +506,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	/**
 	 * Give a key, store the value.
 	 *
+	 * @since 4.19.1 Use the options API.
 	 * @since  1.5
 	 *
 	 * @param  string $key   The option_name.
@@ -432,28 +515,37 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * @return void
 	 */
 	private function store_data( $key, $value ) {
-		global $wpdb;
-
 		$value = is_array( $value ) ? wp_json_encode( $value ) : esc_attr( $value );
 
-		$data = [
-			'option_name'  => $key,
-			'option_value' => $value,
-			'autoload'     => 'no',
-		];
+		update_option( $key, $value, false );
+	}
 
-		$formats = [
-			'%s',
-			'%s',
-			'%s',
-		];
+	/**
+	 * Remove the given options from the object cache, without flushing the rest of the cache.
+	 *
+	 * @since 4.19.1
+	 *
+	 * @param string[] $option_names Names of options deleted with a raw query.
+	 *
+	 * @return void
+	 */
+	private function clear_options_cache( $option_names ) {
+		if ( empty( $option_names ) ) {
+			return;
+		}
 
-		$wpdb->replace( $wpdb->options, $data, $formats );
+		foreach ( $option_names as $option_name ) {
+			wp_cache_delete( $option_name, 'options' );
+		}
+
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
 	}
 
 	/**
 	 * Delete an option
 	 *
+	 * @since 4.19.1 Use the options API.
 	 * @since  1.5
 	 *
 	 * @param  string $key The option_name to delete
@@ -461,13 +553,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * @return void
 	 */
 	private function delete_data( $key ) {
-		global $wpdb;
-		$wpdb->delete(
-			$wpdb->options,
-			[
-				'option_name' => $key,
-			]
-		);
+		delete_option( $key );
 	}
 
 	/**

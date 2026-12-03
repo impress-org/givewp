@@ -51,7 +51,10 @@
 .huskyrc.json
 .lintstagedrc.json
 .distignore
+.plugin-check-baseline.json
+.plugin-check.json
 .stylelintignore
+.coderabbit.yaml
 jsconfig.json
 globals.d.ts
 tsconfig.json
@@ -97,3 +100,4 @@ wp-textdomain.js
 /LICENSE
 /wpml-config.xml
 
+/languages/.gitkeep

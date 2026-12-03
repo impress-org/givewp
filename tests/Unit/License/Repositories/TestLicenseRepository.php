@@ -8,6 +8,7 @@ use Give\License\ValueObjects\LicenseOptionKeys;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\Unit\License\TestTraits\HasLicenseData;
+use Give\Tests\Unit\VendorOverrides\Harbor\HarborStubs;
 
 /**
  * @since 4.3.0
@@ -24,13 +25,47 @@ class TestLicenseRepository extends TestCase
     protected LicenseRepository $repository;
 
     /**
+     * @since 4.19.1.1 reset the Harbor stubs
      * @since 4.3.0
      */
     public function setUp(): void
     {
         parent::setUp();
 
+        HarborStubs::reset();
+
         $this->repository = new LicenseRepository();
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function tearDown(): void
+    {
+        HarborStubs::reset();
+
+        parent::tearDown();
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function testHasActiveLicensesReturnsTrueWhenPluginStackLicenseIsActive(): void
+    {
+        HarborStubs::$activeProducts = ['nexcess-plugin-stack'];
+
+        $this->assertTrue($this->repository->hasActiveLicenses());
+        $this->assertSame(0.0, $this->repository->getPlatformFeePercentage());
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function testHasActiveLicensesReturnsFalseWhenOnlyAnotherBrandIsActive(): void
+    {
+        HarborStubs::$activeProducts = ['kadence'];
+
+        $this->assertFalse($this->repository->hasActiveLicenses());
     }
 
     /**
@@ -271,7 +306,7 @@ class TestLicenseRepository extends TestCase
     }
 
     /**
-     * @since TBD use 30 days, as described, instead of the exact boundary
+     * @since 4.19.0 use 30 days, as described, instead of the exact boundary
      * @since 4.8.0
      */
     public function testGetPlatformFeePercentageReturnsZeroWhenInGracePeriodViaLastActiveDate(): void
@@ -317,7 +352,7 @@ class TestLicenseRepository extends TestCase
 
 
     /**
-     * @since TBD stay a minute inside the boundary so a clock tick can't push it past
+     * @since 4.19.0 stay a minute inside the boundary so a clock tick can't push it past
      * @since 4.8.0
      */
     public function testGetPlatformFeePercentageReturnsZeroWhenAtGracePeriodBoundary(): void

@@ -109,6 +109,8 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
+     * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
+     * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
      * @since 4.8.0 Add support for search parameter
      * @since 4.0.0
@@ -129,8 +131,13 @@ class DonorController extends WP_REST_Controller
         $query = new DonorsQuery();
 
         if ($request->get_param('search')) {
-            $query->whereLike('name', '%%' . $request->get_param('search') . '%%');
-            $query->orWhereLike('email', '%%' . $request->get_param('search') . '%%');
+            $search = '%%' . $request->get_param('search') . '%%';
+
+            // Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
+            $query->where(function ($builder) use ($search) {
+                $builder->whereLike('name', $search);
+                $builder->orWhereLike('email', $search);
+            });
         }
 
         // Donors only can be donors if they have donations associated with them
@@ -138,6 +145,8 @@ class DonorController extends WP_REST_Controller
             $mode = $request->get_param('mode');
             $campaignId = $request->get_param('campaignId');
             $query->whereDonorsHaveDonations($mode, $campaignId, $donorAnonymousMode->isExcluded());
+        } elseif ($donorAnonymousMode->isExcluded()) {
+            $query->whereDonorsAreNotAnonymous();
         }
 
         $totalQuery = $query->clone();
@@ -189,6 +198,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Update a single donor.
      *
+     * @since 4.19.0.1 Return an error when a non-admin caller sets a primary email that is not on the donor record.
      * @since 4.17.0 Non-admin callers may no longer add unverified email addresses.
      * @since 4.16.6 Skip readonly schema properties when applying PATCH updates.
      * @since 4.8.0 Update donor name when firstName or lastName is updated
@@ -220,6 +230,14 @@ class DonorController extends WP_REST_Controller
                 )
             )
         );
+
+        if (!DonorPermissions::canEdit() && $request->has_param('email') && !$donor->hasEmail((string)$request->get_param('email'))) {
+            return new WP_Error(
+                'donor_email_not_allowed',
+                __('The email must already belong to this donor.', 'give'),
+                ['status' => 403]
+            );
+        }
 
         if (!DonorPermissions::canEdit() && $request->has_param('additionalEmails')) {
             $allowed = array_merge($donor->additionalEmails ?? [], [$donor->email]);
@@ -269,6 +287,7 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.19.2.1 Use DonorPermissions::validationForGetCollectionMethod(), which ignores donor ownership.
      * @since 4.14.0 Use DonorPermissions class
      * @since 4.0.0
      *
@@ -278,7 +297,7 @@ class DonorController extends WP_REST_Controller
      */
     public function get_items_permissions_check($request)
     {
-        return DonorPermissions::validationForGetMethods($request);
+        return DonorPermissions::validationForGetCollectionMethod($request);
     }
 
     /**
