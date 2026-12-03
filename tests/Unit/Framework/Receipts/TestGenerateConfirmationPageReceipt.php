@@ -5,6 +5,7 @@ namespace Give\Framework\Receipts;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Properties\FormSettings;
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\FieldsAPI\Text;
 use Give\Framework\Receipts\Actions\GenerateConfirmationPageReceipt;
 use Give\Framework\Receipts\Properties\ReceiptDetail;
@@ -505,5 +506,40 @@ class TestGenerateConfirmationPageReceipt extends TestCase
         $expected->addDetail(new ReceiptDetail('Color:', 'Green'));
 
         $this->assertContains($expected->toArray()[0], $receipt->additionalDetails->toArray());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldReplaceSuccessTextsWhenTheDonationFailed()
+    {
+        $settings = $this->getReceiptSettingsForStatus(DonationStatus::FAILED());
+
+        $this->assertSame('failed', $settings['outcome']);
+        $this->assertSame('Failed', $settings['badge']);
+        $this->assertSame('Donation Failed', $settings['heading']);
+        $this->assertSame('', $settings['pdfReceiptLink']);
+        $this->assertStringContainsString('failed to process', $settings['description']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldNotAddAnOutcomeWhenTheDonationIsStillPending()
+    {
+        $this->assertArrayNotHasKey('outcome', $this->getReceiptSettingsForStatus(DonationStatus::PENDING()));
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getReceiptSettingsForStatus(DonationStatus $status): array
+    {
+        $donation = Donation::factory()->create([
+            'formId' => DonationForm::factory()->create()->id,
+            'status' => $status,
+        ]);
+
+        return (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation))->settings->toArray();
     }
 }

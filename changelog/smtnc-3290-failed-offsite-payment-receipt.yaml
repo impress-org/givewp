@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Fixed failed, cancelled, and abandoned donations showing a success receipt.
+timestamp: 2026-12-03T12:00:00.000Z
