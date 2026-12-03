@@ -4,6 +4,7 @@
  * Uninstall Give
  *
  * @package     Give
+ * @since       TBD Delete the posts with DeleteGivePosts, so a campaign's default form no longer stops the uninstall.
  * @since       TBD Escape the underscore in the table name pattern so tables of other plugins are not dropped.
  * @since       4.20.0 Use give_ names for the loop variables.
  * @since       4.19.1 Delete only the options that start with a GiveWP prefix, prepare SQL with placeholders, and skip DROP TABLE when there are no tables.
@@ -16,6 +17,7 @@
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall script; it drops GiveWP tables and deletes its data once, so there is nothing to cache.
 
 use Give\Uninstall\Actions\DeleteGiveOptions;
+use Give\Uninstall\Actions\DeleteGivePosts;
 use Give\Uninstall\Actions\GetGiveTableNames;
 
 // Exit if accessed directly.
@@ -46,26 +48,12 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
     $give_taxonomies = ['form_category', 'form_tag'];
     $give_post_types = ['give_forms', 'give_payment'];
     foreach ($give_post_types as $post_type) {
-
         foreach (get_object_taxonomies($post_type) as $taxonomy) {
             $give_taxonomies[] = $taxonomy;
         }
-
-        $give_items = get_posts(
-            [
-                'post_type'   => $post_type,
-                'post_status' => 'any',
-                'numberposts' => -1,
-                'fields'      => 'ids',
-            ]
-        );
-
-        if ($give_items) {
-            foreach ($give_items as $give_item) {
-                wp_delete_post($give_item, true);
-            }
-        }
     }
+
+    (new DeleteGivePosts())($give_post_types);
 
     // Delete All the Terms & Taxonomies.
     foreach (array_unique(array_filter($give_taxonomies)) as $taxonomy) {
