@@ -95,8 +95,10 @@ rely on anything upstream having validated the request. It does not trust it:
 - for v3 forms, the total sent to PayPal (`give-amount`, fee recovery included) must be at least
   the `amount` the form validated; `createPayment()` reconciles the order to the donation before
   capture, so that is the only bound the handler needs
-- for v2 forms, the final amount after the `give_donation_total` filter is checked again: positive
-  and within the form's configured maximum
+- for v2 forms, the final amount after the `give_donation_total` filter is checked again for being
+  positive. It is not held to the form's maximum: the form layer already holds the posted amount to
+  it, and fee recovery adds its fee in that filter, so a donation at the maximum plus a fee is valid
+  here as it is on the donate route
 
 The donor then approves the order inside PayPal's UI. **At this point no money has moved.** An
 approved PayPal order is an authorization, not a payment.
@@ -150,8 +152,8 @@ Anything the processor sends you is attacker-reachable. `PayPalStandardWebhook::
 is the reference for what verification means in practice — it checks, before processing:
 
 - **merchant identity** — `receiver_email` matches the site's configured account
-- **amount and currency** — match the stored donation record
-- **record linkage** — for refunds and reversals, the parent transaction id matches the donation
+- **amount and currency** — match what the processor was asked to charge (the gross `amount`, fees included)
+- **record linkage** — for refunds and reversals, the parent transaction id matches the record being refunded
 
 Verifying the notification's *signature* is not sufficient. A signature proves the message came
 from the processor; it does not prove the message is about a donation on this site, for this
@@ -163,6 +165,14 @@ Stripe webhook listeners live in
 Gateway route methods reached by redirect are signed: use `generateSecureGatewayRouteUrl()` rather
 than `generateGatewayRouteUrl()` for anything that mutates state, and see `supportsMethodRoute()`
 and `callRouteMethod()` for how they dispatch.
+
+The signature covers the args you pass to `generateSecureGatewayRouteUrl()`, so a route method can
+trust the `$queryParams` it declared — the ids it reads to decide which record to act on, and the
+return URLs it redirects to. Editing or dropping one invalidates the signature. Anything the
+processor appends to the return URL on the way back was never signed and is ignored, so read those
+as untrusted input and validate them like any other processor claim. Args may be passed raw or
+rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
+encoded, so a return URL carrying its own query string survives the round trip either way.
 
 ## Structure
 
@@ -192,7 +202,8 @@ https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-gi
   just client-side?
 - Does the webhook handler verify merchant identity, amount, currency, and record linkage — not
   just the signature?
-- Are state-changing gateway routes generated with `generateSecureGatewayRouteUrl()`?
+- Are state-changing gateway routes generated with `generateSecureGatewayRouteUrl()`, with every
+  arg the route method reads passed through it rather than appended to the URL separately?
 - Are the `supports*` / `can*` flags accurate?
 - Is anything sensitive being logged? `Log::redact()` strips keys containing `card`, `password`,
   `secret`, `token` (filterable via `give_log_redaction_list`) — but only keys it recognizes.

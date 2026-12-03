@@ -71,6 +71,7 @@ class Give_DB_Donors extends Give_DB {
 	/**
 	 * Get default column values
 	 *
+	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  1.0
 	 * @access public
 	 *
@@ -84,7 +85,7 @@ class Give_DB_Donors extends Give_DB {
 			'payment_ids'     => '',
 			'purchase_value'  => 0.00,
 			'purchase_count'  => 0,
-			'date_created'    => date( 'Y-m-d H:i:s' ),
+			'date_created'    => gmdate( 'Y-m-d H:i:s' ),
 			'token'           => '',
 			'verify_key'      => '',
 			'verify_throttle' => '',
@@ -228,7 +229,7 @@ class Give_DB_Donors extends Give_DB {
 
 			// Cache already deleted in delete_all_meta fn.
 
-			return $wpdb->delete( $this->table_name, array( 'id' => $donor->id ), array( '%d' ) );
+			return $wpdb->delete( $this->table_name, array( 'id' => $donor->id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 
 		} else {
 			return false;
@@ -268,7 +269,7 @@ class Give_DB_Donors extends Give_DB {
 
 		// Cache is already deleted in delete_all_meta fn.
 
-		return $wpdb->delete( $this->table_name, array( 'user_id' => $user_id ), array( '%d' ) );
+		return $wpdb->delete( $this->table_name, array( 'user_id' => $user_id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 	}
 
 	/**
@@ -395,6 +396,7 @@ class Give_DB_Donors extends Give_DB {
 	/**
 	 * Retrieves a single donor from the database
 	 *
+	 * @since 4.16.8.1 Reject an email lookup value that sanitize_text_field() would rewrite, instead of matching against the rewritten form.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -404,7 +406,8 @@ class Give_DB_Donors extends Give_DB {
 	 * @return mixed         Upon success, an object of the donor. Upon failure, NULL
 	 */
 	public function get_donor_by( $field = 'id', $value = 0 ) {
-		$value = sanitize_text_field( $value );
+		$submitted_value = is_string( $value ) ? trim( $value ) : $value;
+		$value           = sanitize_text_field( $value );
 
 		// Bailout.
 		if ( empty( $field ) || empty( $value ) ) {
@@ -427,6 +430,15 @@ class Give_DB_Donors extends Give_DB {
 		} elseif ( 'email' === $field ) {
 
 			if ( ! is_email( $value ) ) {
+				return false;
+			}
+
+			// The column this looks up is unique on its raw, stored bytes. Matching
+			// against a form that sanitize_text_field() rewrote (e.g. by removing
+			// percent-hex sequences) would compare a different string than what is
+			// actually stored, letting one row's raw value resolve to another row's
+			// plain value. Require the two to already agree.
+			if ( $value !== $submitted_value ) {
 				return false;
 			}
 
@@ -459,7 +471,7 @@ class Give_DB_Donors extends Give_DB {
 		if ( ! $donor = $donor->get_donors() ) {
 			// Look for donor from an additional email.
 			$args = array(
-				'meta_query' => array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Finds a donor by an additional email, which is stored as donor meta.
 					array(
 						'key'   => 'additional_email',
 						'value' => $value,
@@ -488,21 +500,20 @@ class Give_DB_Donors extends Give_DB {
 	 * Note: This function is for internal purposes only. Don't use this function as it will be deprecated soon.
 	 *
 	 * @param int $id Email Access Token ID.
+	 * @since 4.20.0.1 Require a valid email access token format and a non-empty stored key.
 	 * @since 4.16.6 Require a non-empty, scalar string token before querying.
 	 * @since 2.3.1
 	 *
 	 * @return object
 	 */
 	public function get_donor_by_token( $id ) {
-		// Require a non-empty, scalar string token: every donor row defaults to
-		// verify_key = '' until they request their own access link.
-		if ( ! is_string( $id ) || '' === $id ) {
+		if ( ! give_is_valid_email_access_token( $id ) ) {
 			return null;
 		}
 
 		global $wpdb;
-		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$wpdb->donors} WHERE verify_key = %s LIMIT 1", $id )
+		$row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
+			$wpdb->prepare( "SELECT * FROM {$wpdb->donors} WHERE verify_key = %s AND verify_key <> '' LIMIT 1", $id )
 		);
 		return $row;
 	}
@@ -602,7 +613,7 @@ class Give_DB_Donors extends Give_DB {
 
 		if (
 			! give_has_upgrade_completed( 'v20_rename_donor_tables' ) &&
-			$wpdb->query( $wpdb->prepare( 'SHOW TABLES LIKE %s', "{$wpdb->prefix}give_customers" ) )
+			$wpdb->query( $wpdb->prepare( 'SHOW TABLES LIKE %s', "{$wpdb->prefix}give_customers" ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checks whether a table exists with SHOW TABLES; WordPress has no function for it.
 		) {
 			$wpdb->donors = $this->table_name = "{$wpdb->prefix}give_customers";
 		}
@@ -611,6 +622,7 @@ class Give_DB_Donors extends Give_DB {
 	/**
 	 * Add backward compatibility for deprecated param
 	 *
+	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  1.8.14
 	 * @access private
 	 *
@@ -639,17 +651,17 @@ class Give_DB_Donors extends Give_DB {
 			if ( is_array( $args['date'] ) ) {
 
 				if ( ! empty( $args['date']['start'] ) ) {
-					$args['date_query']['after'] = date( 'Y-m-d H:i:s', strtotime( $args['date']['start'] ) );
+					$args['date_query']['after'] = gmdate( 'Y-m-d H:i:s', strtotime( $args['date']['start'] ) );
 				}
 
 				if ( ! empty( $args['date']['end'] ) ) {
-					$args['date_query']['before'] = date( 'Y-m-d H:i:s', strtotime( $args['date']['end'] ) );
+					$args['date_query']['before'] = gmdate( 'Y-m-d H:i:s', strtotime( $args['date']['end'] ) );
 				}
 			} else {
 
-				$args['date_query']['year']  = date( 'Y', strtotime( $args['date'] ) );
-				$args['date_query']['month'] = date( 'm', strtotime( $args['date'] ) );
-				$args['date_query']['day']   = date( 'd', strtotime( $args['date'] ) );
+				$args['date_query']['year']  = gmdate( 'Y', strtotime( $args['date'] ) );
+				$args['date_query']['month'] = gmdate( 'm', strtotime( $args['date'] ) );
+				$args['date_query']['day']   = gmdate( 'd', strtotime( $args['date'] ) );
 			}
 		}
 	}

@@ -3,6 +3,7 @@
 namespace Give\EventTickets\Actions;
 
 use Give\EventTickets\ListTable\EventTicketsListTable;
+use Give\Framework\ListTable\Actions\RegisterListTableAssets;
 use Give\Helpers\EnqueueScript;
 
 class EnqueueListTableScripts
@@ -19,6 +20,7 @@ class EnqueueListTableScripts
         ];
 
         EnqueueScript::make('give-admin-event-tickets', 'build/assets/dist/js/give-admin-event-tickets.js')
+            ->dependencies([RegisterListTableAssets::HANDLE])
             ->loadInFooter()
             ->registerTranslations()
             ->registerLocalizeData('GiveEventTickets', $data)->enqueue();
@@ -27,7 +29,7 @@ class EnqueueListTableScripts
             'give-admin-ui-font',
             'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400..700&display=swap',
             [],
-            null
+            null // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- external Google Fonts stylesheet, not versioned by GiveWP.
         );
 
         wp_enqueue_style('givewp-design-system-foundation');

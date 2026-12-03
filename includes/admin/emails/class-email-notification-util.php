@@ -214,8 +214,8 @@ class Give_Email_Notification_Util {
 
 		if (
 			current_user_can( 'manage_give_settings' )
-			&& ! empty( $_GET['give_action'] )
-			&& 'preview_email' === $_GET['give_action']
+			&& ! empty( $_GET['give_action'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check; it only says whether a preview was asked for, and Give_Email_Notifications::preview_email() verifies the nonce before it shows anything.
+			&& 'preview_email' === $_GET['give_action'] // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- same read-only check as above.
 		) {
 			$is_preview = true;
 		}
@@ -235,8 +235,8 @@ class Give_Email_Notification_Util {
 
 		if (
 			current_user_can( 'manage_give_settings' )
-			&& ! empty( $_GET['give_action'] )
-			&& 'send_preview_email' === $_GET['give_action']
+			&& ! empty( $_GET['give_action'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check; it only says whether a test email was asked for, and Give_Email_Notifications::send_preview_email() verifies the nonce before it sends anything.
+			&& 'send_preview_email' === $_GET['give_action'] // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- same read-only check as above.
 		) {
 			$is_preview = true;
 		}
@@ -289,7 +289,7 @@ class Give_Email_Notification_Util {
 		// Ensure that emails sent to donors can be translated using WPML
 		// Registering only the emails sent to the donors.
 		if ( defined( 'ICL_SITEPRESS_VERSION' ) && ! is_array( $option_value ) ) {
-			$option_value = apply_filters( 'wpml_translate_single_string', $option_value, 'admin_texts_give_settings', '[give_settings]' . $global_option_name );
+			$option_value = apply_filters( 'wpml_translate_single_string', $option_value, 'admin_texts_give_settings', '[give_settings]' . $global_option_name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter; Give must call it by this exact name so WPML translates the email text.
 		}
 
 		if (

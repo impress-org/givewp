@@ -100,6 +100,10 @@ class PayPalOrder
      *
      * @see https://developer.paypal.com/docs/api/orders/v2
      *
+     * @since 4.20.0 Send payment_source.card only for card fields payments. When it accompanies payment_source.paypal,
+     *            PayPal ignores the NO_SHIPPING preference and collects a shipping address on every order, which
+     *            fails guest card payments with SHIPPING_ADDRESS_MISSING. Also move shipping_preference and
+     *            user_action from the deprecated application_context to payment_source.paypal.experience_context.
      * @since 4.1.0 updated to include 3d secure params for card payments
      * @since 3.4.2 Extract the amount parameters to a separate method
      * @since 3.1.0 "payer" argument is deprecated, using payment_source/paypal.
@@ -143,26 +147,31 @@ class PayPalOrder
                         "surname" => $array['payer']['lastName'],
                     ],
                     "email_address" => $array['payer']['email'],
+                    'experience_context' => [
+                        'shipping_preference' => 'NO_SHIPPING',
+                        'user_action' => 'PAY_NOW',
+                    ],
                 ],
-                'card' => [
-                    'attributes' => [
-                        'verification' => [
-                            'method' => 'SCA_WHEN_REQUIRED'
-                        ]
-                    ]
-                ]
             ],
             'purchase_units' => [
                 $purchaseUnits
-            ],
-            'application_context' => [
-                'shipping_preference' => 'NO_SHIPPING',
-                'user_action' => 'PAY_NOW',
             ],
         ];
 
         if (!empty($array['payer']['address'])){
             $requestBody['payment_source']['paypal']['address'] = $array['payer']['address'];
+        }
+
+        // 3D Secure for the advanced card fields. Smart buttons, including the guest card form, must not
+        // receive this block: with both sources present PayPal requires a shipping address on the order.
+        if (!empty($array['cardFields'])) {
+            $requestBody['payment_source']['card'] = [
+                'attributes' => [
+                    'verification' => [
+                        'method' => 'SCA_WHEN_REQUIRED',
+                    ],
+                ],
+            ];
         }
 
         $request->body = $requestBody;
@@ -234,6 +243,7 @@ class PayPalOrder
     }
 
     /**
+     * @since 4.19.1 Write the failure log data as JSON.
      * @since 4.1.0 Add PayPal-Partner-Attribution-Id header
      * @since 3.4.2
      *
@@ -271,8 +281,8 @@ class PayPalOrder
                 'Update PayPal Commerce order failure',
                 sprintf(
                     '<strong>Request</strong><pre>%1$s</pre><br><strong>Response</strong><pre>%2$s</pre>',
-                    print_r($patchRequest->body, true),
-                    print_r(json_decode($ex->getMessage(), true), true)
+                    wp_json_encode($patchRequest->body, JSON_PRETTY_PRINT),
+                    wp_json_encode(json_decode($ex->getMessage(), true), JSON_PRETTY_PRINT)
                 )
             );
 
@@ -355,6 +365,7 @@ class PayPalOrder
     /**
      * Refunds a processed payment
      *
+     * @since 4.19.1 Write the failure log data as JSON.
      * @since 4.1.0 Add PayPal-Partner-Attribution-Id header
      * @since 2.9.0
      *
@@ -376,7 +387,7 @@ class PayPalOrder
                 'Create PayPal Commerce payment refund failure',
                 sprintf(
                     '<strong>Response</strong><pre>%1$s</pre>',
-                    print_r(json_decode($exception->getMessage(), true), true)
+                    wp_json_encode(json_decode($exception->getMessage(), true), JSON_PRETTY_PRINT)
                 )
             );
 
@@ -387,6 +398,7 @@ class PayPalOrder
     /**
      * Validate argument given to create PayPal order.
      *
+     * @since 4.19.1 Escape exception message.
      * @since 2.9.0
      *
      * @param array $array
@@ -400,7 +412,7 @@ class PayPalOrder
 
         if (array_diff($required, array_keys($array))) {
             throw new InvalidArgumentException(
-                __(
+                esc_html__(
                     'To create a paypal order, please provide formId, donationAmount and payer',
                     'give'
                 )

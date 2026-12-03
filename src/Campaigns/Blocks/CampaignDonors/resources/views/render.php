@@ -3,6 +3,12 @@
 use Give\Campaigns\Actions\RenderDonateButton;
 use Give\Campaigns\Models\Campaign;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- template variables; this file is included inside a function, so they are not globals.
+
 /**
  * @var Campaign $campaign
  * @var array $attributes
@@ -97,7 +103,7 @@ $blockInlineStyles = sprintf(
 
                     <div class="givewp-campaign-donors-block__donor-info">
                         <span class="givewp-campaign-donors-block__donor-name"><?php
-                            echo esc_html(!$donor->isAnonymous ? strip_shortcodes($donor->name) : __('Anonymous', 'give')); ?></span>
+                            echo esc_html(!$donor->isAnonymous ? $donor->name : __('Anonymous', 'give')); ?></span>
 
                         <?php
                         if ($sortBy === 'top-donors' && $key < 3) : ?>

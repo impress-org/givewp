@@ -31,8 +31,10 @@ class PayPalStandardToDonationsMigrationGlobalBanner
         }
 
         add_action('admin_enqueue_scripts', function () {
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only page check; it only decides whether to print the banner script and saves nothing.
             $isGivePage = ( isset($_GET['page']) && 'give-forms' === $_GET['page'] )
             || ( isset($_GET['post_type']) && 'give_forms' === $_GET['post_type'] );
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
             if ($isGivePage && give_is_gateway_active(PayPalStandard::id())) {
                 add_action('admin_footer', function () {
@@ -45,6 +47,7 @@ class PayPalStandardToDonationsMigrationGlobalBanner
     /**
      * Render the banner.
      *
+     * @since 4.20.0 Return a double-quoted string instead of a heredoc.
      * @since 2.33.0
      */
     public function getModalScript(): string
@@ -88,8 +91,7 @@ class PayPalStandardToDonationsMigrationGlobalBanner
             )
         );
 
-        return <<<EOT
-            const givePayPalStandardToDonationsMigrationGlobalBanner = () => {
+        return "            const givePayPalStandardToDonationsMigrationGlobalBanner = () => {
                 const dismissModalAjaxRequest = async () => {
                     const formData = new FormData();
                     formData.append('give-action', 'dismiss_notices');
@@ -111,8 +113,8 @@ class PayPalStandardToDonationsMigrationGlobalBanner
                     },
                     modalContent: {
                         body: `
-                        	<h2 class="give-modal__title">$modalTitle</h2>
-                            <div class="give-modal__description">
+                        	<h2 class=\"give-modal__title\">$modalTitle</h2>
+                            <div class=\"give-modal__description\">
                                 <strong>$modalSubHeading</strong>
                                 <p>$modalDescription</p>
                             </div>
@@ -142,8 +144,7 @@ class PayPalStandardToDonationsMigrationGlobalBanner
                 } ).render();
             };
 
-            givePayPalStandardToDonationsMigrationGlobalBanner();
-EOT;
+            givePayPalStandardToDonationsMigrationGlobalBanner();";
     }
 
     /**
