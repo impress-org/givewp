@@ -22,9 +22,13 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
     use HasDefaultWordPressUsers;
 
     /**
+     * @since TBD Renamed from testReturnsCommentsIncludingAnonymousByDefault; anonymous donations
+     *   are now always excluded, for both a logged-out and an administrator request.
      * @since 4.13.1
+     *
+     * @dataProvider userRoleDataProvider
      */
-    public function testReturnsCommentsIncludingAnonymousByDefault(): void
+    public function testExcludesAnonymousDonations(string $userRole): void
     {
         $campaign = Campaign::factory()->create();
 
@@ -51,29 +55,38 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
         ]);
 
         $route = '/' . CampaignRoute::NAMESPACE . '/campaigns/' . $campaign->id . '/comments';
-        $request = $this->createRequest('GET', $route);
+        $request = $this->createRequest('GET', $route, [], $userRole);
         $request->set_param('id', $campaign->id);
+        $request->set_param('anonymous', true);
 
         $response = $this->dispatchRequest($request);
 
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
 
-        $this->assertCount(2, $data);
-
-        $comments = array_column($data, 'comment');
-        $this->assertContains('Great work!', $comments);
-        $this->assertContains('Keep it up!', $comments);
-
-        $anonymousFlags = array_column($data, 'anonymous');
-        $this->assertContains(true, $anonymousFlags);
-        $this->assertContains(false, $anonymousFlags);
-
+        $this->assertCount(1, $data);
+        $this->assertEquals('Great work!', $data[0]['comment']);
+        $this->assertFalse($data[0]['anonymous']);
         $this->assertIsString($data[0]['date']);
         $this->assertArrayHasKey('donorName', $data[0]);
     }
 
     /**
+     * @since TBD
+     */
+    public function userRoleDataProvider(): array
+    {
+        return [
+            'logged out' => ['anonymous'],
+            'administrator' => ['administrator'],
+        ];
+    }
+
+    /**
+     * The anonymous param is kept for backward compatibility with saved block/shortcode
+     * attributes, but it no longer has any effect: anonymous donations are always excluded.
+     *
+     * @since TBD
      * @since 4.13.1
      */
     public function testExcludesAnonymousWhenAnonymousParamFalse(): void
@@ -113,6 +126,40 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
         $this->assertCount(1, $data);
         $this->assertEquals('Visible comment', $data[0]['comment']);
         $this->assertFalse($data[0]['anonymous']);
+    }
+
+    /**
+     * A donation with no anonymous meta row at all (legacy data) must still be returned.
+     *
+     * @since TBD
+     */
+    public function testKeepsCommentsOfDonationsWithoutAnonymousFlag(): void
+    {
+        $campaign = Campaign::factory()->create();
+
+        $donation = Donation::factory()->create([
+            'campaignId' => $campaign->id,
+            'status' => DonationStatus::COMPLETE(),
+            'amount' => new Money(1000, 'USD'),
+            'comment' => 'No anonymous flag at all',
+            'anonymous' => false,
+            'firstName' => 'Carol',
+            'lastName' => 'King',
+        ]);
+
+        give()->payment_meta->delete_meta($donation->id, '_give_anonymous_donation');
+
+        $route = '/' . CampaignRoute::NAMESPACE . '/campaigns/' . $campaign->id . '/comments';
+        $request = $this->createRequest('GET', $route);
+        $request->set_param('id', $campaign->id);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertEquals(200, $response->get_status());
+        $data = $response->get_data();
+
+        $this->assertCount(1, $data);
+        $this->assertEquals('No anonymous flag at all', $data[0]['comment']);
     }
 
     /**

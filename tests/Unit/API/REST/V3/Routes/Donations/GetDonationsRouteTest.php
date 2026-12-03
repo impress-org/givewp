@@ -468,6 +468,8 @@ class GetDonationsRouteTest extends RestApiTestCase
 
         // This anonymous donation should be returned to the data array.
         $donation2 = $this->createDonation2(0, true);
+        $donation2->comment = 'some text';
+        $donation2->save();
 
         $route = '/' . DonationRoute::NAMESPACE . '/donations';
         $request = $this->createRequest(WP_REST_Server::READABLE, $route);
@@ -506,6 +508,9 @@ class GetDonationsRouteTest extends RestApiTestCase
                 $this->assertEquals(__('anonymous', 'give'), $data[1][$property]);
             }
         }
+
+        $this->assertSame('', $data[1]['comment']);
+        $this->assertSame(0, $data[1]['subscriptionId']);
     }
 
     /**
