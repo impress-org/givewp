@@ -1,8 +1,11 @@
 <?php
 /**
+ * @since TBD Show cancelled and abandoned donations as unsuccessful.
  * @since 4.19.1 Escape output, including translated strings, and replace short echo tags with escaped echo.
  */
 
+use Give\Donations\Models\Donation;
+use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\Helpers\Form\Template as FormTemplateUtils;
 use Give\Receipt\DonationReceipt;
 use Give\Receipt\LineItem;
@@ -25,6 +28,8 @@ $options = FormTemplateUtils::getOptions();
 /* @var Sequoia $sequoiaTemplate */
 $sequoiaTemplate = Give()->templates->getTemplate();
 $receipt = $sequoiaTemplate->getReceiptDetails($donation->ID);
+$donationModel = Donation::find((int)$donation->ID);
+$unsuccessfulContent = $donationModel ? (new GetUnsuccessfulReceiptContent())($donationModel->status) : null;
 
 /* @var LineItem|null $pdfReceiptDownloadLinkDetailItem */
 $pdfReceiptLinkDetailItem = null;
@@ -34,19 +39,17 @@ ob_start();
     <div class="give-receipt-wrap give-embed-receipt">
         <div class="give-section receipt">
             <?php
-            // Donation failed
-            if ($donation->post_status === 'failed'): ?>
+            if ($unsuccessfulContent): ?>
                 <div class="error_icon">
                     <i class="fas fa-times"></i>
                 </div>
                 <h2 class="headline">
-                    <?php echo esc_html__('Donation Failed', 'give'); ?>
+                    <?php echo esc_html($unsuccessfulContent['heading']); ?>
                 </h2>
                 <p class="message">
-                    <?php echo esc_html__('We\'re sorry, your donation failed to process. Please try again or contact site support.', 'give'); ?>
+                    <?php echo esc_html($unsuccessfulContent['description']); ?>
                 </p>
             <?php
-            // Donation completed
             else: ?>
                 <?php if (!empty($options['thank-you']['image'])) : ?>
                     <div class="image">
