@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved handling of tooltip markup and donation form embeds.
+timestamp: 2026-12-03T22:20:00.000Z
