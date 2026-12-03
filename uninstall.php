@@ -5,6 +5,7 @@
  *
  * @package     Give
  * @since       TBD Delete the posts with DeleteGivePosts, so a campaign's default form no longer stops the uninstall.
+ * @since       TBD Escape the underscore in the table name pattern so tables of other plugins are not dropped.
  * @since       4.20.0 Use give_ names for the loop variables.
  * @since       4.19.1 Delete only the options that start with a GiveWP prefix, prepare SQL with placeholders, and skip DROP TABLE when there are no tables.
  * @since       1.0
@@ -17,6 +18,7 @@
 
 use Give\Uninstall\Actions\DeleteGiveOptions;
 use Give\Uninstall\Actions\DeleteGivePosts;
+use Give\Uninstall\Actions\GetGiveTableNames;
 
 // Exit if accessed directly.
 if (!defined('WP_UNINSTALL_PLUGIN')) {
@@ -24,7 +26,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // Load Give file.
-include_once('give.php');
+include_once __DIR__ . '/give.php';
 
 /**
  * Initialize the main Give class, which includes loading the code necessary to process the uninstall.
@@ -101,7 +103,7 @@ if (give_is_setting_enabled(give_get_option('uninstall_on_delete'))) {
     }
 
     // Remove all give database tables.
-    $give_tables = $wpdb->get_col("SHOW TABLES LIKE '{$wpdb->prefix}give_%'");
+    $give_tables = (new GetGiveTableNames())();
     if (!empty($give_tables)) {
         $wpdb->query($wpdb->prepare('DROP TABLE ' . implode(',', array_fill(0, count($give_tables), '%i')), $give_tables));
     }
