@@ -4,11 +4,13 @@ namespace Give\Tests\Unit\PaymentGateways\PayPalCommerce;
 
 use Give\Donations\Models\Donation;
 use Give\Framework\PaymentGateways\Commands\PaymentComplete;
+use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\PaymentGateways\PayPalCommerce\PayPalCommerce;
 use Give\PaymentGateways\PayPalCommerce\Repositories\PayPalOrder;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
+use PayPalHttp\HttpException as PayPalHttpException;
 use PHPUnit\Framework\MockObject\MockObject;
 use stdClass;
 
@@ -103,28 +105,130 @@ class PayPalCommerceTest extends TestCase
     }
 
     /**
-     * An order the v2 ajax endpoint already captured is recorded as-is; nothing is patched or
-     * captured again.
+     * Both form versions send an approved order and let the gateway capture it, so an order that is
+     * already captured cannot be paying for this donation.
      *
-     * @since 4.16.7.1
+     * @since 4.16.9
      */
-    public function testCompletedOrderIsRecordedWithoutCapturingAgain(): void
+    public function testAlreadyCapturedOrderIsRejected(): void
     {
         $donation = $this->createDonation('25.00');
 
-        $order = $this->capturedOrder('CAPTURE1');
+        $order = $this->capturedOrder('CAPTURE1', '25.00', 'USD');
         $order->status = 'COMPLETED';
 
         $this->payPalOrder->method('getApprovedOrder')->willReturn($order);
         $this->payPalOrder->expects($this->never())->method('updateOrderFromDonation');
         $this->payPalOrder->expects($this->never())->method('approveOrder');
 
-        $command = give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
+        $this->expectException(PaymentGatewayException::class);
 
-        $this->assertSame('CAPTURE1', $command->gatewayTransactionId);
+        give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
     }
 
     /**
+     * A declined card is refused by PayPal as an HTTP error rather than as a captured order with a
+     * declined status, and the donor is only shown the message of a PaymentGatewayException.
+     *
+     * @since 4.16.9
+     */
+    public function testDeclinedInstrumentIsReportedToTheDonor(): void
+    {
+        $donation = $this->createDonation('25.00');
+
+        $declined = json_encode([
+            'name' => 'UNPROCESSABLE_ENTITY',
+            'details' => [
+                [
+                    'issue' => 'INSTRUMENT_DECLINED',
+                    'description' => 'The instrument presented was either declined by the processor or bank.',
+                ],
+            ],
+        ]);
+
+        $this->payPalOrder->method('getApprovedOrder')->willReturn($this->approvedOrder('25.00', 'USD'));
+        $this->payPalOrder->method('approveOrder')->willThrowException(new PayPalHttpException($declined, 422, []));
+
+        $this->expectException(PaymentGatewayException::class);
+        /* The generic "unexpected error" copy is what a donor gets from any other exception type. */
+        $this->expectExceptionMessage('The payment method was declined.');
+
+        give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
+    }
+
+    /**
+     * A capture refused for a reason other than a decline still reports what PayPal said.
+     *
+     * @since 4.16.9
+     */
+    public function testUnapprovedOrderReportsPayPalsReason(): void
+    {
+        $donation = $this->createDonation('25.00');
+
+        $unapproved = json_encode([
+            'name' => 'UNPROCESSABLE_ENTITY',
+            'details' => [
+                [
+                    'issue' => 'ORDER_NOT_APPROVED',
+                    'description' => 'Payer has not yet approved the Order for payment.',
+                ],
+            ],
+        ]);
+
+        $this->payPalOrder->method('getApprovedOrder')->willReturn($this->approvedOrder('25.00', 'USD'));
+        $this->payPalOrder->method('approveOrder')->willThrowException(
+            new PayPalHttpException($unapproved, 422, [])
+        );
+
+        $this->expectException(PaymentGatewayException::class);
+        $this->expectExceptionMessage('Payer has not yet approved the Order for payment.');
+
+        give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
+    }
+
+    /**
+     * @since 4.16.9
+     */
+    public function testCapturedAmountNotMatchingTheDonationIsRejected(): void
+    {
+        $donation = $this->createDonation('25.00');
+
+        $this->payPalOrder->method('getApprovedOrder')->willReturn($this->approvedOrder('25.00', 'USD'));
+        $this->payPalOrder->method('approveOrder')->willReturn($this->capturedOrder('CAPTURE1', '1.00', 'USD'));
+
+        $this->expectException(PaymentGatewayException::class);
+
+        give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
+    }
+
+    /**
+     * An invalid CVV is reported as a failed capture carrying a processor response, which used to be
+     * read by the ajax endpoint that no longer captures.
+     *
+     * @since 4.16.9
+     */
+    public function testFailedCaptureIsRejectedWithItsProcessorResponse(): void
+    {
+        $donation = $this->createDonation('25.00');
+
+        $capturedOrder = $this->capturedOrder('CAPTURE1');
+        $capture = $capturedOrder->purchase_units[0]->payments->captures[0];
+        $capture->status = 'FAILED';
+        $capture->processor_response = (object)['cvv_code' => 'N'];
+
+        $this->payPalOrder->method('getApprovedOrder')->willReturn($this->approvedOrder('25.00', 'USD'));
+        $this->payPalOrder->method('approveOrder')->willReturn($capturedOrder);
+
+        $this->expectException(PaymentGatewayException::class);
+        /* The message has to be the CVV one, not the generic decline the fallback would supply. */
+        $this->expectExceptionMessage('the CVV2/CSC does not match');
+
+        give(PayPalCommerce::class)->createPayment($donation, ['payPalOrderId' => 'ORDER123']);
+    }
+
+    /**
+     * @since 4.16.9 Drop the $gatewayTransactionId param along with the capture-reuse check it fed.
+     * @since 4.16.8.1 Add the optional $gatewayTransactionId param.
      * @since 4.16.7.1
      */
     private function createDonation(string $amount): Donation
@@ -154,16 +258,25 @@ class PayPalCommerceTest extends TestCase
     /**
      * The shape PayPal returns from POST /v2/checkout/orders/{id}/capture.
      *
+     * @since 4.16.9 Give the capture its own amount, which is what the gateway validates.
+     * @since 4.16.8.1 Add the $amount/$currency params.
      * @since 4.16.7.1
      */
-    private function capturedOrder(string $captureId): stdClass
+    private function capturedOrder(string $captureId, string $amount = '25.00', string $currency = 'USD'): stdClass
     {
-        $capture = (object)['id' => $captureId, 'status' => 'COMPLETED'];
+        $capture = (object)[
+            'id' => $captureId,
+            'status' => 'COMPLETED',
+            'amount' => (object)['value' => $amount, 'currency_code' => $currency],
+        ];
 
         $order = new stdClass();
         $order->id = 'ORDER123';
         $order->status = 'COMPLETED';
-        $order->purchase_units = [(object)['payments' => (object)['captures' => [$capture]]]];
+        $order->purchase_units = [(object)[
+            'amount' => (object)['value' => $amount, 'currency_code' => $currency],
+            'payments' => (object)['captures' => [$capture]],
+        ]];
 
         return $order;
     }

@@ -637,15 +637,17 @@ final class Give_Payment {
 		$this->setup_payment( $payment_id );
 	}
 
-	/**
-	 * Create the base of a payment.
-	 *
-	 * @since  1.5
-	 * @access private
-	 *
-	 * @return int|bool False on failure, the payment ID on success.
-	 */
-	private function insert_payment() {
+    /**
+     * Create the base of a payment.
+     *
+     * @since 4.19.1 Use gmdate() instead of date().
+     * @since 4.16.7.2       Sanitize first, last, and title name values before storing donor meta.
+     * @since  1.5
+     * @access private
+     *
+     * @return int|bool False on failure, the payment ID on success.
+     */
+    private function insert_payment() {
 
 		// Construct the payment title.
 		$payment_title = '';
@@ -661,7 +663,7 @@ final class Give_Payment {
 		if ( empty( $this->key ) ) {
 
 			$auth_key             = defined( 'AUTH_KEY' ) ? AUTH_KEY : '';
-			$this->key            = strtolower( md5( $this->email . date( 'Y-m-d H:i:s' ) . $auth_key . uniqid( 'give', true ) ) );  // Unique key.
+			$this->key            = strtolower( md5( $this->email . gmdate( 'Y-m-d H:i:s' ) . $auth_key . uniqid( 'give', true ) ) );  // Unique key.
 			$this->pending['key'] = $this->key;
 		}
 
@@ -721,11 +723,6 @@ final class Give_Payment {
 
 			if ( did_action( 'give_pre_process_donation' ) && is_user_logged_in() ) {
 				$donor = new Give_Donor( get_current_user_id(), true );
-
-				// Donor is logged in but used a different email to purchase with so assign to their donor record.
-				if ( ! empty( $donor->id ) && $this->email !== $donor->email ) {
-					$donor->add_email( $this->email );
-				}
 			}
 
 			if ( empty( $donor->id ) ) {
@@ -758,9 +755,9 @@ final class Give_Payment {
 			$donor = apply_filters( 'give_update_donor_information', $donor, $payment_id, $payment_data, $args );
 
 			// Update Donor Meta once donor is created.
-			$donor->update_meta( '_give_donor_first_name', $this->first_name );
-			$donor->update_meta( '_give_donor_last_name', $this->last_name );
-			$donor->update_meta( '_give_donor_title_prefix', $this->title_prefix );
+			$donor->update_meta( '_give_donor_first_name', sanitize_text_field( $this->first_name ) );
+			$donor->update_meta( '_give_donor_last_name', sanitize_text_field( $this->last_name ) );
+			$donor->update_meta( '_give_donor_title_prefix', sanitize_text_field( $this->title_prefix ) );
 
 			$this->customer_id            = $donor->id;
 			$this->pending['customer_id'] = $this->customer_id;
@@ -784,7 +781,7 @@ final class Give_Payment {
 				$this->update_meta( '_give_payment_meta', array_map( 'maybe_unserialize', $custom_payment_meta ) );
 			}
 
-			$give_company = ( ! empty( $_REQUEST['give_company_name'] ) ? give_clean( $_REQUEST['give_company_name'] ) : '' );
+			$give_company = ( ! empty( $_REQUEST['give_company_name'] ) ? give_clean( $_REQUEST['give_company_name'] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- for form donations give_process_donation() checks the form nonce before the donation is created; other callers of give_insert_payment() (give_create_payment(), importers, Stripe SEPA) have no form nonce, so the value is only stored after sanitizing. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 
 			// Check $page_url is not empty.
 			if ( $give_company ) {
@@ -803,16 +800,18 @@ final class Give_Payment {
 
 	}
 
-	/**
-	 * Save
-	 *
-	 * Once items have been set, an update is needed to save them to the database.
-	 *
-	 * @access public
-	 *
-	 * @return bool  True of the save occurred, false if it failed or wasn't needed
-	 */
-	public function save() {
+    /**
+     * Save
+     *
+     * Once items have been set, an update is needed to save them to the database.
+     *
+     * @since 4.19.1 Use gmdate() instead of date().
+     * @since 4.16.7.2 Sanitize first and last name values when saving billing meta.
+     * @access public
+     *
+     * @return bool  True of the save occurred, false if it failed or wasn't needed
+     */
+    public function save() {
 		$saved = false;
 
 		// Must have an ID.
@@ -922,13 +921,13 @@ final class Give_Payment {
 						$this->update_meta( '_give_payment_price_id', $this->price_id );
 						break;
 
-					case 'first_name':
-						$this->update_meta( '_give_donor_billing_first_name', $this->first_name );
-						break;
+				case 'first_name':
+					$this->update_meta( '_give_donor_billing_first_name', sanitize_text_field( $this->first_name ) );
+					break;
 
-					case 'last_name':
-						$this->update_meta( '_give_donor_billing_last_name', $this->last_name );
-						break;
+				case 'last_name':
+					$this->update_meta( '_give_donor_billing_last_name', sanitize_text_field( $this->last_name ) );
+					break;
 
 					case 'currency':
 						$this->update_meta( '_give_payment_currency', $this->currency );
@@ -975,7 +974,7 @@ final class Give_Payment {
 					case 'date':
 						$args = [
 							'ID'            => $this->ID,
-							'post_date'     => date( 'Y-m-d H:i:s', strtotime( $this->date ) ),
+							'post_date'     => gmdate( 'Y-m-d H:i:s', strtotime( $this->date ) ),
 							'post_date_gmt' => get_gmt_from_date( $this->date ),
 							'edit_date'     => true,
 						];

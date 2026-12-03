@@ -76,6 +76,8 @@ class Give_DB_Sequential_Ordering extends Give_DB {
 	/**
 	 * Create the table
 	 *
+	 * @since 4.20.0 Index payment_id, which every serial number lookup filters on.
+	 * @since 4.19.1 Prepare the AUTO_INCREMENT query.
 	 * @since  2.1.0
 	 * @access public
 	 *
@@ -86,7 +88,7 @@ class Give_DB_Sequential_Ordering extends Give_DB {
 		$charset_collate = $wpdb->get_charset_collate();
 
 		// Calculate auto increment number.
-		$payment_ID = $wpdb->get_var(
+		$payment_ID = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the newest donation post ID to seed the sequential ordering table; runs only when the table is created.
 			$wpdb->prepare(
 				"
 				SELECT ID
@@ -102,7 +104,8 @@ class Give_DB_Sequential_Ordering extends Give_DB {
 		$sql = "CREATE TABLE {$this->table_name} (
         id bigint(20) NOT NULL AUTO_INCREMENT,
         payment_id bigint(20) NOT NULL,
-        PRIMARY KEY  (id)
+        PRIMARY KEY  (id),
+        KEY payment_id (payment_id)
         ) {$charset_collate};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -110,7 +113,7 @@ class Give_DB_Sequential_Ordering extends Give_DB {
 
 		if ( ! empty( $payment_ID ) ) {
 			$auto_increment = $payment_ID + 1;
-			$wpdb->query( "ALTER TABLE {$this->table_name} AUTO_INCREMENT={$auto_increment};" );
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i AUTO_INCREMENT=%d;', $this->table_name, $auto_increment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Sets AUTO_INCREMENT on the GiveWP sequential ordering table when it is created; a schema change that runs once.
 			give_update_option( 'sequential-ordering_number', $auto_increment );
 		} else {
 			give_update_option( 'sequential-ordering_number', 1 );
@@ -129,7 +132,7 @@ class Give_DB_Sequential_Ordering extends Give_DB {
 	public function get_id_auto_increment_val() {
 		global $wpdb;
 
-		return $wpdb->get_var(
+		return $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads AUTO_INCREMENT from INFORMATION_SCHEMA, which WordPress has no function for; the value changes with every donation, so it is not cached.
 			$wpdb->prepare(
 				'
 				SELECT AUTO_INCREMENT
