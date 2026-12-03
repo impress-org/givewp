@@ -6,11 +6,13 @@
  * Description: The most robust, flexible, and intuitive way to accept donations on WordPress.
  * Author: GiveWP
  * Author URI: https://givewp.com/
- * Version: 4.16.7.2
- * Requires at least: 6.6
+ * Version: 4.20.0.1
+ * Requires at least: 6.9
  * Requires PHP: 7.4
  * Text Domain: give
  * Domain Path: /languages
+ * License: GPLv3 or later
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  *
  * Give is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -65,6 +67,7 @@ use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
 use Give\Framework\Exceptions\UncaughtExceptionLogger;
 use Give\Framework\FormDesigns\ServiceProvider as FormDesignServiceProvider;
 use Give\Framework\Http\ServiceProvider as HttpServiceProvider;
+use Give\Framework\ListTable\ServiceProvider as ListTableServiceProvider;
 use Give\Framework\Migrations\MigrationsServiceProvider;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
 use Give\Framework\ValidationRules\ValidationRulesServiceProvider;
@@ -235,6 +238,7 @@ final class Give
         AdminNoticesServiceProvider::class,
         HttpServiceProvider::class,
         DesignSystemServiceProvider::class,
+        ListTableServiceProvider::class,
         FieldConditionsServiceProvider::class,
         FormBuilderServiceProvider::class,
         DonationFormsServiceProvider::class,
@@ -280,17 +284,29 @@ final class Give
     /**
      * Init Give when WordPress Initializes.
      *
+     * @since 4.19.1 Fire `give_before_init`. The old `before_give_init` still fires, without a deprecation notice.
      * @since 3.19.0 Move the loading of the `give` textdomain to the `init` action hook.
      * @since 1.8.9
      */
     public function init()
     {
         /**
-         * Fires before the Give core is initialized.
+         * Fires before the Give core is initialized. Use `give_before_init` in new code.
          *
+         * Not deprecated yet: add-ons hook it to register their service providers, and a deprecation
+         * notice would fire on every request. Deprecate it once the add-ons use `give_before_init`.
+         *
+         * @since 4.19.1 Kept for add-ons; `give_before_init` fires right after it.
          * @since 1.8.9
          */
-        do_action('before_give_init');
+        do_action('before_give_init'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- kept for add-ons that hook it to register their service providers; deprecate once they move to give_before_init.
+
+        /**
+         * Fires before the Give core is initialized.
+         *
+         * @since 4.19.1 Replaces `before_give_init`.
+         */
+        do_action('give_before_init');
 
         $this->bindClasses();
 
@@ -357,6 +373,7 @@ final class Give
     /**
      * Load all the service providers to bootstrap the various parts of the application.
      *
+     * @since 4.19.1 Escape exception message.
      * @since 2.8.0
      */
     private function loadServiceProviders()
@@ -370,7 +387,7 @@ final class Give
         foreach ($this->serviceProviders as $serviceProvider) {
             if (!is_subclass_of($serviceProvider, ServiceProvider::class)) {
                 throw new InvalidArgumentException(
-                    "$serviceProvider class must implement the ServiceProvider interface"
+                    esc_html("$serviceProvider class must implement the ServiceProvider interface")
                 );
             }
 
@@ -426,7 +443,7 @@ final class Give
     {
         // Plugin version.
         if (!defined('GIVE_VERSION')) {
-            define('GIVE_VERSION', '4.16.7.2');
+            define('GIVE_VERSION', '4.20.0.1');
         }
 
         // Plugin Root File.
@@ -482,6 +499,7 @@ final class Give
     /**
      * Display compatibility notice for Give 2.5.0 and Recurring 1.8.13 when Stripe premium is not active.
      *
+      * @since 4.19.1 Add translators comments.
      * @since 2.5.0
      *
      * @return void
@@ -496,6 +514,7 @@ final class Give
             && version_compare(GIVE_STRIPE_VERSION, '2.2.0', '<')
         ) {
             $message = sprintf(
+                /* translators: %1$s: URL of the GiveWP login page */
                 __(
                     '<strong>Attention:</strong> GiveWP 2.5.0+ requires the latest version of the Recurring Donations add-on to process payments properly with Stripe. Please update to the latest version add-on to resolve compatibility issues. If your license is active, you should see the update available in WordPress. Otherwise, you can access the latest version by <a href="%1$s" target="_blank">logging into your account</a> and visiting <a href="%1$s" target="_blank">your downloads</a> page on the GiveWP website.',
                     'give'
@@ -622,6 +641,8 @@ function give(?string $abstract = null)
 }
 
 require __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/src/Framework/Http/Response/functions.php';
+require_once __DIR__ . '/src/FormMigration/functions.php';
 require __DIR__ . '/vendor/vendor-prefixed/autoload.php';
 require __DIR__ . '/vendor/woocommerce/action-scheduler/action-scheduler.php';
 

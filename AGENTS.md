@@ -9,9 +9,10 @@ GiveWP — a WordPress donation/fundraising plugin. PHP + React, distributed on 
 
 | Task | Command |
 |:--|:--|
-| Run tests | `composer test` |
+| Run tests | `composer test` (parallel) or `composer test:serial` |
+| Run tests in Docker | `npm run test:php` (parallel) or `npm run test:php:serial -- --filter ClassName` (needs `npm run env:test:start`) |
 | Run E2E tests | `npm run test:e2e` (needs `npm run env:start`) |
-| Run one test | `composer test -- --filter DonationRepositoryTest` or `--filter ClassName::methodName` |
+| Run one test | `composer test:serial -- --filter TestDonationRepository` or `--filter ClassName::methodName` |
 | Build assets (dev) | `npm run dev` |
 | Watch assets | `npm run watch` |
 | Build assets (production) | `npm run build` |
@@ -64,8 +65,8 @@ These are the two things that get missed most often:
   there is no autodiscovery, and a provider missing from it loads nothing and reports no error. See
   [docs/architecture/bootstrapping.md](docs/architecture/bootstrapping.md).
 - PRs target the `develop` branch, never `master`.
-- PR titles are prefixed with the change type: `Feature:`, `Enhancement:`, `Tweak:`, `Fix:`,
-  `Security:` — the same set the changelogger uses.
+- PR titles are prefixed with the change type: `Feature:`, `Enhancement:`, `Fix:`, `Docs:`, `Tests:` or
+  `Chore:`. Use the same type for the changelog entry. A PR that does not add or change production code needs no changelog entry.
 - No leftover debug code (`var_dump()`, `error_log()`, `console.log()`), and `debug.log` should
   stay empty while testing a change.
 
@@ -89,36 +90,30 @@ These are the two things that get missed most often:
 ## Models and repositories
 
 Models are the preferred way to read and write GiveWP data — always prefer them over the legacy
-`Give_*` classes and over raw `$wpdb` queries.
-
-- Framework: `src/Framework/Models/Model.php`, query builder in `src/Framework/QueryBuilder/`
-  (see its [README](src/Framework/QueryBuilder/README.md)).
-- Core models: `Donation`, `Donor`, `Subscription`, `Campaign`, `DonationForm` — each at
-  `src/<Domain>/Models/`.
-- Core repositories: same domains, at `src/<Domain>/Repositories/`. Models delegate the messy
-  data access to these.
-- Legacy models kept only for backwards compatibility: `Give_Payment`, `Give_Donor`,
-  `Give_Donate_Form` (in `includes/`) and `Give_Subscription` (in `src/LegacySubscriptions/`).
-  Don't use them in new code.
-- Repositories dispatch the model events —
-  `givewp_{model}_{creating,created,updating,updated,deleting,deleted}`. New listeners go there.
-  Note that the legacy hook bridge is **one-way**, so `give_insert_payment` currently has wider
-  coverage than `givewp_donation_created`. See [docs/architecture/models.md](docs/architecture/models.md)
-  before adding either.
+`Give_*` classes (`Give_Payment`, `Give_Donor`, `Give_Donate_Form`, `Give_Subscription`) and over
+raw `$wpdb` queries. Where things live, and the model event lifecycle, are in
+[docs/architecture/models.md](docs/architecture/models.md).
 
 ## Payment gateways
 
-The Gateway API connects donation forms to external payment processors. Read
+Payments have a strict client/server trust boundary. Read
 [docs/architecture/payment-gateways.md](docs/architecture/payment-gateways.md) before writing
-gateway code — payments have a strict client/server trust boundary.
+gateway code.
 
-- Framework: `src/Framework/PaymentGateways/` — the `PaymentGateway` abstract class, the
-  `PaymentGateway` interface, and `PaymentGatewayRegister`.
-- Reference implementations: `src/PaymentGateways/Gateways/TestGateway/` (simplest) and
-  `src/PaymentGateways/Gateways/Stripe/StripePaymentElementGateway/` (full-featured).
-- Subscriptions go through `SubscriptionModule`; modes are in
-  `src/Subscriptions/ValueObjects/SubscriptionMode.php`.
-- Public docs: https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-givewp/
+## Harbor (licensing)
+
+Licensing, license keys, premium or add-on checks, platform fees, and anything calling `lw_harbor_*` go through Harbor, the library vendored at `vendor/vendor-prefixed/stellarwp/harbor/`.
+
+Hard rules, no exceptions:
+
+- A plugin distributed on WordPress.org must not validate a license key, send a request to the Commerce Portal, the Licensing API, or Herald, or install or activate anything from an entered key. That work belongs in the premium plugin.
+- Onboarding for a free plugin never requires a license key, not even as a step that can be skipped.
+- Never build a Portal URL, activation URL, or licensing request by hand. Use the `lw_harbor_*` helpers. A missing helper is a Harbor ticket.
+- Never release or QA with `composer.json` pinned to a Harbor `dev-` branch.
+- Strauss must not prefix `src/Harbor/global-functions.php`.
+- Call the license page the "Unified License Manager" in anything a user sees.
+
+Before changing any of that code, read `vendor/vendor-prefixed/stellarwp/harbor/skill/SKILL.md` for the API, hooks, and bootstrap order of the installed version. If the file is missing, run `composer install` first.
 
 ## JavaScript and React
 
@@ -127,8 +122,6 @@ gateway code — payments have a strict client/server trust boundary.
 - WordPress data stores for state, `@wordpress/*` packages for components and hooks. Follow
   WordPress component patterns and accessibility guidelines.
 - All user-facing strings translatable via `@wordpress/i18n` with the correct text domain.
-- Formatting follows `.prettierrc.json`: 4-space indent, single quotes, no bracket spacing,
-  120-column width.
 
 ## Styles
 
@@ -159,17 +152,6 @@ Modifying `includes/` is still correct when the bug is genuinely there — a fix
 belongs in legacy code. The rule is about not putting *new* behavior there, and not reaching for an
 edit when a hook would do.
 
-- `src/` — modern code, organized by domain (`Donations/`, `Donors/`, `Campaigns/`,
-  `DonationForms/`, `Subscriptions/`, …). Each domain typically has `Models/`, `Repositories/`,
-  `Actions/`, `ValueObjects/`, and a `ServiceProvider.php`.
-- `src/Framework/` — shared infrastructure: models, query builder, fields API, migrations,
-  payment gateways, HTTP routes, validation.
-- `includes/` — legacy procedural code, `Give_*` classes, the settings API, and the legacy admin
-  screens.
-- `blocks/` — Gutenberg blocks. `assets/` — source styles and images. `templates/` — front-end
-  templates.
-- `tests/Unit/` and `tests/Feature/` — PHPUnit tests, mirroring the `src/` layout.
-
 ## Architecture docs
 
 Deeper per-subsystem notes live in [docs/architecture/](docs/architecture/) — the traps and
@@ -182,6 +164,8 @@ non-trivial changes to that subsystem.
   framework, core-data entities, shared components
 - [donation-forms.md](docs/architecture/donation-forms.md) — the v2/v3 split, migration pipeline,
   campaign relationship
+- [external-embeds.md](docs/architecture/external-embeds.md) — the embed script URL contract,
+  `Route::script()`, permalink fallbacks, caching, and the `<givewp-donation-form>` element
 - [list-tables.md](docs/architecture/list-tables.md) — column rendering, the N+1 trap, the campaign
   and async-data caches, large-site behavior
 - [models.md](docs/architecture/models.md) — models and repositories, the model event lifecycle, and
@@ -190,6 +174,8 @@ non-trivial changes to that subsystem.
   trust boundary, webhook verification
 - [pii.md](docs/architecture/pii.md) — what donor data may cross to the client, and through which
   boundary
+- [stripe-webhook-setup.md](docs/architecture/stripe-webhook-setup.md) — how GiveWP creates and
+  checks Stripe webhook endpoints, the setup modal, the health email
 
 These docs are traced from the code. Where a passage is instead a judgement about what *should*
 happen — team convention, or a guess at intent — it is marked **[Judgement]**. Those lines carry no

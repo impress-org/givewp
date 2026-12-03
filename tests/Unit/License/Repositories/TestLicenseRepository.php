@@ -8,6 +8,7 @@ use Give\License\ValueObjects\LicenseOptionKeys;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\Unit\License\TestTraits\HasLicenseData;
+use Give\Tests\Unit\VendorOverrides\Harbor\HarborStubs;
 
 /**
  * @since 4.3.0
@@ -24,13 +25,47 @@ class TestLicenseRepository extends TestCase
     protected LicenseRepository $repository;
 
     /**
+     * @since 4.19.1.1 reset the Harbor stubs
      * @since 4.3.0
      */
     public function setUp(): void
     {
         parent::setUp();
 
+        HarborStubs::reset();
+
         $this->repository = new LicenseRepository();
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function tearDown(): void
+    {
+        HarborStubs::reset();
+
+        parent::tearDown();
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function testHasActiveLicensesReturnsTrueWhenPluginStackLicenseIsActive(): void
+    {
+        HarborStubs::$activeProducts = ['nexcess-plugin-stack'];
+
+        $this->assertTrue($this->repository->hasActiveLicenses());
+        $this->assertSame(0.0, $this->repository->getPlatformFeePercentage());
+    }
+
+    /**
+     * @since 4.19.1.1
+     */
+    public function testHasActiveLicensesReturnsFalseWhenOnlyAnotherBrandIsActive(): void
+    {
+        HarborStubs::$activeProducts = ['kadence'];
+
+        $this->assertFalse($this->repository->hasActiveLicenses());
     }
 
     /**
@@ -271,6 +306,7 @@ class TestLicenseRepository extends TestCase
     }
 
     /**
+     * @since 4.19.0 use 30 days, as described, instead of the exact boundary
      * @since 4.8.0
      */
     public function testGetPlatformFeePercentageReturnsZeroWhenInGracePeriodViaLastActiveDate(): void
@@ -287,7 +323,7 @@ class TestLicenseRepository extends TestCase
         // Set last active date to 30 days ago (within 33-day grace period)
         update_option(
             LicenseOptionKeys::LAST_ACTIVE_LICENSE_DATE,
-            current_time('timestamp', true) - $this->repository->getGracePeriodInSeconds()
+            current_time('timestamp', true) - (30 * DAY_IN_SECONDS)
         );
 
         $this->assertSame(0.0, $this->repository->getPlatformFeePercentage());
@@ -316,6 +352,7 @@ class TestLicenseRepository extends TestCase
 
 
     /**
+     * @since 4.19.0 stay a minute inside the boundary so a clock tick can't push it past
      * @since 4.8.0
      */
     public function testGetPlatformFeePercentageReturnsZeroWhenAtGracePeriodBoundary(): void
@@ -329,10 +366,11 @@ class TestLicenseRepository extends TestCase
             ]
         );
 
-        // Set last active date to exactly 33 days ago (at boundary)
+        // Set last active date to just inside 33 days ago (at boundary). The repository reads the clock
+        // again, so an exact boundary fails whenever a second ticks over in between.
         update_option(
             LicenseOptionKeys::LAST_ACTIVE_LICENSE_DATE,
-            current_time('timestamp', true) - $this->repository->getGracePeriodInSeconds()
+            current_time('timestamp', true) - $this->repository->getGracePeriodInSeconds() + MINUTE_IN_SECONDS
         );
 
         $this->assertSame(0.0, $this->repository->getPlatformFeePercentage());

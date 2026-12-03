@@ -2,8 +2,12 @@
 
 namespace Give\Tests\Unit\VieModels;
 
+use Give\DonationForms\Actions\GenerateDonationFormPageUrl;
 use Exception;
 use Give\DonationForms\Actions\GenerateDonationFormPreviewRouteUrl;
+use Give\DonationForms\Actions\GenerateExternalEmbedScriptUrl;
+use Give\Campaigns\Models\Campaign;
+use Give\Campaigns\Repositories\CampaignRepository;
 use Give\DonationForms\Models\DonationForm;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationMetaKeys;
@@ -12,6 +16,7 @@ use Give\Donors\ValueObjects\DonorMetaKeys;
 use Give\FormBuilder\DataTransferObjects\EmailNotificationData;
 use Give\FormBuilder\ValueObjects\FormBuilderRestRouteConfig;
 use Give\FormBuilder\ViewModels\FormBuilderViewModel;
+use Give\Framework\Database\DB;
 use Give\Framework\FormDesigns\FormDesign;
 use Give\Framework\FormDesigns\Registrars\FormDesignRegistrar;
 use Give\Helpers\IntlTelInput;
@@ -25,6 +30,40 @@ class FormBuilderViewModelTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * @since 4.19.0
+     */
+    public function testGoalSourceOptionsOnlyIncludeCampaignWhenFormHasOne()
+    {
+        $viewModel = new FormBuilderViewModel();
+        $standaloneForm = DonationForm::factory()->create();
+        $campaignForm = DonationForm::factory()->create();
+        $campaign = Campaign::factory()->create();
+        give(CampaignRepository::class)->addCampaignForm($campaign, $campaignForm->id);
+
+        $this->assertSame(['form'], array_column($viewModel->getGoalSourceOptions($standaloneForm->id), 'value'));
+        $this->assertSame(['campaign', 'form'], array_column($viewModel->getGoalSourceOptions($campaignForm->id), 'value'));
+    }
+
+    /**
+     * @since 4.19.0
+     */
+    public function testGoalSourceOptionsExcludeCampaignForFormLinkedOnlyByCampaignFormId()
+    {
+        $viewModel = new FormBuilderViewModel();
+        $campaign = Campaign::factory()->create();
+        $form = DonationForm::factory()->create();
+
+        /* A Peer-to-Peer campaign links its form through give_campaigns.form_id with no give_campaign_forms row. */
+        DB::table('give_campaigns')
+            ->where('id', $campaign->id)
+            ->update(['form_id' => $form->id]);
+
+        $this->assertNull(Campaign::findByFormId($form->id));
+        $this->assertSame(['form'], array_column($viewModel->getGoalSourceOptions($form->id), 'value'));
+    }
+
+    /**
+     * @since 4.17.0 Add externalEmbedScriptUrl key, naming the form, to the compared array
      * @since 3.9.0 Add support to intlTelInputSettings key in the compared array
      * @since 3.7.0 Add support to isExcerptEnabled key in the compared array
      * @since 3.2.0 Add support to nameTitlePrefixes key in the compared array
@@ -45,6 +84,7 @@ class FormBuilderViewModelTest extends TestCase
                 'formId' => $formId,
                 'resourceURL' => rest_url(FormBuilderRestRouteConfig::NAMESPACE . '/form/' . $formId),
                 'previewURL' => (new GenerateDonationFormPreviewRouteUrl())($formId),
+                'externalEmbedScriptUrl' => (new GenerateExternalEmbedScriptUrl())($formId),
                 'nonce' => wp_create_nonce('wp_rest'),
                 'blockData' => $mockForm->blocks->toJson(),
                 'settings' => $mockForm->settings->toJson(),
@@ -62,7 +102,7 @@ class FormBuilderViewModelTest extends TestCase
                 'formPage' => [
                     'isEnabled' => give_is_setting_enabled(give_get_option('forms_singular')),
                     // Note: Boolean values must be nested in an array to maintain boolean type, see \WP_Scripts::localize().
-                    'permalink' => add_query_arg(['p' => $formId], site_url('?post_type=give_forms')),
+                    'permalink' => (new GenerateDonationFormPageUrl())($formId),
                     'rewriteSlug' => get_post_type_object('give_forms')->rewrite['slug'],
                     'baseUrl' => preg_replace('/^https?:\/\//', '', site_url()),
                 ],
@@ -89,7 +129,7 @@ class FormBuilderViewModelTest extends TestCase
                     'agreementText' => give_get_option('agreement_text'),
                 ],
                 'goalTypeOptions' => $viewModel->getGoalTypeOptions(),
-                'goalSourceOptions' => $viewModel->getGoalSourceOptions(),
+                'goalSourceOptions' => $viewModel->getGoalSourceOptions($formId),
                 'goalProgressOptions' => $viewModel->getGoalProgressOptions(),
                 'nameTitlePrefixes' => give_get_option('title_prefixes', array_values(give_get_default_title_prefixes())),
                 'isExcerptEnabled' => give_is_setting_enabled(give_get_option('forms_excerpt')),

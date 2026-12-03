@@ -240,6 +240,7 @@ class Give_Donor {
 	/**
 	 * Setup donor address.
 	 *
+	 * @since 4.19.1 Prepare SQL with placeholders.
 	 * @since  2.0
 	 * @access public
 	 */
@@ -247,19 +248,22 @@ class Give_Donor {
 		global $wpdb;
 		$meta_type = Give()->donor_meta->meta_type;
 
+		// Use the table name of GiveWP's own donor meta. Other plugins, such as Charitable, can overwrite $wpdb->donormeta.
 		$addresses = $this->get_addresses_from_meta_cache();
 
 		$addresses = ! empty( $addresses )
 			? $addresses
-			: $wpdb->get_results(
+			: $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP donor meta custom table; WordPress has no cache layer for it.
 				$wpdb->prepare(
 					"
-				SELECT meta_key, meta_value FROM {$wpdb->donormeta}
+				SELECT meta_key, meta_value FROM %i
 				WHERE meta_key
-				LIKE '%s'
-				AND {$meta_type}_id=%d
+				LIKE %s
+				AND %i=%d
 				",
+					Give()->donor_meta->table_name,
 					'%give_donor_address%',
+					$meta_type . '_id',
 					$this->id
 				),
 				ARRAY_N
@@ -386,6 +390,7 @@ class Give_Donor {
 	/**
 	 * Creates a donor.
 	 *
+	 * @since  4.20.0 Store the sanitized values instead of the raw input, and join an array of payment IDs before sanitizing.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -404,14 +409,16 @@ class Give_Donor {
 		];
 
 		$args = wp_parse_args( $data, $defaults );
+
+		// Join the payment IDs first: sanitize_columns() turns an array into an empty string.
+		if ( ! empty( $args['payment_ids'] ) && is_array( $args['payment_ids'] ) ) {
+			$args['payment_ids'] = implode( ',', array_unique( array_values( $args['payment_ids'] ) ) );
+		}
+
 		$args = $this->sanitize_columns( $args );
 
 		if ( empty( $args['email'] ) || ! is_email( $args['email'] ) ) {
 			return false;
-		}
-
-		if ( ! empty( $args['payment_ids'] ) && is_array( $args['payment_ids'] ) ) {
-			$args['payment_ids'] = implode( ',', array_unique( array_values( $args['payment_ids'] ) ) );
 		}
 
 		/**
@@ -426,7 +433,7 @@ class Give_Donor {
 		$created = false;
 
 		// The DB class 'add' implies an update if the donor being asked to be created already exists
-		if ( $this->db->add( $data ) ) {
+		if ( $this->db->add( $args ) ) {
 
 			// We've successfully added/updated the donor, reset the class vars with the new data
 			$donor = $this->db->get_donor_by( 'email', $args['email'] );
@@ -1125,6 +1132,7 @@ class Give_Donor {
 	/**
 	 * Sanitize the data for update/create
 	 *
+	 * @since  4.20.0 Use wp_strip_all_tags() instead of strip_tags() for notes.
 	 * @since  1.0
 	 * @access private
 	 *
@@ -1150,7 +1158,7 @@ class Give_Donor {
 					if ( 'email' == $key ) {
 						$data[ $key ] = sanitize_email( $data[ $key ] );
 					} elseif ( 'notes' == $key ) {
-						$data[ $key ] = strip_tags( $data[ $key ] );
+						$data[ $key ] = wp_strip_all_tags( $data[ $key ] );
 					} else {
 						$data[ $key ] = sanitize_text_field( $data[ $key ] );
 					}
@@ -1333,6 +1341,8 @@ class Give_Donor {
 	/**
 	 * Add donor address
 	 *
+	 * @since 4.20.0 Only store the known address fields.
+	 * @since 4.19.1 Prepare SQL with placeholders.
 	 * @since  2.0
 	 * @access public
 	 *
@@ -1370,18 +1380,16 @@ class Give_Donor {
 			return false;
 		}
 
-		// Set default address.
-		$address = wp_parse_args(
-			$address,
-			[
-				'line1'   => '',
-				'line2'   => '',
-				'city'    => '',
-				'state'   => '',
-				'country' => '',
-				'zip'     => '',
-			]
-		);
+		// Set default address, and drop any key outside this known set.
+		$default_address_fields = [
+			'line1'   => '',
+			'line2'   => '',
+			'city'    => '',
+			'state'   => '',
+			'country' => '',
+			'zip'     => '',
+		];
+		$address                = array_intersect_key( wp_parse_args( $address, $default_address_fields ), $default_address_fields );
 
 		// Set meta key prefix.
 		global $wpdb;
@@ -1391,17 +1399,19 @@ class Give_Donor {
 		if ( $is_multi_address ) {
 			if ( is_null( $multi_address_id ) ) {
 				// Get latest address key to set multi address id.
-				$multi_address_id = $wpdb->get_var(
+				$multi_address_id = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP donor meta custom table; WordPress has no cache layer for it.
 					$wpdb->prepare(
 						"
-						SELECT meta_key FROM {$wpdb->donormeta}
+						SELECT meta_key FROM %i
 						WHERE meta_key
-						LIKE '%s'
-						AND {$meta_type}_id=%d
+						LIKE %s
+						AND %i=%d
 						ORDER BY meta_id DESC
 						LIMIT 1
 						",
+						Give()->donor_meta->table_name,
 						"%_give_donor_address_{$address_type}_line1%",
+						$meta_type . '_id',
 						$this->id
 					)
 				);
@@ -1431,6 +1441,7 @@ class Give_Donor {
 	/**
 	 * Remove donor address
 	 *
+	 * @since 4.19.1 Prepare SQL with placeholders.
 	 * @since  2.0
 	 * @access public
 	 * @global wpdb  $wpdb
@@ -1459,15 +1470,17 @@ class Give_Donor {
 		$meta_type = Give()->donor_meta->meta_type;
 
 		// Process query.
-		$row_affected = $wpdb->query(
+		$row_affected = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- GiveWP donor meta custom table; WordPress has no cache layer for it.
 			$wpdb->prepare(
 				"
-				DELETE FROM {$wpdb->donormeta}
+				DELETE FROM %i
 				WHERE meta_key
-				LIKE '%s'
-				AND {$meta_type}_id=%d
+				LIKE %s
+				AND %i=%d
 				",
+				Give()->donor_meta->table_name,
 				$meta_key_prefix,
+				$meta_type . '_id',
 				$this->id
 			)
 		);
@@ -1484,6 +1497,7 @@ class Give_Donor {
 	/**
 	 * Update donor address
 	 *
+	 * @since 4.19.1 Prepare SQL with placeholders.
 	 * @since  2.0
 	 * @access public
 	 * @global wpdb  $wpdb
@@ -1513,15 +1527,17 @@ class Give_Donor {
 		$meta_type = Give()->donor_meta->meta_type;
 
 		// Process query.
-		$row_affected = $wpdb->get_results(
+		$row_affected = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP donor meta custom table; WordPress has no cache layer for it.
 			$wpdb->prepare(
 				"
-				SELECT meta_key FROM {$wpdb->donormeta}
+				SELECT meta_key FROM %i
 				WHERE meta_key
-				LIKE '%s'
-				AND {$meta_type}_id=%d
+				LIKE %s
+				AND %i=%d
 				",
+				Give()->donor_meta->table_name,
 				$meta_key_prefix,
+				$meta_type . '_id',
 				$this->id
 			)
 		);
@@ -1731,25 +1747,33 @@ class Give_Donor {
 	/**
 	 * Retrieves a donor's initials (first name and last name).
 	 *
+	 * @since 4.19.1 Filter with `give_get_donor_initials`. The old `get_donor_initals` filter still runs, as deprecated.
 	 * @since   2.1
 	 *
 	 * @return string The donor's two initials (no middle).
 	 */
 	public function get_donor_initals() {
+		$initials = give_get_name_initial(
+			[
+				'firstname' => $this->get_first_name(),
+				'lastname'  => $this->get_last_name(),
+			]
+		);
+
 		/**
-		 * Filter the donor name initials
+		 * Filter the donor name initials. Deprecated: use `give_get_donor_initials`.
 		 *
+		 * @since 4.19.1 Deprecated in favor of `give_get_donor_initials`.
 		 * @since 2.1.0
 		 */
-		return apply_filters(
-			'get_donor_initals',
-			give_get_name_initial(
-				[
-					'firstname' => $this->get_first_name(),
-					'lastname'  => $this->get_last_name(),
-				]
-			)
-		);
+		$initials = apply_filters_deprecated( 'get_donor_initals', [ $initials ], '4.19.1', 'give_get_donor_initials' );
+
+		/**
+		 * Filter the donor name initials.
+		 *
+		 * @since 4.19.1 Replaces `get_donor_initals`.
+		 */
+		return apply_filters( 'give_get_donor_initials', $initials );
 
 	}
 

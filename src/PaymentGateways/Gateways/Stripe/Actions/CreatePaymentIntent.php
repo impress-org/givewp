@@ -27,6 +27,7 @@ class CreatePaymentIntent
     }
 
     /**
+     * @since 4.19.1 Add translators comments.
      * @since 3.5.0 remove descriptor as Stripe automatically adds it, per Stripe API changes (https://support.stripe.com/questions/use-of-the-statement-descriptor-parameter-on-paymentintents-for-card-charges)
      * @since 2.33.0 no longer store the payment intent secret
      * @since 2.19.0
@@ -69,6 +70,7 @@ class CreatePaymentIntent
 
         DonationNote::create([
             'donationId' => $donation->id,
+            /* translators: %s: Stripe payment intent ID */
             'content' => sprintf(__('Stripe Charge/Payment Intent ID: %s', 'give'), $intent->id())
         ]);
 
@@ -78,11 +80,19 @@ class CreatePaymentIntent
                 'content' => __('Stripe requires additional action to be fulfilled. Check your Stripe account.', 'give')
             ]);
 
-            give_update_meta(
-                $donation->id,
-                '_give_stripe_payment_intent_require_action_url',
-                $intent->nextActionRedirectUrl()
-            );
+            /*
+             * Microdeposit verification has no redirect URL. The gateway status handler records it
+             * and emails the donor, so only persist the URL when Stripe is actually redirecting.
+             */
+            $redirectUrl = $intent->nextActionRedirectUrl();
+
+            if ($redirectUrl) {
+                give_update_meta(
+                    $donation->id,
+                    '_give_stripe_payment_intent_require_action_url',
+                    $redirectUrl
+                );
+            }
         }
 
         return $intent;

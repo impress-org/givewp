@@ -1,7 +1,13 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * Split _give_payment_meta to new Give core meta_keys.
  *
+ * @since 4.19.1 Renamed from _give_20_bc_split_and_save_give_payment_meta().
  * @since 2.0
  *
  * @param       $object_id
@@ -9,7 +15,7 @@
  *
  * @return void
  */
-function _give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value ) {
+function give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value ) {
 	// Bailout
 	if ( empty( $meta_value ) ) {
 		return;
@@ -80,8 +86,22 @@ function _give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value )
 }
 
 /**
+ * Split _give_payment_meta to new Give core meta_keys.
+ *
+ * @since 4.19.1 Renamed to give_20_bc_split_and_save_give_payment_meta(); this old name is a deprecated alias.
+ * @since 2.0
+ * @deprecated 4.19.1 Use give_20_bc_split_and_save_give_payment_meta() instead.
+ */
+function _give_20_bc_split_and_save_give_payment_meta($object_id, $meta_value) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- deprecated alias kept for add-ons; use give_20_bc_split_and_save_give_payment_meta().
+	_give_deprecated_function( __FUNCTION__, '4.19.1', 'give_20_bc_split_and_save_give_payment_meta()' );
+
+	give_20_bc_split_and_save_give_payment_meta($object_id, $meta_value);
+}
+
+/**
  * Add backward compatibility to get meta value of _give_payment_meta meta key.
  *
+ * @since 4.19.1 Renamed from _give_20_bc_give_payment_meta_value().
  * @since 2.0
  *
  * @param       $object_id
@@ -89,7 +109,7 @@ function _give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value )
  *
  * @return array
  */
-function _give_20_bc_give_payment_meta_value( $object_id, $meta_value ) {
+function give_20_bc_give_payment_meta_value( $object_id, $meta_value ) {
 	$cache_key = "_give_payment_meta_{$object_id}";
 	$cache     = Give_Cache::get_db_query( $cache_key );
 
@@ -191,6 +211,19 @@ function _give_20_bc_give_payment_meta_value( $object_id, $meta_value ) {
 }
 
 /**
+ * Add backward compatibility to get meta value of _give_payment_meta meta key.
+ *
+ * @since 4.19.1 Renamed to give_20_bc_give_payment_meta_value(); this old name is a deprecated alias.
+ * @since 2.0
+ * @deprecated 4.19.1 Use give_20_bc_give_payment_meta_value() instead.
+ */
+function _give_20_bc_give_payment_meta_value($object_id, $meta_value) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- deprecated alias kept for add-ons; use give_20_bc_give_payment_meta_value().
+	_give_deprecated_function( __FUNCTION__, '4.19.1', 'give_20_bc_give_payment_meta_value()' );
+
+	return give_20_bc_give_payment_meta_value($object_id, $meta_value);
+}
+
+/**
  * Add backward compatibility old meta while saving.
  *  1. _give_payment_meta (split into multiple single meta keys)
  *  2. _give_payment_user_email (renamed to _give_payment_donor_email)
@@ -209,7 +242,7 @@ function _give_20_bc_give_payment_meta_value( $object_id, $meta_value ) {
  *
  * @return mixed
  */
-function _give_20_bc_saving_old_payment_meta( $check, $object_id, $meta_key, $meta_value, $prev_value ) {
+function _give_20_bc_saving_old_payment_meta( $check, $object_id, $meta_key, $meta_value, $prev_value ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- 2.0 backward-compat callback on a hook, added and removed by this name here; add-ons may remove it by name.
 	// Bailout.
 	if ( 'give_payment' !== get_post_type( $object_id ) ) {
 		return $check;
@@ -231,7 +264,7 @@ function _give_20_bc_saving_old_payment_meta( $check, $object_id, $meta_key, $me
 	}
 
 	if ( '_give_payment_meta' === $meta_key ) {
-		_give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value );
+		give_20_bc_split_and_save_give_payment_meta( $object_id, $meta_value );
 	} elseif ( '_give_payment_user_email' === $meta_key ) {
 		give_update_meta( $object_id, '_give_payment_donor_email', $meta_value );
 		$check = true;
@@ -261,7 +294,7 @@ add_filter( 'update_post_metadata', '_give_20_bc_saving_old_payment_meta', 10, 5
  *
  * @return mixed
  */
-function _give_20_bc_get_old_payment_meta( $check, $object_id, $meta_key, $single ) {
+function _give_20_bc_get_old_payment_meta( $check, $object_id, $meta_key, $single ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- 2.0 backward-compat callback on a hook, added and removed by this name here; add-ons may remove it by name.
 	global $wpdb;
 
 	// Early exit.
@@ -299,7 +332,7 @@ function _give_20_bc_get_old_payment_meta( $check, $object_id, $meta_key, $singl
 				$meta_value = ! empty( $meta_value ) ?
 					current( $meta_value ) :
 					(array) maybe_unserialize(
-						$wpdb->get_var(
+						$wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Runs inside the get_post_metadata filter, so get_post_meta() would call this filter again; the result is cached with Give_Cache::set_db_query.
 							$wpdb->prepare(
 								"
 								SELECT meta_value
@@ -312,7 +345,7 @@ function _give_20_bc_get_old_payment_meta( $check, $object_id, $meta_key, $singl
 							)
 						)
 					);
-				$check      = _give_20_bc_give_payment_meta_value( $object_id, $meta_value );
+				$check      = give_20_bc_give_payment_meta_value( $object_id, $meta_value );
 				// }
 
 				add_filter( 'get_post_metadata', '_give_20_bc_get_old_payment_meta', 10, 5 );
@@ -364,7 +397,7 @@ add_filter( 'get_post_metadata', '_give_20_bc_get_old_payment_meta', 10, 5 );
  *
  * @return mixed
  */
-function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $single ) {
+function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $single ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- 2.0 backward-compat callback on a hook, added and removed by this name here; add-ons may remove it by name.
 	global $wpdb;
 
 	// Early exit.
@@ -411,7 +444,7 @@ function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $singl
 
 			// Handle new meta keys.
 			case '_give_payment_donor_id':
-				$check = $wpdb->get_var(
+				$check = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Runs inside the get_post_metadata filter, so get_post_meta() would call this filter again; the result is cached with Give_Cache::set_db_query.
 					$wpdb->prepare(
 						"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=%d AND meta_key=%s",
 						$object_id,
@@ -421,7 +454,7 @@ function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $singl
 				break;
 
 			case '_give_payment_donor_email':
-				$check = $wpdb->get_var(
+				$check = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Runs inside the get_post_metadata filter, so get_post_meta() would call this filter again; the result is cached with Give_Cache::set_db_query.
 					$wpdb->prepare(
 						"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=%d AND meta_key=%s",
 						$object_id,
@@ -431,7 +464,7 @@ function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $singl
 				break;
 
 			case '_give_payment_donor_ip':
-				$check = $wpdb->get_var(
+				$check = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Runs inside the get_post_metadata filter, so get_post_meta() would call this filter again; the result is cached with Give_Cache::set_db_query.
 					$wpdb->prepare(
 						"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=%s AND meta_key=%s",
 						$object_id,
@@ -453,7 +486,7 @@ function _give_20_bc_get_new_payment_meta( $check, $object_id, $meta_key, $singl
 				$donation_meta = Give_Cache::get_db_query( "_give_payment_meta_{$object_id}" );
 
 				if ( is_null( $donation_meta ) ) {
-					$donation_meta = $wpdb->get_var(
+					$donation_meta = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Runs inside the get_post_metadata filter, so get_post_meta() would call this filter again; the result is cached with Give_Cache::set_db_query.
 						$wpdb->prepare(
 							"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=%d AND meta_key=%s",
 							$object_id,
@@ -539,7 +572,7 @@ if ( ! give_has_upgrade_completed( 'v20_upgrades_payment_metadata' ) ) {
  *
  * @return void
  */
-function _give_20_bc_support_deprecated_meta_key_query( $query ) {
+function _give_20_bc_support_deprecated_meta_key_query( $query ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- 2.0 backward-compat callback on a hook, added and removed by this name here; add-ons may remove it by name.
 	$new_meta_keys = array(
 		'_give_payment_customer_id' => '_give_payment_donor_id',
 		'_give_payment_user_email'  => '_give_payment_donor_email',
@@ -633,7 +666,7 @@ if ( ! give_has_upgrade_completed( 'v20_upgrades_payment_metadata' ) ) {
  * @param Give_Payment $payment
  * @param string       $key
  */
-function _give_20_bc_payment_save( $payment, $key ) {
+function _give_20_bc_payment_save( $payment, $key ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- 2.0 backward-compat callback on a hook, added and removed by this name here; add-ons may remove it by name.
 	switch ( $key ) {
 		case 'user_info':
 			if ( empty( $payment->user_info ) ) {

@@ -119,7 +119,7 @@ function give_get_template_part( $slug, $name = null, $load = true ) {
 	 * @param string $slug Template part file slug {slug}.php.
 	 * @param string $name Template part file name {slug}-{name}.php.
 	 */
-	do_action( "get_template_part_{$slug}", $slug, $name );
+	do_action( "get_template_part_{$slug}", $slug, $name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- same name as the WordPress core get_template_part_{$slug} action, on purpose; themes may listen to it.
 
 	// Setup possible parts
 	$templates = [];
@@ -278,11 +278,12 @@ function give_get_theme_template_dir_name() {
 /**
  * Adds Give Version to the <head> tag
  *
+ * @since 4.19.1 Escape output.
  * @since 1.0
  * @return void
  */
 function give_version_in_header() {
-	echo '<meta name="generator" content="Give v' . GIVE_VERSION . '" />' . "\n";
+	echo '<meta name="generator" content="Give v' . esc_attr( GIVE_VERSION ) . '" />' . "\n";
 }
 
 add_action( 'wp_head', 'give_version_in_header' );
@@ -436,16 +437,18 @@ if ( ! function_exists( 'give_output_content_wrapper_end' ) ) {
 
 /**
  * Single Give Form
+ *
+ * @since 4.19.1 Escape output.
  */
 if ( ! function_exists( 'give_left_sidebar_pre_wrap' ) ) {
 	function give_left_sidebar_pre_wrap() {
-		echo apply_filters( 'give_left_sidebar_pre_wrap', '<div id="give-sidebar-left" class="give-sidebar give-single-form-sidebar-left">' );
+		echo wp_kses_post( apply_filters( 'give_left_sidebar_pre_wrap', '<div id="give-sidebar-left" class="give-sidebar give-single-form-sidebar-left">' ) );
 	}
 }
 
 if ( ! function_exists( 'give_left_sidebar_post_wrap' ) ) {
 	function give_left_sidebar_post_wrap() {
-		echo apply_filters( 'give_left_sidebar_post_wrap', '</div>' );
+		echo wp_kses_post( apply_filters( 'give_left_sidebar_post_wrap', '</div>' ) );
 	}
 }
 
@@ -493,7 +496,7 @@ if ( ! function_exists( 'is_give_form' ) ) {
 	 *
 	 * @return bool
 	 */
-	function is_give_form() {
+	function is_give_form() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- public conditional tag since 1.6; themes call it and may define it first (function_exists).
 		return is_singular( [ 'give_forms' ] );
 	}
 }
@@ -513,7 +516,7 @@ if ( ! function_exists( 'is_give_category' ) ) {
 	 *
 	 * @return bool
 	 */
-	function is_give_category( $term = '' ) {
+	function is_give_category( $term = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- public conditional tag since 1.6; themes call it and may define it first (function_exists).
 		return is_tax( 'give_forms_category', $term );
 	}
 }
@@ -533,7 +536,7 @@ if ( ! function_exists( 'is_give_tag' ) ) {
 	 *
 	 * @return bool
 	 */
-	function is_give_tag( $term = '' ) {
+	function is_give_tag( $term = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- public conditional tag since 1.6; themes call it and may define it first (function_exists).
 		return is_tax( 'give_forms_tag', $term );
 	}
 }
@@ -549,7 +552,7 @@ if ( ! function_exists( 'is_give_taxonomy' ) ) {
 	 *
 	 * @return bool
 	 */
-	function is_give_taxonomy() {
+	function is_give_taxonomy() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- public conditional tag since 1.6; themes call it and may define it first (function_exists).
 		return is_tax( get_object_taxonomies( 'give_form' ) );
 	}
 }

@@ -28,6 +28,7 @@ trait InsertNode
     }
 
     /**
+     * @since 4.19.1 Escape exception message.
      * @since 4.8.0 Updated to only fall through if no node was found
      * @since 2.10.2
      *
@@ -60,7 +61,7 @@ trait InsertNode
         }
 
         // Only throw exception if this is the root call and no node was found
-        throw new ReferenceNodeNotFoundException($siblingName);
+        throw new ReferenceNodeNotFoundException(esc_html($siblingName));
     }
 
     /**
@@ -79,6 +80,7 @@ trait InsertNode
     }
 
     /**
+     * @since 4.19.1 Escape exception message.
      * @since 4.8.0 Updated to only fall through if no node was found
      * @since 2.10.2
      *
@@ -111,10 +113,11 @@ trait InsertNode
         }
 
         // Only throw exception if this is the root call and no node was found
-        throw new ReferenceNodeNotFoundException($siblingName);
+        throw new ReferenceNodeNotFoundException(esc_html($siblingName));
     }
 
     /**
+     * @since 4.17.0 Declare the nullable parameter explicitly.
      * @since 2.24.0 Make index optional to avoid rebuilding array when appending
      * @since 2.10.2
      *
@@ -122,7 +125,7 @@ trait InsertNode
      *
      * @throws NameCollisionException
      */
-    protected function insert(Node $node, int $index = null)
+    protected function insert(Node $node, ?int $index = null)
     {
         $this->checkNameCollisionDeep($node);
 
