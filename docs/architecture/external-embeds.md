@@ -216,6 +216,11 @@ donor to the host page with the embed id in the URL, and the element whose id ma
 itself to the `donation-confirmation-receipt-view` route. A random id would not survive the round
 trip.
 
+A failed offsite payment can only be checked on the WordPress site, so on a receipt return the
+element passes `payment_intent` and `redirect_status` (never the client secret) on to the receipt
+iframe, with `givewp-external-embed=1`. With that flag the donor is not sent to the Failure Page;
+the receipt inside the embed shows the failure.
+
 ### What the element trusts
 
 - The iframe is revealed on the iframe-resizer handshake, not on `load`, because browsers fire
