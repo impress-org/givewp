@@ -514,6 +514,166 @@ class GetDonationsRouteTest extends RestApiTestCase
     }
 
     /**
+     * In redact mode, a logged-out request filtered by donorId must not single out that donor's
+     * anonymous donation; an administrator keeps seeing it.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedExcludesAnonymousWhenFilteredByDonorId()
+    {
+        Donation::query()->delete();
+
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create();
+
+        $publicDonation = Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'donorId' => $donor->id]);
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount(1, $response->get_data());
+        $this->assertEquals($publicDonation->id, $response->get_data()[0]['id']);
+        $this->assertEquals('1', $response->get_headers()['X-WP-Total']);
+
+        $adminRequest = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $adminRequest->set_query_params(['anonymousDonations' => 'redact', 'donorId' => $donor->id]);
+        $adminResponse = $this->dispatchRequest($adminRequest);
+
+        $this->assertCount(2, $adminResponse->get_data());
+    }
+
+    /**
+     * Same pair, filtered by subscriptionId instead of donorId.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedExcludesAnonymousWhenFilteredBySubscriptionId()
+    {
+        Donation::query()->delete();
+
+        /** @var Subscription $subscription */
+        $subscription = Subscription::factory()->createWithDonation(
+            ['mode' => SubscriptionMode::LIVE()],
+            ['anonymous' => false]
+        );
+
+        Donation::factory()->create([
+            'subscriptionId' => $subscription->id,
+            'donorId' => $subscription->donorId,
+            'type' => \Give\Donations\ValueObjects\DonationType::RENEWAL(),
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'subscriptionId' => $subscription->id]);
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount(1, $response->get_data());
+
+        $adminRequest = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $adminRequest->set_query_params(['anonymousDonations' => 'redact', 'subscriptionId' => $subscription->id]);
+        $adminResponse = $this->dispatchRequest($adminRequest);
+
+        $this->assertCount(2, $adminResponse->get_data());
+    }
+
+    /**
+     * Sorting by a donor-identifying column must not reveal an anonymous donation's position
+     * relative to named donors; logged out, it is simply absent, like the exclude default.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedExcludesAnonymousWhenSortedByDonorColumn()
+    {
+        Donation::query()->delete();
+
+        Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'firstName' => 'Alice',
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'firstName' => 'Mallory',
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'firstName' => 'Zara',
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params([
+            'anonymousDonations' => 'redact',
+            'sort' => 'firstName',
+            'direction' => 'ASC',
+        ]);
+
+        $response = $this->dispatchRequest($request);
+        $data = $response->get_data();
+
+        $this->assertCount(2, $data);
+        $this->assertNotContains('Mallory', array_column($data, 'firstName'));
+    }
+
+    /**
+     * A donation with no anonymous meta row at all (legacy data) must still appear under a
+     * donor-identifying filter in redact mode.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedKeepsDonationsWithoutAnonymousFlagWhenFilteredByDonorId()
+    {
+        Donation::query()->delete();
+
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create();
+
+        $donation = Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        give()->payment_meta->delete_meta($donation->id, '_give_anonymous_donation');
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'donorId' => $donor->id]);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount(1, $response->get_data());
+    }
+
+    /**
      * @since 4.0.0
      *
      * @dataProvider sortableColumnsDataProvider

@@ -20,6 +20,7 @@ use Give\Framework\PaymentGateways\CommandHandlers\PaymentRefundedHandler;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
 use Give\Framework\Permissions\Facades\UserPermissions;
+use Give\Framework\QueryBuilder\WhereQueryBuilder;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -185,6 +186,7 @@ class DonationController extends WP_REST_Controller
     }
 
     /**
+     * @since TBD Exclude anonymous donations in redact mode when a filter or sort column could single one out.
      * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
      * @since 4.6.0
      */
@@ -214,9 +216,22 @@ class DonationController extends WP_REST_Controller
             $query->where('give_donationmeta_attach_meta_subscriptionId.meta_value', $subscriptionId);
         }
 
-        if ($donationAnonymousMode->isExcluded()) {
+        $identifiesDonor = $campaignId || $donorId || $subscriptionId
+            || in_array($sortColumn, [
+                'give_donationmeta_attach_meta_donorId.meta_value',
+                'give_donationmeta_attach_meta_firstName.meta_value',
+                'give_donationmeta_attach_meta_lastName.meta_value',
+            ], true);
+
+        if ($donationAnonymousMode->isExcluded()
+            || ($donationAnonymousMode->isRedacted() && $identifiesDonor && !UserPermissions::donations()->canView())
+        ) {
             // Exclude anonymous donations from results
-            $query->where('give_donationmeta_attach_meta_anonymous.meta_value', 0);
+            $query->where(static function (WhereQueryBuilder $builder) {
+                $builder
+                    ->where('give_donationmeta_attach_meta_anonymous.meta_value', '1', '!=')
+                    ->orWhereIsNull('give_donationmeta_attach_meta_anonymous.meta_value');
+            });
         }
 
         // Include only current payment "mode"
