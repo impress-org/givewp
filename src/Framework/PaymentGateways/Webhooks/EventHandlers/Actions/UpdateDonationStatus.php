@@ -15,6 +15,7 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 class UpdateDonationStatus
 {
     /**
+     * @since TBD Keep working when the donation's gateway is no longer registered.
      * @since 4.19.1 Number the placeholders and add translators comments.
      * @since 3.6.0
      *
@@ -36,7 +37,7 @@ class UpdateDonationStatus
             'donationId' => $donation->id,
             /* translators: 1: Payment gateway name, 2: Transaction ID from the gateway */
             'content' => $message . ' ' . sprintf(__('%1$s transaction ID: %2$s', 'give'),
-                    $donation->gateway()->getName(),
+                    $this->getGatewayName($donation),
                     $donation->gatewayTransactionId
                 ),
         ]);
@@ -70,6 +71,22 @@ class UpdateDonationStatus
                 ]
             );
         }
+    }
+
+    /**
+     * A donation can outlive its gateway, for example after an add-on is deactivated.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    private function getGatewayName(Donation $donation): string
+    {
+        if (!give()->gateways->hasPaymentGateway($donation->gatewayId)) {
+            return $donation->gatewayId;
+        }
+
+        return $donation->gateway()->getName();
     }
 
     /**
