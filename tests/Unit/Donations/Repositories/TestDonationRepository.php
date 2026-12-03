@@ -421,7 +421,60 @@ final class TestDonationRepository extends TestCase
      */
     public function testUpdateShouldKeepTheFeeAmountForPeriodThousandsSeparatorCurrencies(): void
     {
-        $settings = ['currency' => 'IDR', 'thousands_separator' => '.', 'decimal_separator' => ',', 'number_decimals' => 0];
+        $this->withGiveSettings(
+            ['currency' => 'IDR', 'thousands_separator' => '.', 'decimal_separator' => ',', 'number_decimals' => 0],
+            function () {
+                $donation = Donation::factory()->create([
+                    'status' => DonationStatus::PROCESSING(),
+                    'amount' => Money::fromDecimal(100000, 'IDR'),
+                    'feeAmountRecovered' => Money::fromDecimal(4000, 'IDR'),
+                ]);
+
+                $donation->status = DonationStatus::COMPLETE();
+                $donation->save();
+
+                $storedFee = give_get_meta($donation->id, DonationMetaKeys::FEE_AMOUNT_RECOVERED, true);
+
+                $this->assertEquals(4000, give_maybe_sanitize_amount($storedFee, ['currency' => 'IDR', 'number_decimals' => 0]));
+                $this->assertSame('4000.000000', $storedFee);
+                $this->assertEquals(4000, Donation::find($donation->id)->feeAmountRecovered->formatToDecimal());
+            }
+        );
+    }
+
+    /**
+     * The fee is stored with its own currency's precision and separators, not the site's.
+     *
+     * @since TBD
+     */
+    public function testUpdateShouldStoreTheFeeAmountWithItsOwnCurrency(): void
+    {
+        $this->withGiveSettings(
+            ['currency' => 'EUR', 'thousands_separator' => '.', 'decimal_separator' => ',', 'number_decimals' => 2],
+            function () {
+                $donation = Donation::factory()->create([
+                    'amount' => Money::fromDecimal('0.001', 'XBT'),
+                    'feeAmountRecovered' => Money::fromDecimal('0.00012345', 'XBT'),
+                ]);
+
+                $donation->save();
+
+                $this->assertSame(
+                    '0.0001234500',
+                    give_get_meta($donation->id, DonationMetaKeys::FEE_AMOUNT_RECOVERED, true)
+                );
+            }
+        );
+    }
+
+    /**
+     * Runs a test with GiveWP settings changed, then puts them back. The settings cache keeps
+     * updated options after the database rollback, so they have to be restored by hand.
+     *
+     * @since TBD
+     */
+    private function withGiveSettings(array $settings, callable $test): void
+    {
         $originals = [];
 
         foreach ($settings as $key => $value) {
@@ -430,24 +483,8 @@ final class TestDonationRepository extends TestCase
         }
 
         try {
-            $donation = Donation::factory()->create([
-                'status' => DonationStatus::PROCESSING(),
-                'amount' => Money::fromDecimal(100000, 'IDR'),
-                'feeAmountRecovered' => Money::fromDecimal(4000, 'IDR'),
-            ]);
-
-            $donation->status = DonationStatus::COMPLETE();
-            $donation->save();
-
-            $storedFee = give_get_meta($donation->id, DonationMetaKeys::FEE_AMOUNT_RECOVERED, true);
-
-            $this->assertEquals(4000, give_maybe_sanitize_amount($storedFee, ['currency' => 'IDR', 'number_decimals' => 0]));
-            $this->assertSame('4000.000000', $storedFee);
-            $this->assertEquals(4000, Donation::find($donation->id)->feeAmountRecovered->formatToDecimal());
+            $test();
         } finally {
-            /*
-             * The settings cache keeps updated options after the rollback, so put them back.
-             */
             foreach ($originals as $key => $value) {
                 give_update_option($key, $value);
             }
