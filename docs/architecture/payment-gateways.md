@@ -148,12 +148,17 @@ for free and should not add a second round trip.
 
 ## Donors coming back from a payment that did not go through
 
-Two rules:
+Three rules:
 
 - The receipt follows the stored status. A failed, cancelled, or abandoned donation never shows
   the success texts (`GetUnsuccessfulReceiptContent`, used by all three receipt templates).
   Pending and processing donations keep them, because offline and bank debit donations stay there
   while nothing is wrong.
+- A signed gateway route that ends in a redirect, for a failed, cancelled, or abandoned donation of
+  that gateway, goes to the Failure Page instead (`RedirectUnsuccessfulRouteReturn`). Gateways need
+  no change for this. It only applies to methods in `secureRouteMethods`, needs a
+  published Failure Page, and the `givewp_unsuccessful_donation_redirect_url` filter can keep the
+  gateway's URL.
 - Some processors send the donor to one URL for both results, without a route. Those gateways
   implement `PaymentGatewayReturnVerifiable` (internal, core Stripe gateways only), and
   `HandleUnsuccessfulReturn` runs on `template_redirect` before the receipt route.
