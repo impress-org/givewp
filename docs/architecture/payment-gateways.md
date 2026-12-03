@@ -146,6 +146,24 @@ multi-step form's `NextButton`. It is a workaround for SDKs that seize the submi
 style. A gateway that submits through the normal donate route already gets server-side validation
 for free and should not add a second round trip.
 
+## Donors coming back from a payment that did not go through
+
+Two rules:
+
+- The receipt follows the stored status. A failed, cancelled, or abandoned donation never shows
+  the success texts (`GetUnsuccessfulReceiptContent`, used by all three receipt templates).
+  Pending and processing donations keep them, because offline and bank debit donations stay there
+  while nothing is wrong.
+- Some processors send the donor to one URL for both results, without a route. Those gateways
+  implement `PaymentGatewayReturnVerifiable` (internal, core Stripe gateways only), and
+  `HandleUnsuccessfulReturn` runs on `template_redirect` before the receipt route.
+
+That last return is **not signed**, and it can still change a status. This is the one exception to
+the signed route rule below: the request only says which donation to look at. It has to match what
+the site stored, and the status changes only when the processor's API reports a failed attempt.
+`FailPaymentAttempt` fails only pending or processing donations, under a database lock, because the
+webhook often arrives at the same time.
+
 ## Webhooks and inbound data
 
 Anything the processor sends you is attacker-reachable. `PayPalStandardWebhook::verifyEventData()`
