@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Corrected the donation form template replacing the page template of
+  non-form requests, such as Peer-to-Peer campaign routes, when a donation form
+  was the first post in the request
+timestamp: 2026-12-03T16:17:20.699Z
