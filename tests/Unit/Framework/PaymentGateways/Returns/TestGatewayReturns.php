@@ -5,9 +5,12 @@ namespace Give\Tests\Unit\Framework\PaymentGateways\Returns;
 use Exception;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\Http\Response\Types\RedirectResponse;
 use Give\Framework\PaymentGateways\Actions\FindFailedGatewayReturn;
 use Give\Framework\PaymentGateways\Actions\GetPublishedFailurePageUrl;
 use Give\Framework\PaymentGateways\Actions\HandleUnsuccessfulReturn;
+use Give\Framework\PaymentGateways\Actions\RedirectUnsuccessfulRouteReturn;
+use Give\Framework\PaymentGateways\DataTransferObjects\GatewayRouteData;
 use Give\PaymentGateways\Gateways\PayPalStandard\PayPalStandard;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
@@ -20,6 +23,8 @@ class TestGatewayReturns extends TestCase
 {
     use HasReturnedDonations;
     use RefreshDatabase;
+
+    private const GATEWAY_URL = 'https://example.org/donation-form';
 
     /**
      * @since TBD
@@ -152,6 +157,76 @@ class TestGatewayReturns extends TestCase
     /**
      * @since TBD
      */
+    public function testShouldSendAnUnsuccessfulSignedReturnToTheFailurePage()
+    {
+        $failurePageUrl = $this->publishFailurePage();
+
+        foreach ([DonationStatus::FAILED(), DonationStatus::CANCELLED(), DonationStatus::ABANDONED()] as $status) {
+            $this->assertSame($failurePageUrl, $this->redirectTargetFor($status));
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldKeepTheGatewayRedirectForOtherDonations()
+    {
+        $this->publishFailurePage();
+
+        $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::PENDING()));
+        $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::COMPLETE()));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldKeepTheGatewayRedirectOfAnUnsignedRoute()
+    {
+        $this->publishFailurePage();
+
+        $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::FAILED(), 'handleIpnNotification'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldKeepTheGatewayRedirectForADonationOfAnotherGateway()
+    {
+        $this->publishFailurePage();
+
+        $this->assertSame(
+            self::GATEWAY_URL,
+            $this->redirectTargetFor(DonationStatus::FAILED(), 'handleCancelledPaymentReturn', 'offline')
+        );
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldLetTheRedirectBeFiltered()
+    {
+        $this->publishFailurePage();
+        add_filter('givewp_unsuccessful_donation_redirect_url', static function ($failurePageUrl, $donation, $gatewayUrl) {
+            return $gatewayUrl;
+        }, 10, 3);
+
+        $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::FAILED()));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldKeepTheGatewayRedirectWhenTheFilterReturnsNoUrl()
+    {
+        $this->publishFailurePage();
+        add_filter('givewp_unsuccessful_donation_redirect_url', '__return_false');
+
+        $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::FAILED()));
+    }
+
+    /**
+     * @since TBD
+     */
     private function createReturnedDonation(DonationStatus $status): Donation
     {
         return $this->createDonation($status, ['gatewayId' => FakeReturnVerifiableGateway::id()]);
@@ -163,5 +238,26 @@ class TestGatewayReturns extends TestCase
     private function findFailedReturn(Donation $donation): ?Donation
     {
         return (new FindFailedGatewayReturn())(['fake-donation' => $donation->id]);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function redirectTargetFor(
+        DonationStatus $status,
+        string $gatewayMethod = 'handleCancelledPaymentReturn',
+        string $donationGatewayId = 'paypal'
+    ): string {
+        $routeData = new GatewayRouteData();
+        $routeData->gatewayMethod = $gatewayMethod;
+        $routeData->routeSignatureId = (string)$this->createDonation($status, ['gatewayId' => $donationGatewayId])->id;
+
+        $response = (new RedirectUnsuccessfulRouteReturn())(
+            new RedirectResponse(self::GATEWAY_URL),
+            give(PayPalStandard::class),
+            $routeData
+        );
+
+        return $response->getTargetUrl();
     }
 }

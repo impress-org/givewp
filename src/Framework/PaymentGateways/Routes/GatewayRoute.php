@@ -2,6 +2,7 @@
 
 namespace Give\Framework\PaymentGateways\Routes;
 
+use Give\Framework\PaymentGateways\Actions\RedirectUnsuccessfulRouteReturn;
 use Give\Framework\PaymentGateways\DataTransferObjects\GatewayRouteData;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\PaymentGateways\Log\PaymentGatewayLog;
@@ -146,7 +147,7 @@ class GatewayRoute
     /**
      * Handle gateway route method
      *
-     * @since TBD Receive the route data.
+     * @since TBD Send a failed or cancelled donor to the Failure Page.
      * @since 2.19.0 - replace $donationId with $queryParams array
      * @since 2.19.0 Record gateway id, callback method name and query params in log.
      * @since 2.18.0
@@ -154,12 +155,24 @@ class GatewayRoute
     private function handleGatewayRouteMethod(PaymentGateway $gateway, GatewayRouteData $data)
     {
         try {
-            $this->handleResponse($gateway->callRouteMethod($data->gatewayMethod, $data->queryParams));
+            $this->handleResponse($this->getRouteResponse($gateway, $data));
         } catch (PaymentGatewayException $paymentGatewayException) {
             $this->handleResponse(response()->json($paymentGatewayException->getMessage()));
         } catch (\Exception $exception) {
             $this->handleUnexpectedError($exception, $gateway, $data);
         }
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws \Exception
+     */
+    private function getRouteResponse(PaymentGateway $gateway, GatewayRouteData $data)
+    {
+        $response = $gateway->callRouteMethod($data->gatewayMethod, $data->queryParams);
+
+        return (new RedirectUnsuccessfulRouteReturn())($response, $gateway, $data);
     }
 
     /**
