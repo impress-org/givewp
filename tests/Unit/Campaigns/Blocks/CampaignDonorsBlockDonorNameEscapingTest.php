@@ -46,6 +46,8 @@ final class CampaignDonorsBlockDonorNameEscapingTest extends TestCase
      * Both the donor name and the donor company are rendered on a public page and must have
      * their shortcode syntax neutralized before output.
      *
+     * @since TBD Update to the bracket-encoding fix, which runs on the finished markup rather than
+     *   stripping each field separately.
      * @since 4.16.9
      */
     public function testNeutralizesShortcodesInDonorNameAndCompany(): void
@@ -73,8 +75,8 @@ final class CampaignDonorsBlockDonorNameEscapingTest extends TestCase
 
         $html = $this->renderViewModel($campaign, [$donor], $attributes);
 
-        $expectedName = esc_html(give_strip_shortcodes_deep($nameInput));
-        $expectedCompany = esc_html(give_strip_shortcodes_deep($companyInput));
+        $expectedName = give_encode_shortcode_brackets(esc_html($nameInput));
+        $expectedCompany = give_encode_shortcode_brackets(esc_html($companyInput));
 
         $this->assertStringContainsString($expectedName, $html);
         $this->assertStringContainsString($expectedCompany, $html);
@@ -84,6 +86,47 @@ final class CampaignDonorsBlockDonorNameEscapingTest extends TestCase
         $this->assertStringNotContainsString($companyInput, $html);
         $this->assertStringNotContainsString('[' . self::TAG . ']', $html);
         $this->assertStringNotContainsString('RENDERED', $html);
+    }
+
+    /**
+     * A tag split across the name and the company field, two separate strings on two different
+     * donors, must not recombine into a live tag once both fields land in the same rendered list.
+     *
+     * @since TBD
+     */
+    public function testKeepsMarkupInertWhenTagSpansNameAndCompanyAcrossDonors(): void
+    {
+        $campaign = Campaign::factory()->create();
+
+        $donorOne = (object)[
+            'name' => '[' . self::TAG,
+            'company' => 'Acme',
+            'isAnonymous' => false,
+            'amount' => '10.00',
+            'avatarId' => 0,
+            'email' => 'one@example.test',
+        ];
+
+        $donorTwo = (object)[
+            'name' => 'Bea',
+            'company' => ']',
+            'isAnonymous' => false,
+            'amount' => '10.00',
+            'avatarId' => 0,
+            'email' => 'two@example.test',
+        ];
+
+        $attributes = [
+            'sortBy' => 'recent-donors',
+            'showButton' => false,
+            'showAvatar' => false,
+            'showCompanyName' => true,
+        ];
+
+        $html = $this->renderViewModel($campaign, [$donorOne, $donorTwo], $attributes);
+
+        // the_content runs do_shortcode() over this block's output on a real page view.
+        $this->assertStringNotContainsString('RENDERED', do_shortcode($html));
     }
 
     /**

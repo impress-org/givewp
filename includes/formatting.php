@@ -802,6 +802,19 @@ function give_strip_shortcodes_deep($content): string
 }
 
 /**
+ * Turns square brackets into the HTML entities WordPress core's own shortcode machinery writes
+ * for an already-escaped bracket, so they stay literal text through this and any later
+ * do_shortcode() pass, in element content and in attribute values alike. Use it only on markup
+ * that holds no shortcode of its own.
+ *
+ * @since TBD
+ */
+function give_encode_shortcode_brackets(string $html): string
+{
+    return str_replace(['[', ']'], ['&#091;', '&#093;'], $html);
+}
+
+/**
  * Transforms php.ini notation for numbers (like '2M') to an integer.
  *
  * @since 1.8
