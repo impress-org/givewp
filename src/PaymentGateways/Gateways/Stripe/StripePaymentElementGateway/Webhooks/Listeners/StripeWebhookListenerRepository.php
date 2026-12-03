@@ -4,14 +4,10 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webho
 
 use Exception;
 use Give\Donations\Models\Donation;
-use Give\Donations\ValueObjects\DonationStatus;
-use Give\Framework\PaymentGateways\Webhooks\EventHandlers\Actions\UpdateDonationStatus;
-use Give\Framework\PaymentGateways\Webhooks\EventHandlers\Actions\UpdateSubscriptionStatus;
 use Give\Log\Log;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
 use Give\PaymentGateways\Gateways\Stripe\Traits\HasStripeRequestOptions;
 use Give\Subscriptions\Models\Subscription;
-use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Stripe\Event;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Invoice;
@@ -114,45 +110,6 @@ trait StripeWebhookListenerRepository
                     esc_html($invoiceId),
                     $exception->getMessage() // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by InvoicePaymentSucceeded/InvoicePaymentFailed and only logged via Log::error(), never displayed.
                 )
-            );
-        }
-    }
-
-    /**
-     * Mark the first donation of a subscription as failed, and move a subscription that was set to
-     * active before its payment was confirmed back to pending.
-     *
-     * Only a pending or processing donation is changed, so a redelivered event adds no second note.
-     * A subscription that is still active is moved to pending even when its first donation was
-     * already failed.
-     *
-     * @since 4.20.0
-     *
-     * @param Donation $initialDonation The first donation of the subscription
-     *
-     * @throws Exception
-     */
-    protected function handleInitialSubscriptionPaymentFailed(Donation $initialDonation): void
-    {
-        if ($initialDonation->status->isPending() || $initialDonation->status->isProcessing()) {
-            (new UpdateDonationStatus())(
-                $initialDonation,
-                DonationStatus::FAILED(),
-                __('The first subscription payment failed in Stripe.', 'give')
-            );
-        }
-
-        if (!$initialDonation->status->isFailed()) {
-            return;
-        }
-
-        $subscription = $initialDonation->subscription;
-
-        if ($subscription && $subscription->status->isActive()) {
-            (new UpdateSubscriptionStatus())(
-                $subscription,
-                SubscriptionStatus::PENDING(),
-                __('The subscription was moved to pending because its first payment failed in Stripe.', 'give')
             );
         }
     }
