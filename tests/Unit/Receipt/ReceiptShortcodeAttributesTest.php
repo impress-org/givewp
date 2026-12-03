@@ -1,6 +1,6 @@
 <?php
 
-namespace Give\Tests\Unit\Ajax;
+namespace Give\Tests\Unit\Receipt;
 
 use Give\Tests\TestCase;
 
@@ -13,7 +13,7 @@ use Give\Tests\TestCase;
  *
  * @since TBD
  */
-final class GiveGetReceiptAttributesTest extends TestCase
+final class ReceiptShortcodeAttributesTest extends TestCase
 {
     /**
      * @since TBD
