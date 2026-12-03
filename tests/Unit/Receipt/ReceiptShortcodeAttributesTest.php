@@ -5,10 +5,10 @@ namespace Give\Tests\Unit\Receipt;
 use Give\Tests\TestCase;
 
 /**
- * Covers how give_get_receipt() decodes the receipt shortcode attributes it is sent. The function
- * itself reads the request through filter_input_array(), which tests cannot set, so these tests
- * run the same decoding and pass the result to give_receipt_shortcode().
+ * Covers how give_get_receipt() decodes the receipt shortcode attributes it is sent, and how
+ * give_receipt_shortcode() sanitizes what that decoding reveals.
  *
+ * @covers ::give_decode_receipt_shortcode_atts
  * @covers ::give_receipt_shortcode
  *
  * @since TBD
@@ -32,7 +32,7 @@ final class ReceiptShortcodeAttributesTest extends TestCase
      */
     public function testStripsTagsHiddenInJsonEscapes(): void
     {
-        $args = $this->renderReceiptWith('{"error":"<script>alert(1)</script>Missing id"}');
+        $args = $this->renderReceiptWith('{"error":"\u003cscript\u003ealert(1)\u003c/script\u003eMissing id"}');
 
         $this->assertStringNotContainsString('<', $args['error']);
         $this->assertStringContainsString('Missing id', $args['error']);
@@ -43,14 +43,14 @@ final class ReceiptShortcodeAttributesTest extends TestCase
      */
     public function testSanitizesNestedValues(): void
     {
-        $args = $this->renderReceiptWith('{"error":{"nested":"<img src=x onerror=alert(1)>"}}');
+        $args = $this->renderReceiptWith('{"error":{"nested":"\u003cimg src=x onerror=alert(1)\u003e"}}');
 
         $this->assertIsArray($args['error']);
         $this->assertStringNotContainsString('<', $args['error']['nested']);
     }
 
     /**
-     * Decodes the attributes the way give_get_receipt() does and returns the receipt arguments
+     * Decodes the attributes as give_get_receipt() does and returns the receipt arguments
      * give_receipt_shortcode() settles on.
      *
      * @since TBD
@@ -65,7 +65,7 @@ final class ReceiptShortcodeAttributesTest extends TestCase
          */
         add_filter('wp_doing_ajax', '__return_false');
 
-        $atts = (array) json_decode(sanitize_text_field($shortcodeAtts), true);
+        $atts = give_decode_receipt_shortcode_atts($shortcodeAtts);
 
         give_receipt_shortcode($atts);
 
