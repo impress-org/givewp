@@ -13,7 +13,7 @@ Search our [issue tracker](https://github.com/impress-org/givewp/issues) first t
 1. Specify the version number for GiveWP.
 2. Describe the problem in detail. Explain what happened, and what you expected would happen. Include a screenshot if helpful.
 
-__Do not report potential security vulnerabilities here.__ You can report security bugs through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/give). The Patchstack team helps validate, triage, and handle any security vulnerabilities.
+__Do not report potential security vulnerabilities here.__ You can report security bugs through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/wordpress/plugin/give/security-policy). The Patchstack team helps validate, triage, and handle any security vulnerabilities.
 
 ## Development setup
 
@@ -49,10 +49,10 @@ See [tests/README.md](tests/README.md) for environment setup and how to filter t
    * All PHPUnit tests pass (`composer test`).
    * Your code follows PSR-12 and the `.eslintrc`/`.editorconfig` rulesets.
    * New or changed code has `@since TBD` docblock tags.
-   * You've added a changelog entry with `composer run changelog:add` — this drops a YAML file into `./changelog` that gets compiled into `readme.txt` at release time. Commit it with your PR.
+   * You've added a changelog entry with `composer run changelog:add` — this drops a YAML file into `./changelog` that gets compiled into `readme.txt` at release time. Commit it with your PR. PRs prefixed with `Tests:` that only add or change tests do not need a changelog entry.
    * There's no leftover debug code (`var_dump()`, `console.log()`) and `/wp-content/debug.log` stays empty while testing your changes.
 3. [Submit the pull request](https://help.github.com/articles/creating-a-pull-request) to the `develop` branch, referencing the related issue if there is one.
-4. Prefix the PR title with the type of change, e.g. `Feature: add donation form export`, `Fix: prevent duplicate receipts`, or `Tweak: improve settings copy`.
+4. Prefix the PR title with the type of change, e.g. `Feature: add donation form export`, `Fix: prevent duplicate receipts`, or `Enhancement: improve settings copy`. Use `Tests:` for a PR that only touches tests.
 
 We review all pull requests and will make suggestions and changes if necessary.
 

@@ -133,6 +133,7 @@ class Give_HTML_Elements {
 	 *
 	 * Renders an HTML Dropdown of all the Give Forms.
 	 *
+	 * @since 4.19.1 Add translators comments.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -203,6 +204,7 @@ class Give_HTML_Elements {
 			$options[0] = $args['placeholder'];
 			foreach ( $forms as $form ) {
 				$form_title = empty( $form->post_title )
+					/* translators: %s: Donation form ID */
 					? sprintf( __( 'Untitled (#%s)', 'give' ), $form->ID )
 					: $form->post_title;
 
@@ -230,6 +232,7 @@ class Give_HTML_Elements {
 	}
 
     /**
+     * @since 4.19.1 Add translators comments.
      * @since 4.1.0
      */
     public function campaigns_dropdown($args = [])
@@ -296,6 +299,7 @@ class Give_HTML_Elements {
 
             if ($selectedCampaign) {
                 $selected_title = empty($selectedCampaign->title)
+                    /* translators: %s: Campaign ID */
                     ? sprintf(__('Untitled (#%s)', 'give'), $selectedCampaign->id)
                     : $selectedCampaign->title;
                 $options[$args['selected']] = esc_html($selected_title);
@@ -307,6 +311,7 @@ class Give_HTML_Elements {
             $options[0] = $args['placeholder'];
             foreach ($campaigns as $campaign) {
                 $campaign_title = empty($campaign->title)
+                    /* translators: %s: Campaign ID */
                     ? sprintf(__('Untitled (#%s)', 'give'), $campaign->id)
                     : $campaign->title;
 
@@ -423,6 +428,7 @@ class Give_HTML_Elements {
 	 *
 	 * Renders an HTML Dropdown of all the Categories.
 	 *
+	 * @since 4.20.0 Pass the taxonomy to get_terms() in the arguments array.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -433,7 +439,7 @@ class Give_HTML_Elements {
 	 * @return string           Categories dropdown.
 	 */
 	public function category_dropdown( $name = 'give_forms_categories', $selected = 0, $args = array() ) {
-		$categories = get_terms( 'give_forms_category', apply_filters( 'give_forms_category_dropdown', array() ) );
+		$categories = get_terms( array_merge( wp_parse_args( apply_filters( 'give_forms_category_dropdown', array() ) ), [ 'taxonomy' => 'give_forms_category' ] ) );
 
 		$options = array();
 
@@ -462,6 +468,7 @@ class Give_HTML_Elements {
 	 *
 	 * Renders an HTML Dropdown of all the Tags.
 	 *
+	 * @since 4.20.0 Pass the taxonomy to get_terms() in the arguments array.
 	 * @since  1.8
 	 * @access public
 	 *
@@ -472,7 +479,7 @@ class Give_HTML_Elements {
 	 * @return string           Tags dropdown.
 	 */
 	public function tags_dropdown( $name = 'give_forms_tags', $selected = 0, $args = array() ) {
-		$tags = get_terms( 'give_forms_tag', apply_filters( 'give_forms_tag_dropdown', array() ) );
+		$tags = get_terms( array_merge( wp_parse_args( apply_filters( 'give_forms_tag_dropdown', array() ) ), [ 'taxonomy' => 'give_forms_tag' ] ) );
 
 		$options = array();
 
@@ -501,6 +508,7 @@ class Give_HTML_Elements {
 	 *
 	 * Renders an HTML Dropdown of years.
 	 *
+	 * @since  4.19.1 Use gmdate() instead of date().
 	 * @since  1.0
 	 * @access public
 	 *
@@ -512,10 +520,10 @@ class Give_HTML_Elements {
 	 * @return string               Years dropdown.
 	 */
 	public function year_dropdown( $name = 'year', $selected = 0, $years_before = 5, $years_after = 0 ) {
-		$current    = date( 'Y' );
+		$current    = gmdate( 'Y' );
 		$start_year = $current - absint( $years_before );
 		$end_year   = $current + absint( $years_after );
-		$selected   = empty( $selected ) ? date( 'Y' ) : $selected;
+		$selected   = empty( $selected ) ? gmdate( 'Y' ) : $selected;
 		$options    = array();
 
 		while ( $start_year <= $end_year ) {
@@ -541,6 +549,7 @@ class Give_HTML_Elements {
 	 *
 	 * Renders an HTML Dropdown of months.
 	 *
+	 * @since  4.19.1 Use gmdate() instead of date().
 	 * @since  1.0
 	 * @access public
 	 *
@@ -552,7 +561,7 @@ class Give_HTML_Elements {
 	public function month_dropdown( $name = 'month', $selected = 0 ) {
 		$month    = 1;
 		$options  = array();
-		$selected = empty( $selected ) ? date( 'n' ) : $selected;
+		$selected = empty( $selected ) ? gmdate( 'n' ) : $selected;
 
 		while ( $month <= 12 ) {
 			$options[ absint( $month ) ] = give_month_num_to_name( $month );
@@ -883,7 +892,7 @@ class Give_HTML_Elements {
 		// Ensure selected user is not included in initial query.
 		// This is because sites with many users, it's not a guarantee the selected user will be returned.
 		if ( ! empty( $args['selected'] ) ) {
-			$get_users_args['exclude'] = $args['selected'];
+			$get_users_args['exclude'] = $args['selected']; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- this is the get_users() exclude argument; it drops only the one selected user.
 		}
 
 		// Initial users array.

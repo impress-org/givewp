@@ -7,6 +7,7 @@ use Give\Donors\Models\Donor;
 use Give\Donors\Repositories\DonorRepository;
 use Give\Donors\ValueObjects\DonorMetaKeys;
 use Give\Framework\Database\DB;
+use Give\Framework\Database\Exceptions\DatabaseQueryException;
 use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
 use Give\Subscriptions\Repositories\SubscriptionRepository;
 use Give\Tests\TestCase;
@@ -130,6 +131,32 @@ class TestDonorRepository extends TestCase
     }
 
     /**
+     * @since 4.18.0
+     *
+     * @return void
+     */
+    public function testInsertShouldKeepTheDatabaseErrorWhenTheQueryFails()
+    {
+        global $wpdb;
+
+        $donor = Donor::factory()->create();
+
+        $suppressed = $wpdb->suppress_errors(true);
+
+        try {
+            // The donors table has a unique key on email, so this insert is refused.
+            Donor::factory()->create(['email' => $donor->email]);
+
+            $this->fail('A second donor with the same email should not have been created.');
+        } catch (Exception $exception) {
+            $this->assertSame('Failed creating a donor', $exception->getMessage());
+            $this->assertInstanceOf(DatabaseQueryException::class, $exception->getPrevious());
+        } finally {
+            $wpdb->suppress_errors($suppressed);
+        }
+    }
+
+    /**
      * @since 3.7.0 Test "phone" property
      * @since 2.19.6
      *
@@ -239,5 +266,48 @@ class TestDonorRepository extends TestCase
 
         $this->assertSame($serializedFirstName, $metaValue);
         $this->assertSame(serialize($serializedFirstName), $metaQuery->meta_value);
+    }
+
+    /**
+     * Verifies that donor meta is written to GiveWP's own table even when another plugin
+     * re-assigns the global donor meta table (as Charitable does), and that the global is
+     * restored afterwards so the other plugin is unaffected.
+     *
+     * @since 4.16.8
+     *
+     * @throws Exception
+     */
+    public function testInsertShouldStoreDonorNameInGiveTableWhenDonorMetaTableIsOverwritten(): void
+    {
+        global $wpdb;
+
+        $originalDonorMetaTable = $wpdb->donormeta;
+
+        // Simulate Charitable re-assigning $wpdb->donormeta to its own table.
+        $wpdb->donormeta = $wpdb->prefix . 'charitable_donormeta';
+
+        $donor = new Donor([
+            'name' => 'Bill Murray',
+            'firstName' => 'Bill',
+            'lastName' => 'Murray',
+            'email' => 'billMurray@givewp.com',
+        ]);
+
+        try {
+            (new DonorRepository())->insert($donor);
+
+            // The global must be restored so Charitable is unaffected.
+            $this->assertSame($wpdb->prefix . 'charitable_donormeta', $wpdb->donormeta);
+        } finally {
+            $wpdb->donormeta = $originalDonorMetaTable;
+        }
+
+        $firstName = DB::table('give_donormeta')
+            ->where('donor_id', $donor->id)
+            ->where('meta_key', DonorMetaKeys::FIRST_NAME)
+            ->get();
+
+        $this->assertNotNull($firstName);
+        $this->assertSame('Bill', $firstName->meta_value);
     }
 }

@@ -10,12 +10,16 @@
  * For the full copyright and license information, please view the LICENSE file.
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 require_once 'GoogleChartApi.php';
 
 /**
  * A dynamic icon.
  */
-abstract class GoogleChartIcon extends GoogleChartApi
+abstract class GoogleChartIcon extends GoogleChartApi // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- vendored Google Chart library; class names stay as upstream and are loaded by name.
 {
 	/**
 	 * @var GoogleChartData Will hold the data serie.

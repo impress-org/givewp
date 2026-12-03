@@ -105,6 +105,30 @@ the donation form block both route to `BlockRenderController`. Note the shortcod
 unchanged when the form isn't v3, handing off to the legacy shortcode handler. If
 `BlockRenderController` renders nothing, it falls back to an iframe pointed at the view route.
 
+The controller prints a root element; `Blocks/DonationFormBlock/resources/app/index.tsx` mounts the
+React embed app into it, and the Elementor widgets and the `CampaignForm` and `DonateButton` blocks
+all reach that same app. The `onpage` and `modal` formats render the iframe through
+`resources/shared/EmbedFrame`, which owns the loading state: a spinner holds the space until the
+iframe-resizer handshake (`onInit`), because the iframe's own `load` event fires for error pages
+too. There is no reliable failure signal, so a slow handshake is never treated as one: after ten
+seconds the iframe and placeholder stay put and a link to the standalone form page fades in over
+them, pinned to the top edge of the frame because a skeleton can run past the fold, and a late
+handshake still swaps the form in. On
+the `onpage` format the placeholder is a skeleton rather than a spinner. `BlockRenderController` runs
+`Actions/GetFormSkeletonData` (design id, header, goal and image flags, per-section block names,
+enabled gateway count) through `Actions/RenderFormSkeleton`, which renders the `form-skeleton` views in
+`resources/views/` (`View::load`) into a grey sketch, one section per block for classic and only the
+first step for the multi-step designs. The controller
+prints that markup, with the skeleton stylesheet inlined ahead of it from
+`build/donationFormSkeletonCss.css`, *inside* the root element, so it paints as the page parses,
+before the block script or its footer stylesheet arrives. `renderDonationForm.tsx` reads the root's
+inner HTML before `createRoot()` empties it and hands it to `EmbedFrame` as `skeletonHtml`, which
+renders it through Interweave until the handshake. Interweave strips the inline `<style>`, so the
+block stylesheet imports the same `skeleton.scss`; it has loaded by the time the block script runs. The skeleton hard-codes the core designs' spacing and
+only knows the three core design ids; any other id, including add-on designs, renders nothing and
+gets the spinner. The same renderer prints the skeleton inside the form view for the external
+embed; see [external-embeds.md](external-embeds.md).
+
 **v3, standalone view** — `Controllers/DonationFormViewController::show()` for the real form and
 `::preview()` for the builder preview. Both build a `DonationFormViewModel` and render the React
 app. `preview()` takes blocks and settings from the request rather than the database, which is how
@@ -132,13 +156,25 @@ purposes — don't confuse it with the migration pipeline.
 
 ## Relationship to campaigns
 
-Since 4.0 every form belongs to a campaign, joined through the `give_campaign_forms` table
-(`src/Campaigns/Migrations/Tables/CreateCampaignFormsTable.php`). Campaigns own the goal, and
+Since 4.0 a form may belong to a campaign, joined through the `give_campaign_forms` table
+(`src/Campaigns/Migrations/Tables/CreateCampaignFormsTable.php`). `form_id` is unique there: a
+form belongs to at most one campaign. Where several campaigns already named the same default
+form, `AddUniqueFormIdToCampaignFormsTable` keeps one link and leaves every campaign's default form
+as it was, so a campaign can name a default form linked to another campaign. `CampaignRepository::addCampaignForm()` attaches,
+`removeCampaignForm()` detaches, and `moveCampaignForm()` re-points the row in one update. A form that
+any campaign names as its default (`validateFormIsNotDefault()`) can be neither detached nor moved until
+that campaign picks another default. Moving a form does not
+move its donations — a donation records its campaign at insert time (`_give_campaign_id` meta and
+`give_revenue.campaign_id`), so past donations stay with the original campaign and cached campaign
+totals (`givewp_cache_campaign_data`) are refreshed for both. The `associate-forms-with-campaign`
+and `detach-forms-from-campaign` routes are the REST surface for attach, move and detach; nothing
+is attached or moved into an archived campaign. Peer-to-Peer
+campaigns link their form through `give_campaigns.form_id` instead and are neither moved nor detached. Campaigns own the goal, and
 `Campaigns/Actions/FormInheritsCampaignGoal.php` pushes it down to the form.
 
-So a form's goal may not be the form's own setting. Creating a form outside a campaign context
-produces an orphan — see `src/DonationForms/OrphanedForms/` and
-`Campaigns/Actions/CreateDefaultCampaignForm.php`.
+So a form's goal may not be the form's own setting. A form created outside a campaign is a
+standalone form: it has no `give_campaign_forms` row and uses its own goal.
+`Campaigns/Actions/CreateDefaultCampaignForm.php` only runs when a campaign is created.
 
 ## Which one do I touch?
 
@@ -158,3 +194,4 @@ before acting on it for anything substantial.
 - `src/Framework/FieldsAPI/` — the field schema v3 forms compile down to ([README](../../src/Framework/FieldsAPI/README.md))
 - `src/Framework/Blocks/` — block collection stored in `formBuilderFields`
 - `src/DonationForms/resources/app/` — the front-end React form
+- [external-embeds.md](external-embeds.md) — embedding a v3 form on a site outside WordPress

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Give\Subscriptions\ListTable\Columns;
 
+use Give\Framework\ListTable\ColumnKind;
 use Give\Framework\ListTable\ModelColumn;
 use Give\Subscriptions\Models\Subscription;
 
@@ -37,6 +38,7 @@ class StatusColumn extends ModelColumn
     }
 
     /**
+     * @since 4.19.1 Add translators comments.
      * @since 2.24.0
      *
      * @inheritDoc
@@ -86,6 +88,7 @@ class StatusColumn extends ModelColumn
                 'label' => __('limited', 'give'),
                 'status' => 'limited',
                 'text' => sprintf(
+                    /* translators: %s: Number of remaining donations */
                     _n(
                         'This subscription has <strong>%s</strong> remaining donation',
                         'This subscription has <strong>%s</strong> remaining donations',
@@ -109,5 +112,15 @@ class StatusColumn extends ModelColumn
                 $extra['text']
             ) : ''
         );
+    }
+
+    /**
+     * @since TBD
+     *
+     * @inheritDoc
+     */
+    public function getKind(): string
+    {
+        return ColumnKind::STATUS;
     }
 }

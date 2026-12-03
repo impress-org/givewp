@@ -186,6 +186,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 			}
 
 			// Apply filter only for current email notification section.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only section param; it only checks that a settings section is open and saves nothing.
 			if ( isset( $_GET['section'] ) && give_get_current_setting_section() === $this->config['id'] ) {
 				// Initialize email context for email notification.
 				$this->config['email_tag_context'] = apply_filters(
@@ -593,6 +594,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Get allowed email tags for current email notification.
 		 *
+		 * @since  4.19.1 Escape output.
 		 * @since  2.0
 		 * @access private
 		 *
@@ -633,8 +635,8 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 				ob_start() ?>
 				<ul class="give-email-tags-wrap">
 					<?php foreach ( $email_tags as $email_tag ) : ?>
-						<li class="give_<?php echo $email_tag['tag']; ?>_tag">
-							<code>{<?php echo $email_tag['tag']; ?>}</code> - <?php echo $email_tag['desc']; ?>
+						<li class="give_<?php echo esc_attr( $email_tag['tag'] ); ?>_tag">
+							<code>{<?php echo esc_html( $email_tag['tag'] ); ?>}</code> - <?php echo esc_html( $email_tag['desc'] ); ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -694,6 +696,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Send preview email.
 		 *
+		 * @since 4.20.0 Use wp_strip_all_tags() for plain text emails.
 		 * @since  2.0
 		 * @since 2.15.0 Preview email recipient is now the current user.
 		 * @access public
@@ -704,6 +707,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 */
 		public function send_preview_email( $send = true ) {
 			// Get form id
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Give_Email_Notifications::preview_email() and send_preview_email() verify the nonce with give_validate_nonce() before they call this; the ID is cast with absint().
 			$form_id = ! empty( $_GET['form_id'] ) ? absint( $_GET['form_id'] ) : null;
 
 			// setup email data.
@@ -728,7 +732,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 			if ( 'text/plain' === $content_type ) {
 				Give()->emails->__set( 'html', false );
 				Give()->emails->__set( 'template', 'none' );
-				$message = strip_tags( $message );
+				$message = wp_strip_all_tags( $message );
 			}
 
 			if ( Give_Email_Notification_Util::can_use_form_email_options( $this, $form_id ) ) {
@@ -755,6 +759,8 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 *    4. donor_id
 		 *    5. for third party email tags you can pass necessary param along above parameters other value replace by empty string.
 		 *
+		 * @since 4.20.0 Flag the tag arguments as an email composition.
+		 * @since 4.20.0 Use wp_strip_all_tags() for plain text emails.
 		 * @since  2.0
 		 * @access public
 		 *
@@ -774,6 +780,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 
 			// Add email content type email tags.
 			$email_tag_args['email_content_type'] = $this->config['content_type'];
+			$email_tag_args['email_composition']  = true;
 
 			/**
 			 * Filter the email tag args
@@ -817,7 +824,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 			if ( 'text/plain' === $content_type ) {
 				Give()->emails->__set( 'html', false );
 				Give()->emails->__set( 'template', 'none' );
-				$message = strip_tags( $message );
+				$message = wp_strip_all_tags( $message );
 			}
 
 			if ( Give_Email_Notification_Util::can_use_form_email_options( $this, $form_id ) ) {
@@ -843,6 +850,8 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Decode preview email template tags.
 		 *
+		 * @since 4.20.0 Use wp_rand() instead of rand().
+		 * @since 4.19.1 Use gmdate() instead of date().
 		 * @since 2.14.0 display payment sequential number as id
 		 * @since 2.0
 		 *
@@ -899,10 +908,10 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 					'amount'                  => $payment_id ? give_email_tag_amount( array( 'payment_id' => $payment_id ) ) : give_currency_filter( '10.50' ),
 					'price'                   => $payment_id ? give_email_tag_price( array( 'payment_id' => $payment_id ) ) : give_currency_filter( '10.50' ),
 					'payment_method'          => $payment_id ? give_email_tag_payment_method( array( 'payment_id' => $payment_id ) ) : __( 'PayPal', 'give' ),
-					'payment_id'              => $payment_id ? $payment->number : rand( 2000, 2050 ),
+					'payment_id'              => $payment_id ? $payment->number : wp_rand( 2000, 2050 ),
 					'receipt_link_url'        => $receipt_link_url,
 					'receipt_link'            => $receipt_link,
-					'date'                    => $payment_id ? date( give_date_format(), strtotime( $payment->date ) ) : date( give_date_format(), current_time( 'timestamp' ) ),
+					'date'                    => $payment_id ? gmdate( give_date_format(), strtotime( $payment->date ) ) : gmdate( give_date_format(), current_time( 'timestamp' ) ),
 					'donation'                => $payment_id ? give_email_tag_donation( array( 'payment_id' => $payment_id ) ) : esc_html__( 'Sample Donation Form Title', 'give' ),
 					'form_title'              => $payment_id ? give_email_tag_form_title( array( 'payment_id' => $payment_id ) ) : esc_html__( 'Sample Donation Form Title - Sample Donation Level', 'give' ),
 					'sitename'                => $payment_id ? give_email_tag_sitename( array( 'payment_id' => $payment_id ) ) : get_bloginfo( 'name' ),

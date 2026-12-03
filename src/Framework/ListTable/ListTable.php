@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Give\Framework\ListTable;
 
-use Exception;
 use Give\Framework\ListTable\Concerns\Columns;
 use Give\Framework\ListTable\Exceptions\ColumnIdCollisionException;
 use Give\Framework\Models\Model;
 use Give\Framework\Support\Contracts\Arrayable;
 use Give\Log\Log;
+use Throwable;
 
 /**
  * @since 2.24.0
@@ -67,21 +67,42 @@ abstract class ListTable implements Arrayable
     /**
      * Get table definitions
      *
+     * @since TBD Add the status vocabulary when the table has one.
      * @since 2.24.0
      *
      * @return array
      */
     public function toArray(): array
     {
-        return [
+        $schema = [
             'id' => $this->id(),
             'columns' => $this->getColumnsArray(),
         ];
+
+        $statuses = $this->statuses();
+
+        if ($statuses !== null) {
+            $schema['statuses'] = $statuses->toArray();
+        }
+
+        return $schema;
+    }
+
+    /**
+     * The statuses of the table's entity, for the status badge and the Status filter. Null when the
+     * entity has no status.
+     *
+     * @since TBD
+     */
+    protected function statuses(): ?StatusVocabulary
+    {
+        return null;
     }
 
     /**
      * Set table items
      *
+     * @since TBD Add the "rawValues" key to rows that have raw values.
      * @since 2.24.0
      *
      * @param array $items
@@ -97,12 +118,22 @@ abstract class ListTable implements Arrayable
 
         foreach ($items as $model) {
             $row = [];
+            $rawValues = [];
 
             foreach ($columns as $column) {
                 if ($column->isUsingListTableData()) {
                     $column->setListTableData($this->getData());
                 }
-                $row[$column::getId()] = $this->safelyGetCellValue($column, $model, $locale);;
+
+                $row[$column::getId()] = $this->safelyGetCellValue($column, $model, $locale, $rawValue);
+
+                if ($rawValue !== null) {
+                    $rawValues[$column::getId()] = $rawValue;
+                }
+            }
+
+            if ($rawValues) {
+                $row['rawValues'] = $rawValues;
             }
 
             $data[] = $row;
@@ -149,12 +180,18 @@ abstract class ListTable implements Arrayable
      * Safely retrieves the cell value for a column. If an exception is thrown, it will be logged and the cell value
      * will be a human-readable error message. This is to prevent fatal errors from breaking the entire table.
      *
+     * @since TBD Read the raw value in the same try, so a throwing column has neither.
+     * @since 4.19.0 Catch Throwable so a TypeError from a third-party cell filter costs one cell, not the request.
      * @since 2.24.1
+     *
+     * @param mixed $rawValue Set to the column's raw value, or null when it has none.
      *
      * @return mixed
      */
-    private function safelyGetCellValue(ModelColumn $column, Model $model, string $locale)
+    private function safelyGetCellValue(ModelColumn $column, Model $model, string $locale, &$rawValue = null)
     {
+        $rawValue = null;
+
         try {
             /**
              * @since 3.16.0
@@ -171,7 +208,9 @@ abstract class ListTable implements Arrayable
                 $model,
                 $locale
             );
-        } catch (Exception $exception) {
+
+            $rawValue = $column->getRawValue($model);
+        } catch (Throwable $exception) {
             Log::error(
                 sprintf(
                     'Error while rendering column "%s" for table "%s".',
@@ -186,7 +225,10 @@ abstract class ListTable implements Arrayable
                 ]
             );
 
+            $rawValue = null;
+
             $cellValue = sprintf(
+                /* translators: %s: URL of the logs page */
                 __(
                     'Something went wrong, more in detail in <a href="%s">logs</a>',
                     'give'

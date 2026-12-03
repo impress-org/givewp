@@ -9,6 +9,7 @@ use Give\EventTickets\Models\EventTicket;
 use Give\Framework\Database\DB;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
+use Give\Framework\Exceptions\Primitives\RuntimeException;
 use Give\Framework\Models\ModelQueryBuilder;
 use Give\Framework\Support\Facades\DateTime\Temporal;
 use Give\Framework\Support\ValueObjects\Money;
@@ -59,10 +60,12 @@ class EventTicketRepository
     }
 
     /**
+     * @since 4.18.0 Keep the original error as the previous exception when the write fails.
+     * @since 4.16.8.1 Enforce the ticket type's remaining capacity atomically with the insert (locking the ticket type row and re-counting under that lock), closing a race that let concurrent purchases jointly oversell it.
      * @since 3.20.0 Add "amount" column to the insert statement
      * @since 3.6.0
      *
-     * @throws Exception|InvalidArgumentException
+     * @throws Exception|InvalidArgumentException|RuntimeException
      */
     public function insert(EventTicket $eventTicket)
     {
@@ -77,6 +80,12 @@ class EventTicketRepository
         $createdDateTime = Temporal::withoutMicroseconds($eventTicket->createdAt ?: Temporal::getCurrentDateTime());
 
         DB::query('START TRANSACTION');
+
+        if (!$this->hasRemainingCapacity($eventTicket)) {
+            DB::query('ROLLBACK');
+
+            throw new RuntimeException('Ticket type has no remaining capacity');
+        }
 
         try {
             DB::table('give_event_tickets')
@@ -95,7 +104,7 @@ class EventTicketRepository
 
             Log::error('Failed creating an event ticket', compact('eventTicket'));
 
-            throw new $exception('Failed creating an event ticket');
+            throw new Exception('Failed creating an event ticket', 0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $exception is the caught Exception object chained as the $previous constructor arg, not string output.
         }
 
         $eventTicket->id = $eventTicketId;
@@ -108,6 +117,40 @@ class EventTicketRepository
     }
 
     /**
+     * Locks the ticket type's row and checks its remaining capacity against a fresh ticket count taken
+     * under that lock. Must only be called after DB::query('START TRANSACTION') — the lock it takes is
+     * what makes the check-then-insert in insert() atomic across concurrent requests for the same
+     * ticket type; called on its own, outside a transaction, it would just be another stale read.
+     *
+     * @since 4.16.8.1
+     */
+    private function hasRemainingCapacity(EventTicket $eventTicket): bool
+    {
+        global $wpdb;
+
+        $capacity = DB::get_var(
+            DB::prepare(
+                "SELECT capacity FROM {$wpdb->give_event_ticket_types} WHERE id = %d FOR UPDATE",
+                $eventTicket->ticketTypeId
+            )
+        );
+
+        if ($capacity === null) {
+            return false;
+        }
+
+        $ticketCount = (int)DB::get_var(
+            DB::prepare(
+                "SELECT COUNT(*) FROM {$wpdb->give_event_tickets} WHERE ticket_type_id = %d",
+                $eventTicket->ticketTypeId
+            )
+        );
+
+        return $ticketCount < (int)$capacity;
+    }
+
+    /**
+     * @since 4.18.0 Keep the original error as the previous exception when the write fails.
      * @since 3.20.0 Add "amount" column to the update statement
      * @since 3.6.0
      *
@@ -143,7 +186,7 @@ class EventTicketRepository
 
             Log::error('Failed updating an event ticket', compact('eventTicket'));
 
-            throw new $exception('Failed updating an event ticket');
+            throw new Exception('Failed updating an event ticket', 0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $exception is the caught Exception object chained as the $previous constructor arg, not string output.
         }
 
         $eventTicket->updatedAt = $updatedDateTime;
@@ -154,6 +197,7 @@ class EventTicketRepository
     }
 
     /**
+     * @since 4.18.0 Keep the original error as the previous exception when the write fails.
      * @since 3.6.0
      *
      * @throws Exception
@@ -177,7 +221,7 @@ class EventTicketRepository
 
             Log::error('Failed deleting an event ticket', compact('eventTicket'));
 
-            throw new $exception('Failed deleting an event ticket');
+            throw new Exception('Failed deleting an event ticket', 0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $exception is the caught Exception object chained as the $previous constructor arg, not string output.
         }
 
         DB::query('COMMIT');
@@ -199,13 +243,14 @@ class EventTicketRepository
     }
 
     /**
+     * @since 4.19.1 Escape exception message.
      * @since 3.6.0
      */
     private function validate(EventTicket $eventTicket): void
     {
         foreach ($this->requiredProperties as $key) {
             if (!isset($eventTicket->$key)) {
-                throw new InvalidArgumentException("'$key' is required.");
+                throw new InvalidArgumentException(sprintf("'%s' is required.", esc_html($key)));
             }
         }
     }
@@ -250,6 +295,7 @@ class EventTicketRepository
     /**
      * Check if a database table exists
      *
+     * @since 4.19.1 Inline the prepared query.
      * @since 4.6.0
      */
     private function tableExists(string $tableName): bool
@@ -257,9 +303,8 @@ class EventTicketRepository
         global $wpdb;
 
         $prefixedTableName = $wpdb->prefix . $tableName;
-        $query = $wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($prefixedTableName));
 
-        return (bool) $wpdb->get_var($query);
+        return (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($prefixedTableName))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checks whether a table exists with SHOW TABLES; WordPress has no function for it.
     }
 
     /**
