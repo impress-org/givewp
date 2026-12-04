@@ -402,6 +402,61 @@ final class ManageWebhookEndpointsControllerTest extends TestCase
     }
 
     /**
+     * @since TBD
+     *
+     * @dataProvider duplicateListenerUrlProvider
+     */
+    public function testCreateRefusesAUrlThatAnExistingEndpointAlreadyDelivers(
+        string $existingUrl,
+        string $url,
+        string $recovery
+    ): void {
+        $account = $this->makeAccount();
+        $this->saveAccounts($account);
+        $existing = $this->endpointBody(['id' => 'we_existing', 'url' => $existingUrl]);
+        $this->stripe->queue(200, $this->listBody([$existing]));
+        $this->stripe->queue(200, $this->listBody([$existing]));
+
+        $response = $this->callController('create', [
+            'account' => $account->accountSlug,
+            'url' => $url,
+            'events' => ['charge.refunded'],
+        ]);
+
+        $this->assertTrue($response['success']);
+        $this->assertStringContainsString('already has a webhook endpoint for this URL', $response['data']['html']);
+        $this->assertStringContainsString($recovery, $response['data']['html']);
+        $this->assertStringNotContainsString('Webhook endpoint added.', $response['data']['html']);
+        /* The create check and the refresh read the list; nothing is created. */
+        $this->assertSame(['get', 'get'], array_column($this->stripe->requests, 'method'));
+    }
+
+    /**
+     * @since TBD
+     *
+     * @return array<string, array{string, string, string}> existing URL, submitted URL, recovery text
+     */
+    public function duplicateListenerUrlProvider(): array
+    {
+        $siteListener = (new WebhookTarget())->url();
+        $editInstead = 'Edit that endpoint instead.';
+
+        return [
+            'same URL' => [$siteListener, $siteListener, $editInstead],
+            'same listener, other scheme and trailing slash' => [
+                $siteListener,
+                str_replace(['https://', '/?'], ['http://', '?'], $siteListener),
+                $editInstead,
+            ],
+            'same custom URL, hidden from the modal' => [
+                'https://example.com/hook',
+                'https://example.com/hook',
+                'Manage it in the Stripe Dashboard.',
+            ],
+        ];
+    }
+
+    /**
      * @since 4.20.0
      *
      * @dataProvider incompleteCreateProvider

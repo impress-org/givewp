@@ -56,7 +56,11 @@ and the description `GiveWP`. API version, description and metadata are not show
 The modal lists only endpoints whose URL has a `give-listener` query argument
 (`WebhookTarget::onlyListeners()`), whichever site they deliver to, so an admin cannot edit an endpoint
 that belongs to another application on the same Stripe account. Other endpoints still count toward
-Stripe's limit of 16 per account, so the create check counts the unfiltered list. The `update`
+Stripe's limit of 16 per account, so the create check counts the unfiltered list. The same unfiltered
+list is checked for an endpoint that already delivers to the submitted URL (an identical URL, or a
+listener URL that `WebhookTarget::matches()` accepts for this site), and `create` refuses it, because
+Stripe sends each event once per endpoint. The notice says to edit the endpoint when the modal lists it,
+and to use the Stripe Dashboard when it does not (no `give-listener` argument). The `update`
 and `delete` operations look the endpoint up in the filtered list and answer "The webhook endpoint was
 not found." for a hidden endpoint id; `delete` makes one extra list call for that.
 
