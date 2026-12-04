@@ -22,6 +22,7 @@ const AuthModal = () => {
     const [emailSent, setEmailSent] = useState(false);
     const [emailError, setEmailError] = useState(null);
     const [passwordResetEmail, setPasswordResetEmail] = useState('');
+    const [passwordResetError, setPasswordResetError] = useState(null);
     const [showPasswordReset, setShowPasswordReset] = useState(false);
     const [passwordResetSent, setPasswordResetSent] = useState(false);
     const emailAccessEnabled = getWindowData('emailAccessEnabled');
@@ -56,36 +57,46 @@ const AuthModal = () => {
 
     const handleVerifyEmail = async (e) => {
         e.preventDefault();
-        if (email) {
-            setVerifyingEmail(true);
-            // eslint-disable-next-line camelcase
-            const {status, body_response} = await verifyEmailWithAPI({
-                email,
-                recaptcha,
-            });
 
-            setVerifyingEmail(false);
+        /*
+         * Read the field, not state: browser autofill can fill it without the change event that
+         * updates state. The required email field already blocks empty and malformed addresses.
+         */
+        const submittedEmail = e.currentTarget.elements.email.value.trim();
 
-            if (status === 200) {
-                setEmailSent(true);
-            } else {
-                setEmailError(body_response.message);
-            }
+        setEmail(submittedEmail);
+        setEmailError(null);
+        setVerifyingEmail(true);
+        // eslint-disable-next-line camelcase
+        const {status, body_response} = await verifyEmailWithAPI({
+            email: submittedEmail,
+            recaptcha,
+        });
+
+        setVerifyingEmail(false);
+
+        if (status === 200) {
+            setEmailSent(true);
+        } else {
+            setEmailError(body_response.message);
         }
     };
 
     const handlePasswordReset = async (e) => {
         e.preventDefault();
-        if (passwordResetEmail) {
-            // eslint-disable-next-line camelcase
-            const {status, body_response} = await resetPasswordWithAPI(passwordResetEmail);
 
-            if (status === 200) {
-                setPasswordResetSent(true);
-                setShowPasswordReset(false);
-            } else {
-                setEmailError(body_response.message);
-            }
+        const submittedEmail = e.currentTarget.elements['reset-email'].value.trim();
+
+        setPasswordResetEmail(submittedEmail);
+        setPasswordResetError(null);
+        // eslint-disable-next-line camelcase
+        const {status, body_response} = await resetPasswordWithAPI(submittedEmail);
+
+        if (status === 200) {
+            setPasswordResetSent(true);
+            setShowPasswordReset(false);
+        } else {
+            setPasswordResetError(body_response.message);
         }
     };
 
@@ -121,7 +132,15 @@ const AuthModal = () => {
                                 className="give-donor-dashboard__auth-modal-form"
                                 onSubmit={(e) => handleVerifyEmail(e)}
                             >
-                                <TextControl icon="envelope" value={email} onChange={(value) => setEmail(value)} />
+                                <TextControl
+                                    icon="envelope"
+                                    name="email"
+                                    required
+                                    type="email"
+                                    autoComplete="email"
+                                    value={email}
+                                    onChange={(value) => setEmail(value)}
+                                />
                                 {recaptchaKey && <ReCAPTCHA sitekey={recaptchaKey} onChange={setRecaptcha} />}
                                 <div className="give-donor-dashboard__auth-modal-row">
                                     <Button type="submit">
@@ -154,7 +173,15 @@ const AuthModal = () => {
                                         {__('Reset your password by entering your email address.', 'give')}
                                     </div>
                                     <form className="give-donor-dashboard__auth-modal-form" onSubmit={(e) => handlePasswordReset(e)}>
-                                        <TextControl icon="envelope" value={passwordResetEmail} onChange={(value) => setPasswordResetEmail(value)} />
+                                        <TextControl
+                                            icon="envelope"
+                                            name="reset-email"
+                                            required
+                                            type="email"
+                                            autoComplete="email"
+                                            value={passwordResetEmail}
+                                            onChange={(value) => setPasswordResetEmail(value)}
+                                        />
                                         <div className="give-donor-dashboard__auth-modal-row">
                                             <Button type="submit">
                                                 {__('Reset Password', 'give')}
@@ -164,6 +191,11 @@ const AuthModal = () => {
                                                     fixedWidth
                                                 />
                                             </Button>
+                                            {passwordResetError && (
+                                                <div className="give-donor-dashboard__auth-modal-error">
+                                                    {passwordResetError}
+                                                </div>
+                                            )}
                                         </div>
                                     </form>
                                 </>
@@ -206,7 +238,7 @@ const AuthModal = () => {
                             {passwordResetSent && (
                                 <>
                                     <div className="give-donor-dashboard__auth-modal-instruction">
-                                        {__('Instructions for resetting your password have been sent to you email.', 'give')}
+                                        {__('Instructions for resetting your password have been sent to your email.', 'give')}
                                     </div>
                                 </>
                             )}
