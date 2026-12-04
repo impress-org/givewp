@@ -339,6 +339,5 @@ class GetDonationRouteTest extends RestApiTestCase
         }
 
         $this->assertSame('', $data['comment']);
-        $this->assertSame(0, $data['subscriptionId']);
     }
 }

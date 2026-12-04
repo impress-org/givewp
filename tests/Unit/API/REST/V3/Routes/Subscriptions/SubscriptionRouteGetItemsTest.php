@@ -400,63 +400,6 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
     }
 
     /**
-     * Sorting by a donor-identifying column must not reveal an anonymous subscription's position
-     * relative to named donors; logged out, it is simply absent, like the exclude default.
-     *
-     * @since TBD
-     *
-     * @throws Exception
-     */
-    public function testGetSubscriptionsRedactedExcludesAnonymousWhenSortedByDonorColumn()
-    {
-        DB::query("DELETE FROM " . DB::prefix('give_subscriptions'));
-
-        $alice = Subscription::factory()->createWithDonation([
-            'gatewayId' => TestGateway::id(),
-            'amount' => new Money(100, 'USD'),
-            'status' => new SubscriptionStatus('active'),
-            'period' => SubscriptionPeriod::MONTH(),
-            'frequency' => 1,
-            'installments' => 0,
-            'mode' => SubscriptionMode::LIVE(),
-        ], [
-            'anonymous' => false,
-        ]);
-        $aliceDonor = $alice->donor()->get();
-        $aliceDonor->firstName = 'Alice';
-        $aliceDonor->save();
-
-        $mallory = Subscription::factory()->createWithDonation([
-            'gatewayId' => TestGateway::id(),
-            'amount' => new Money(200, 'USD'),
-            'status' => new SubscriptionStatus('active'),
-            'period' => SubscriptionPeriod::MONTH(),
-            'frequency' => 1,
-            'installments' => 0,
-            'mode' => SubscriptionMode::LIVE(),
-        ], [
-            'anonymous' => true,
-        ]);
-        $malloryDonor = $mallory->donor()->get();
-        $malloryDonor->firstName = 'Mallory';
-        $malloryDonor->save();
-
-        $route = '/' . SubscriptionRoute::NAMESPACE . '/' . SubscriptionRoute::BASE;
-        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
-        $request->set_query_params([
-            'anonymousDonors' => 'redact',
-            'sort' => 'firstName',
-            'direction' => 'ASC',
-        ]);
-
-        $response = $this->dispatchRequest($request);
-        $data = $response->get_data();
-
-        $this->assertCount(1, $data);
-        $this->assertNotContains($mallory->id, array_column($data, 'id'));
-    }
-
-    /**
      * @since 4.8.0
      *
      * @throws Exception

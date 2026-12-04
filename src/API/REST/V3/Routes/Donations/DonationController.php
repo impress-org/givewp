@@ -20,7 +20,6 @@ use Give\Framework\PaymentGateways\CommandHandlers\PaymentRefundedHandler;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
 use Give\Framework\Permissions\Facades\UserPermissions;
-use Give\Framework\QueryBuilder\WhereQueryBuilder;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -186,7 +185,19 @@ class DonationController extends WP_REST_Controller
     }
 
     /**
-     * @since TBD Exclude anonymous donations in redact mode when a filter or sort column could single one out.
+     * Sort keys a caller without donations view capability may use in redact mode. Sorting by a
+     * donor-identifying column would let such a caller page one row at a time and read an
+     * anonymous donation's position relative to a known donor's public donations, which ties it
+     * to that donor the same way a direct donorId filter would. Keeping this as a single
+     * allow-list means a newly added sort key is blocked by default instead of needing its own
+     * guard.
+     *
+     * @since TBD
+     */
+    private const REDACTED_SAFE_SORT_KEYS = ['id', 'createdAt', 'updatedAt', 'status', 'amount', 'feeAmountRecovered'];
+
+    /**
+     * @since TBD Exclude anonymous donations from a donorId-filtered result in redact mode, and restrict the available sort keys to a safe allow-list for the same callers.
      * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
      * @since 4.6.0
      */
@@ -194,12 +205,19 @@ class DonationController extends WP_REST_Controller
     {
         $includeSensitiveData = $request->get_param('includeSensitiveData');
         $donationAnonymousMode = new DonationAnonymousMode($request->get_param('anonymousDonations'));
+        $canViewDonations = UserPermissions::donations()->canView();
         $page = $request->get_param('page');
         $perPage = $request->get_param('per_page');
-        $sortColumn = $this->getSortColumn($request->get_param('sort'));
+        $sortParam = $request->get_param('sort');
         $sortDirection = $request->get_param('direction');
         $mode = $request->get_param('mode');
         $status = $request->get_param('status');
+
+        if ($donationAnonymousMode->isRedacted() && !$canViewDonations && !in_array($sortParam, self::REDACTED_SAFE_SORT_KEYS, true)) {
+            $sortParam = 'id';
+        }
+
+        $sortColumn = $this->getSortColumn($sortParam);
 
         $query = Donation::query();
 
@@ -216,22 +234,11 @@ class DonationController extends WP_REST_Controller
             $query->where('give_donationmeta_attach_meta_subscriptionId.meta_value', $subscriptionId);
         }
 
-        $identifiesDonor = $donorId || $subscriptionId
-            || in_array($sortColumn, [
-                'give_donationmeta_attach_meta_donorId.meta_value',
-                'give_donationmeta_attach_meta_firstName.meta_value',
-                'give_donationmeta_attach_meta_lastName.meta_value',
-            ], true);
-
         if ($donationAnonymousMode->isExcluded()
-            || ($donationAnonymousMode->isRedacted() && $identifiesDonor && !UserPermissions::donations()->canView())
+            || ($donationAnonymousMode->isRedacted() && $donorId && !$canViewDonations)
         ) {
             // Exclude anonymous donations from results
-            $query->where(static function (WhereQueryBuilder $builder) {
-                $builder
-                    ->where('give_donationmeta_attach_meta_anonymous.meta_value', '1', '!=')
-                    ->orWhereIsNull('give_donationmeta_attach_meta_anonymous.meta_value');
-            });
+            $query->where('give_donationmeta_attach_meta_anonymous.meta_value', 0);
         }
 
         // Include only current payment "mode"
