@@ -174,6 +174,29 @@ as untrusted input and validate them like any other processor claim. Args may be
 rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
 encoded, so a return URL carrying its own query string survives the round trip either way.
 
+### PayPal Donations keeps more than one webhook
+
+Every connect creates a new PayPal REST app and a new webhook, and events of subscriptions made
+earlier keep arriving through earlier webhooks, at the same listener URL.
+
+- Disconnecting with "keep events" ticked stores the webhook in
+  `give_paypal_commerce_{mode}_previous_webhooks`, with the account email and disconnect date.
+  Unticked drops only the webhook of that connection.
+  A stored webhook that a new one replaces is added too (sites that disconnected before the list
+  existed), without an account email.
+- `Repositories\Webhooks::verifyEventSignature()` asks PayPal about the current webhook, then each
+  stored one. **That list is the whole trust list**: in sandbox, one account could verify another
+  account's webhook, so PayPal does not narrow it. Admins remove stored entries in PayPal settings.
+  `give_paypal_commerce_previous_webhook_ids` adds IDs for sites that lost theirs; those are not
+  listed in settings and can only be removed from the filter callback.
+- A rejected or failed event must not get a success response, or PayPal does not send it again.
+  `Controller\PayPalWebhooks` logs the event and subscription IDs and rethrows, and
+  `Route\PayPalWebhooks` responds 500.
+- Last event times live in `give_paypal_commerce_{mode}_previous_webhook_events`. Events must not
+  write the trust list, or one in flight could restore an entry an admin just removed.
+- With no account connected, kept events are failed on purpose so PayPal retries them.
+- A different account cannot read the earlier account's subscriptions, so Give cannot manage them.
+
 ## Structure
 
 - `src/Framework/PaymentGateways/` — `PaymentGateway` abstract class, `PaymentGatewayInterface`,

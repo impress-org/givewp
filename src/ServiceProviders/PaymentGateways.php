@@ -262,6 +262,11 @@ class PaymentGateways implements ServiceProvider
             AjaxRequestHandler::class,
             'removePayPalAccount'
         );
+        Hooks::addAction(
+            'wp_ajax_give_paypal_commerce_forget_webhook',
+            AjaxRequestHandler::class,
+            'forgetPreviousWebhook'
+        );
         Hooks::addAction('wp_ajax_give_paypal_commerce_create_order', AjaxRequestHandler::class, 'createOrder');
         Hooks::addAction(
             'wp_ajax_give_paypal_commerce_onboarding_trouble_notice',

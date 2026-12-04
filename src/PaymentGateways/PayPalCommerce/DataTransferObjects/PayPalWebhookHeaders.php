@@ -43,6 +43,7 @@ class PayPalWebhookHeaders
      * A strange thing here is that the headers are inconsistent between live and sandbox mode, so this also checks for
      * both forms of the headers (studly case and all caps).
      *
+     * @since TBD Share the header key normalization with getTransmissionId().
      * @since 4.19.1 Escape exception message.
      * @since 4.3.2 Normalize header keys to lowercase and replace underscores with hyphens.
      * @since 2.9.0
@@ -54,10 +55,7 @@ class PayPalWebhookHeaders
      */
     public static function fromHeaders(array $headers)
     {
-        $normalizedHeaders = [];
-        foreach ($headers as $key => $value) {
-            $normalizedHeaders[str_replace('_', '-', strtolower($key))] = $value;
-        }
+        $normalizedHeaders = self::normalizeKeys($headers);
 
         $headerKeys = [
             'transmissionId' => 'paypal-transmission-id',
@@ -91,5 +89,28 @@ class PayPalWebhookHeaders
         }
 
         return $payPalHeaders;
+    }
+
+    /**
+     * For logging a request whose other headers may be missing.
+     *
+     * @since TBD
+     */
+    public static function getTransmissionId(array $headers): ?string
+    {
+        return self::normalizeKeys($headers)['paypal-transmission-id'] ?? null;
+    }
+
+    /**
+     * @since TBD
+     */
+    private static function normalizeKeys(array $headers): array
+    {
+        $normalizedHeaders = [];
+        foreach ($headers as $key => $value) {
+            $normalizedHeaders[str_replace('_', '-', strtolower($key))] = $value;
+        }
+
+        return $normalizedHeaders;
     }
 }
