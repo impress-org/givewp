@@ -14,6 +14,7 @@ use Give\API\REST\V3\Support\Item;
 use Give\Donors\DonorsQuery;
 use Give\Donors\Models\Donor;
 use Give\Donors\ValueObjects\DonorAddress;
+use Give\Framework\Permissions\Facades\UserPermissions;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -109,6 +110,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
+     * @since TBD Exclude anonymous donors in redact mode when searched by name/email or sorted by a donor-identifying column.
      * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
      * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
@@ -130,8 +132,9 @@ class DonorController extends WP_REST_Controller
 
         $query = new DonorsQuery();
 
-        if ($request->get_param('search')) {
-            $search = '%%' . $request->get_param('search') . '%%';
+        $search = $request->get_param('search');
+        if ($search) {
+            $search = '%%' . $search . '%%';
 
             // Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
             $query->where(function ($builder) use ($search) {
@@ -140,12 +143,23 @@ class DonorController extends WP_REST_Controller
             });
         }
 
+        // A search by name/email, or a sort by a donor-identifying column, can single out a donor
+        // the same way a direct filter does.
+        $identifiesDonor = $search || in_array($sortColumn, [
+            'name',
+            'give_donormeta_attach_meta_firstName.meta_value',
+            'give_donormeta_attach_meta_lastName.meta_value',
+        ], true);
+
+        $excludeAnonymousDonors = $donorAnonymousMode->isExcluded()
+            || ($donorAnonymousMode->isRedacted() && $identifiesDonor && !UserPermissions::donations()->canView());
+
         // Donors only can be donors if they have donations associated with them
         if ($request->get_param('onlyWithDonations')) {
             $mode = $request->get_param('mode');
             $campaignId = $request->get_param('campaignId');
-            $query->whereDonorsHaveDonations($mode, $campaignId, $donorAnonymousMode->isExcluded());
-        } elseif ($donorAnonymousMode->isExcluded()) {
+            $query->whereDonorsHaveDonations($mode, $campaignId, $excludeAnonymousDonors);
+        } elseif ($excludeAnonymousDonors) {
             $query->whereDonorsAreNotAnonymous();
         }
 

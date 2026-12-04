@@ -216,7 +216,7 @@ class DonationController extends WP_REST_Controller
             $query->where('give_donationmeta_attach_meta_subscriptionId.meta_value', $subscriptionId);
         }
 
-        $identifiesDonor = $campaignId || $donorId || $subscriptionId
+        $identifiesDonor = $donorId || $subscriptionId
             || in_array($sortColumn, [
                 'give_donationmeta_attach_meta_donorId.meta_value',
                 'give_donationmeta_attach_meta_firstName.meta_value',

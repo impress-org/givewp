@@ -643,6 +643,48 @@ class GetDonationsRouteTest extends RestApiTestCase
     }
 
     /**
+     * A campaign has many donors, so filtering by campaignId alone does not single one out the
+     * way a donorId or subscriptionId filter does; a logged-out request in redact mode must keep
+     * seeing the campaign's anonymous donation, with identity fields still redacted.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedKeepsAnonymousWhenFilteredOnlyByCampaignId()
+    {
+        Donation::query()->delete();
+
+        $campaign = Campaign::factory()->create();
+
+        $publicDonation = Donation::factory()->create([
+            'campaignId' => $campaign->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $anonymousDonation = Donation::factory()->create([
+            'campaignId' => $campaign->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'campaignId' => $campaign->id]);
+
+        $response = $this->dispatchRequest($request);
+        $data = $response->get_data();
+
+        $this->assertCount(2, $data);
+        $ids = array_column($data, 'id');
+        $this->assertContains($publicDonation->id, $ids);
+        $this->assertContains($anonymousDonation->id, $ids);
+        $anonymousRow = $data[array_search($anonymousDonation->id, $ids, true)];
+        $this->assertEquals(__('anonymous', 'give'), $anonymousRow['firstName']);
+    }
+
+    /**
      * A donation with no anonymous meta row at all (legacy data) must still appear under a
      * donor-identifying filter in redact mode.
      *

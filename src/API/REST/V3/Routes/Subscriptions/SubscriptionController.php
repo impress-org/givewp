@@ -169,7 +169,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
-     * @since TBD Exclude anonymous donors in redact mode when filtered by donorId or campaignId.
+     * @since TBD Exclude anonymous donors in redact mode when filtered by donorId or sorted by a donor-identifying column.
      * @since 4.8.0
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -197,7 +197,8 @@ class SubscriptionController extends WP_REST_Controller
         }
 
         $donorId = $request->get_param('donorId');
-        $identifiesDonor = $campaignId || $donorId;
+        $identifiesDonor = $donorId
+            || in_array($sortColumn, ['customer_id', 'firstName', 'lastName'], true);
 
         if ($donorAnonymousMode->isExcluded()
             || ($donorAnonymousMode->isRedacted() && $identifiesDonor && !UserPermissions::donations()->canView())
