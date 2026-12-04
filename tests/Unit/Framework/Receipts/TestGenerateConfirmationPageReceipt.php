@@ -3,6 +3,7 @@
 namespace Give\Framework\Receipts;
 
 use Give\DonationForms\Models\DonationForm;
+use Give\DonationForms\Properties\FormSettings;
 use Give\Donations\Models\Donation;
 use Give\Framework\FieldsAPI\Text;
 use Give\Framework\Receipts\Actions\GenerateConfirmationPageReceipt;
@@ -252,6 +253,128 @@ class TestGenerateConfirmationPageReceipt extends TestCase
     }
 
     /**
+     * @since 4.20.0
+     */
+    public function testShouldOmitSubscriptionDetailsWhenSubscriptionWasDeleted()
+    {
+        /** @var DonationForm $donationForm */
+        $donationForm = DonationForm::factory()->create();
+
+        $subscription = Subscription::factory()->createWithDonation(['donationFormId' => $donationForm->id]);
+        $donation = $subscription->initialDonation();
+        $subscription->delete();
+
+        $receipt = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation));
+
+        $this->assertEmpty($receipt->subscriptionDetails->toArray());
+    }
+
+    /**
+     * Values inserted by V3 template tags must not be parsed as legacy tags.
+     *
+     * @since 4.16.8
+     */
+    public function testDoesNotParseLegacyTagsInsertedByDonationTemplateTags()
+    {
+        /** @var DonationForm $donationForm */
+        $donationForm = DonationForm::factory()->create([
+            'settings' => FormSettings::fromArray([
+                'receiptHeading' => 'Hey {first_name}',
+            ]),
+        ]);
+
+        /** @var Donation $donation */
+        $donation = Donation::factory()->create([
+            'formId' => $donationForm->id,
+            'firstName' => '{meta_donor_verify_key}',
+        ]);
+
+        Give()->donors->update($donation->donorId, ['verify_key' => 'sensitive-token']);
+
+        $receipt = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation));
+
+        $this->assertSame('Hey {meta_donor_verify_key}', $receipt->settings->toArray()['heading']);
+    }
+
+    /**
+     * Values inserted by legacy email tags must not be parsed as legacy meta tags.
+     *
+     * @since 4.18.0
+     */
+    public function testDoesNotParseMetaTagsInsertedByLegacyNameTag()
+    {
+        /** @var DonationForm $donationForm */
+        $donationForm = DonationForm::factory()->create([
+            'settings' => FormSettings::fromArray([
+                'receiptHeading' => 'Hey {name}, thanks for your donation!',
+            ]),
+        ]);
+
+        /** @var Donation $donation */
+        $donation = Donation::factory()->create([
+            'formId' => $donationForm->id,
+            'firstName' => '{meta_donor_verify_key}',
+        ]);
+
+        Give()->donors->update($donation->donorId, ['verify_key' => 'sensitive-token']);
+
+        $receipt = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation));
+
+        $settings = $receipt->settings->toArray();
+
+        $this->assertStringNotContainsString('sensitive-token', $settings['heading']);
+        $this->assertStringNotContainsString('sensitive-token', $settings['description']);
+    }
+
+    /**
+     * Access-link email tags do not generate a link on the confirmation page.
+     *
+     * @since 4.20.0
+     */
+    public function testAccessLinkTagDoesNotGenerateLinkOnConfirmationPage()
+    {
+        /** @var DonationForm $donationForm */
+        $donationForm = DonationForm::factory()->create([
+            'settings' => FormSettings::fromArray([
+                'receiptDescription' => 'Thanks {first_name}! {donation_history_link}',
+            ]),
+        ]);
+
+        /** @var Donation $donation */
+        $donation = Donation::factory()->create([
+            'formId' => $donationForm->id,
+        ]);
+
+        $receipt = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation));
+
+        $settings = $receipt->settings->toArray();
+
+        $this->assertStringNotContainsString('give_nl=', $settings['description']);
+        $this->assertStringNotContainsString('give_nl=', $settings['heading']);
+    }
+
+    /**
+     * Access-link email tags still generate a link while composing an email.
+     *
+     * @since 4.20.0
+     */
+    public function testAccessLinkTagGeneratesLinkDuringEmailComposition()
+    {
+        /** @var Donation $donation */
+        $donation = Donation::factory()->create();
+
+        $content = give_do_email_tags(
+            'Thanks {first_name}! {donation_history_link}',
+            [
+                'payment_id' => $donation->id,
+                'email_composition' => true,
+            ]
+        );
+
+        $this->assertMatchesRegularExpression('/give_nl=[A-Za-z0-9]{20}/', $content);
+    }
+
+    /**
      * @since 3.3.0
      */
     public function testShouldAddCustomFieldsToAdditionalDetails(): void
@@ -341,5 +464,46 @@ class TestGenerateConfirmationPageReceipt extends TestCase
             $additionalDetails->toArray()[0],
             $receipt->additionalDetails->toArray()
         );
+    }
+
+    /**
+     * @since 4.20.0
+     */
+    public function testFieldValueAndLabelCanBeFilteredByFieldName(): void
+    {
+        $field = Text::make('favoriteColor')
+            ->label('Your favorite color:')
+            ->defaultValue('Blue')
+            ->metaKey('_favorite_color')
+            ->showInReceipt();
+
+        add_action('givewp_donation_form_schema', static function (\Give\Framework\FieldsAPI\DonationForm $form) use ($field) {
+            $form->insertAfter('email', $field);
+        });
+
+        add_filter('givewp_donation_confirmation_page_field_value_for_favoriteColor', static function () {
+            return 'Green';
+        });
+
+        add_filter('givewp_donation_confirmation_page_field_label_for_favoriteColor', static function () {
+            return 'Color:';
+        });
+
+        /** @var DonationForm $donationForm */
+        $donationForm = DonationForm::factory()->create();
+
+        /** @var Donation $donation */
+        $donation = Donation::factory()->create([
+            'formId' => $donationForm->id,
+        ]);
+
+        give_update_payment_meta($donation->id, '_favorite_color', 'Blue');
+
+        $receipt = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation));
+
+        $expected = new ReceiptDetailCollection();
+        $expected->addDetail(new ReceiptDetail('Color:', 'Green'));
+
+        $this->assertContains($expected->toArray()[0], $receipt->additionalDetails->toArray());
     }
 }

@@ -7,6 +7,8 @@ use Exception;
 use Give\DonationForms\Factories\DonationFormFactory;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Repositories\DonationFormRepository;
+use Give\DonationForms\Rules\CurrencyRule;
+use Give\DonationForms\ValueObjects\DonationFormStatus;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Donors\Models\Donor;
@@ -16,16 +18,19 @@ use Give\Framework\Database\DB;
 use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
 use Give\Framework\FieldsAPI\DonationForm as Form;
 use Give\Framework\FieldsAPI\Hidden;
+use Give\Framework\FieldsAPI\Properties\DonationForm\CurrencySwitcherSetting;
 use Give\Framework\FieldsAPI\Section;
 use Give\Framework\FieldsAPI\Text;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\Subscriptions\Models\Subscription;
 use Give\Tests\TestCase;
+use Give\Tests\Unit\DonationForms\TestTraits\HasValidationRules;
 use Give\Tests\TestTraits\RefreshDatabase;
 
 final class TestDonationFormRepository extends TestCase
 {
     use RefreshDatabase;
+    use HasValidationRules;
 
     /**
      * @var DonationFormFactory
@@ -157,6 +162,66 @@ final class TestDonationFormRepository extends TestCase
 
         $this->assertNull($form);
         $this->assertEmpty($formMeta);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testUpdateShouldClearCachedPostStatus(): void
+    {
+        $donationForm = DonationForm::factory()->create(['status' => DonationFormStatus::DRAFT()]);
+
+        /* Prime the post cache the way a front end request does. */
+        $this->assertSame(DonationFormStatus::DRAFT, get_post_status($donationForm->id));
+
+        $donationForm->status = DonationFormStatus::PUBLISHED();
+        $this->repository->update($donationForm);
+
+        $this->assertSame(DonationFormStatus::PUBLISHED, get_post_status($donationForm->id));
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testDeleteShouldClearCachedPost(): void
+    {
+        $donationForm = DonationForm::factory()->create();
+
+        /* Prime the post cache the way a front end request does. */
+        $this->assertNotNull(get_post($donationForm->id));
+
+        $this->repository->delete($donationForm);
+
+        $this->assertNull(get_post($donationForm->id));
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testInsertShouldClearCachedPostQueries(): void
+    {
+        $getFormIds = static function (): array {
+            return get_posts([
+                'post_type' => 'give_forms',
+                'post_status' => 'any',
+                'fields' => 'ids',
+                'numberposts' => -1,
+            ]);
+        };
+
+        /* Cache the query result the way a list of forms does. */
+        $getFormIds();
+
+        $donationForm = $this->modelFactory->make();
+        $this->repository->insert($donationForm);
+
+        $this->assertContains($donationForm->id, $getFormIds());
     }
 
     /**
@@ -408,5 +473,46 @@ final class TestDonationFormRepository extends TestCase
         $donationFormFromDatabase = $this->repository->getById($donationForm->id);
 
         $this->assertNull($donationFormFromDatabase);
+    }
+
+    /**
+     * @since 4.19.0.1
+     */
+    public function testGetFormSchemaFromBlocksAllowsCurrencySwitcherCurrencies(): void
+    {
+        $form = DonationForm::factory()->create();
+
+        add_filter('givewp_donation_forms_honeypot_enabled', '__return_false');
+
+        add_action('givewp_donation_form_schema', static function (Form $schema) {
+            $schema->currencySwitcherSettings(
+                new CurrencySwitcherSetting('USD', 1, [], 2),
+                new CurrencySwitcherSetting('EUR', 2, [], 2)
+            );
+
+            $schema->getNodeByName('currency')->defaultValue('EUR');
+        });
+
+        $schema = $form->schema();
+        $rule = $schema->getNodeByName('currency')->getValidationRules()->getRule(CurrencyRule::id());
+
+        self::assertValidationRulePassed($rule, 'EUR');
+        self::assertValidationRuleFailed($rule, 'GBP');
+    }
+
+    /**
+     * @since 4.19.0.1
+     */
+    public function testGetFormSchemaFromBlocksRejectsCurrencyNotOfferedByTheForm(): void
+    {
+        $form = DonationForm::factory()->create();
+
+        add_filter('givewp_donation_forms_honeypot_enabled', '__return_false');
+
+        $schema = $form->schema();
+        $rule = $schema->getNodeByName('currency')->getValidationRules()->getRule(CurrencyRule::id());
+
+        self::assertValidationRulePassed($rule, 'USD');
+        self::assertValidationRuleFailed($rule, 'EUR');
     }
 }

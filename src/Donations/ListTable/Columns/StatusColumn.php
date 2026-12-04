@@ -6,6 +6,7 @@ namespace Give\Donations\ListTable\Columns;
 
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\ListTable\ColumnKind;
 use Give\Framework\ListTable\ModelColumn;
 
 /**
@@ -49,7 +50,7 @@ class StatusColumn extends ModelColumn
     {
         $status = $model->status;
 
-        if (isset($_REQUEST['subscriptionId']) && $model->type->isRenewal() && $model->status->isRenewal()) {
+        if (isset($_REQUEST['subscriptionId']) && $model->type->isRenewal() && $model->status->isRenewal()) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter; it only changes the status label shown and saves nothing.
             $status = DonationStatus::COMPLETE();
         }
 
@@ -58,5 +59,15 @@ class StatusColumn extends ModelColumn
             $status->getValue(),
             $status->label()
         );
+    }
+
+    /**
+     * @since TBD
+     *
+     * @inheritDoc
+     */
+    public function getKind(): string
+    {
+        return ColumnKind::STATUS;
     }
 }

@@ -1,5 +1,5 @@
 <?php
-class Array2XML {
+class Array2XML { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- vendored Array2XML library used for the legacy API XML output; class name stays as upstream.
 
     private static $xml = null;
 	private static $encoding = 'UTF-8';
@@ -47,7 +47,7 @@ class Array2XML {
             if(isset($arr['@attributes'])) {
                 foreach($arr['@attributes'] as $key => $value) {
                     if(!self::isValidTagName($key)) {
-                        throw new Exception('[Array2XML] Illegal character in attribute name. attribute: '.$key.' in node: '.$node_name);
+                        throw new Exception('[Array2XML] Illegal character in attribute name. attribute: '.esc_html($key).' in node: '.esc_html($node_name));
                     }
                     $node->setAttribute($key, self::bool2str($value));
                 }
@@ -74,7 +74,7 @@ class Array2XML {
             // recurse to get the node for that key
             foreach($arr as $key=>$value){
                 if(!self::isValidTagName($key)) {
-                    throw new Exception('[Array2XML] Illegal character in tag name. tag: '.$key.' in node: '.$node_name);
+                    throw new Exception('[Array2XML] Illegal character in tag name. tag: '.esc_html($key).' in node: '.esc_html($node_name));
                 }
                 if(is_array($value) && is_numeric(key($value))) {
                     // MORE THAN ONE NODE OF ITS KIND;

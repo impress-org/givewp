@@ -267,10 +267,10 @@ class Give_Session {
 		if (
 			empty( $cookie )
 			&& wp_doing_ajax()
-			&& isset( $_GET['action'] )
-			&& 'get_receipt' === $_GET['action']
+			&& isset( $_GET['action'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public receipt AJAX request on a cached page; a nonce printed there would expire, and the session cookie is the credential.
+			&& 'get_receipt' === $_GET['action'] // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public receipt AJAX request on a cached page; a nonce printed there would expire, and the session cookie is the credential.
 		) {
-			$cookie = isset( $_GET[ $this->cookie_name ] ) ? give_clean( $_GET[ $this->cookie_name ] ) : false;
+			$cookie = isset( $_GET[ $this->cookie_name ] ) ? give_clean( $_GET[ $this->cookie_name ] ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public receipt AJAX request on a cached page; the session cookie is the credential. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 		}
 
 		return $cookie;
@@ -336,6 +336,7 @@ class Give_Session {
 	 *
 	 * Retrieve session variable for a given session key.
 	 *
+	 * @since  4.16.7.2    Restrict unserialize to prevent object instantiation.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -347,7 +348,13 @@ class Give_Session {
 	public function get( $key, $default = false ) {
 		$key = sanitize_key( $key );
 
-		return isset( $this->session[ $key ] ) ? maybe_unserialize( $this->session[ $key ] ) : $default;
+		if ( ! isset( $this->session[ $key ] ) ) {
+			return $default;
+		}
+
+		$value = $this->session[ $key ];
+
+		return is_serialized( $value ) ? unserialize( $value, [ 'allowed_classes' => false ] ) : $value;
 	}
 
 	/**

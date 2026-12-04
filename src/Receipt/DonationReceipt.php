@@ -167,6 +167,8 @@ class DonationReceipt extends Receipt
     /**
      * Get donor billing address
      *
+     * @since 4.20.0 Use wp_strip_all_tags() instead of strip_tags().
+     *
      * @return string|null
      */
     private function getDonorBillingAddress()
@@ -183,7 +185,7 @@ class DonationReceipt extends Receipt
             "\r\n"
         );
 
-        $hasAddress = (bool) trim(str_replace(',', '', strip_tags($formatted)));
+        $hasAddress = (bool) trim(str_replace(',', '', wp_strip_all_tags($formatted)));
 
         if ($hasAddress) {
             return $formatted;
@@ -197,6 +199,7 @@ class DonationReceipt extends Receipt
      *
      * @since 2.7.0
      */
+    #[\ReturnTypeWillChange]
     public function rewind()
     {
         $this->position = 0;

@@ -3,13 +3,14 @@
 namespace Give\DonationForms\Repositories;
 
 
-use Give\Campaigns\CampaignsDataQuery;
+use Give\Campaigns\Repositories\CampaignsDataRepository;
 use Give\Campaigns\ValueObjects\CampaignGoalType;
 use Give\DonationForms\DonationFormDataQuery;
 use Give\DonationForms\V2\Models\DonationForm;
 use Give\DonationForms\ValueObjects\GoalSource;
 use Give\DonationForms\ValueObjects\GoalType;
 use Give\Framework\Database\DB;
+use Give\Framework\ListTable\Formatting\MoneyFormatter;
 
 /**
  * @since 4.3.0
@@ -32,6 +33,13 @@ class DonationFormDataRepository
     private array $campaignSubscriptionDonorsCount = [];
 
     /**
+     * @since 4.19.0
+     *
+     * @var array<int, object{id: int, title: string, defaultFormId: int, type: string}> keyed by form id
+     */
+    private array $campaigns = [];
+
+    /**
      * @param DonationForm[] $forms
      *
      * @return DonationFormDataRepository
@@ -42,6 +50,10 @@ class DonationFormDataRepository
 
         $formsUsingFormGoal = [];
         $formsUsingCampaignGoal = [];
+
+        $self->setFormsCampaigns(array_map(static function ($form) {
+            return $form->id;
+        }, $forms));
 
         foreach ($forms as $form) {
             if ($form->goalSettings->goalSource === GoalSource::CAMPAIGN) {
@@ -85,6 +97,64 @@ class DonationFormDataRepository
     }
 
     /**
+     * Load the campaign each form belongs to. Forms attached through the campaign forms table
+     * come first; the campaign's own default form id covers Peer-to-Peer forms that have no row there.
+     *
+     * @since 4.19.0
+     */
+    public function setFormsCampaigns(array $ids): void
+    {
+        if (empty($ids)) {
+            return;
+        }
+
+        $linked = DB::table('give_campaign_forms', 'campaign_forms')
+            ->select(
+                ['campaign_forms.form_id', 'formId'],
+                ['campaigns.id', 'id'],
+                ['campaigns.campaign_title', 'title'],
+                ['campaigns.form_id', 'defaultFormId'],
+                ['campaigns.campaign_type', 'type']
+            )
+            ->leftJoin('give_campaigns', 'campaign_forms.campaign_id', 'campaigns.id', 'campaigns')
+            ->whereIn('campaign_forms.form_id', $ids)
+            ->getAll();
+
+        $defaults = DB::table('give_campaigns')
+            ->select(
+                ['form_id', 'formId'],
+                ['id', 'id'],
+                ['campaign_title', 'title'],
+                ['form_id', 'defaultFormId'],
+                ['campaign_type', 'type']
+            )
+            ->whereIn('form_id', $ids)
+            ->getAll();
+
+        foreach (array_merge($linked ?? [], $defaults ?? []) as $row) {
+            if ($row->id && ! isset($this->campaigns[(int)$row->formId])) {
+                $this->campaigns[(int)$row->formId] = (object)[
+                    'id' => (int)$row->id,
+                    'title' => $row->title,
+                    'defaultFormId' => (int)$row->defaultFormId,
+                    'type' => (string)$row->type,
+                ];
+            }
+        }
+    }
+
+    /**
+     * @since 4.19.0
+     *
+     * @return object{id: int, title: string, defaultFormId: int, type: string}|null
+     */
+    public function getCampaign(DonationForm $form)
+    {
+        return $this->campaigns[$form->id] ?? null;
+    }
+
+    /**
+     * @since TBD Read the stats through the campaigns stats cache, as the campaigns list does.
      * @since 4.3.0
      */
     public function setFormsCampaignGoals(array $ids): void
@@ -99,19 +169,17 @@ class DonationFormDataRepository
             return (int)$campaign->id;
         }, $campaigns);
 
-        $donations = CampaignsDataQuery::donations($ids);
+        $rows = CampaignsDataRepository::campaigns($ids)->getRows();
 
-        $this->campaignAmounts = $donations->collectIntendedAmounts();
-        $this->campaignDonationsCount = $donations->collectDonations();
-        $this->campaignDonorsCount = $donations->collectDonors();
+        $this->campaignAmounts = $rows['amounts'];
+        $this->campaignDonationsCount = $rows['donationsCount'];
+        $this->campaignDonorsCount = $rows['donorsCount'];
 
         // Set subscriptions data
         if (defined('GIVE_RECURRING_VERSION')) {
-            $subscriptions = CampaignsDataQuery::subscriptions($ids);
-
-            $this->campaignSubscriptionAmounts = $subscriptions->collectInitialAmounts();
-            $this->campaignSubscriptionDonationsCount = $subscriptions->collectDonations();
-            $this->campaignSubscriptionDonorsCount = $subscriptions->collectDonors();
+            $this->campaignSubscriptionAmounts = $rows['subscriptionAmounts'];
+            $this->campaignSubscriptionDonationsCount = $rows['subscriptionDonationsCount'];
+            $this->campaignSubscriptionDonorsCount = $rows['subscriptionDonorsCount'];
         }
     }
 
@@ -195,6 +263,9 @@ class DonationFormDataRepository
 
 
     /**
+     * @since TBD Format the amounts with the shared money formatter. The list table passes these strings to the
+     *             give_goal_progress_stats filter, so an add-on on that filter now gets this text instead of the
+     *             older give_currency_filter() text.
      * @since 4.3.0
      *
      * Get goal data for form
@@ -219,10 +290,10 @@ class DonationFormDataRepository
             'actual' => $actual,
             'goal' => $form->goalSettings->goalAmount,
             'actualFormatted' => $typeIsMoney
-                ? give_currency_filter(give_format_amount($actual))
+                ? MoneyFormatter::fromDecimal($actual)
                 : $actual,
             'goalFormatted' => $typeIsMoney
-                ? give_currency_filter(give_format_amount($form->goalSettings->goalAmount))
+                ? MoneyFormatter::fromDecimal($form->goalSettings->goalAmount)
                 : $form->goalSettings->goalAmount,
             'percentage' => round($percentage * 100, 2),
             'typeIsMoney' => $typeIsMoney,
