@@ -500,11 +500,74 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testRejectsAnAmountThatDoesNotMatchTheClaimedLevelWhenCustomAmountIsDisabled(): void
+    {
+        $attributes = [
+            'priceOption' => 'multi',
+            'levels' => [
+                ['value' => 10, 'checked' => true],
+                ['value' => 25],
+                ['value' => 50],
+                ['value' => 100],
+            ],
+            'customAmount' => false,
+        ];
+
+        $validator = $this->_validator($attributes, 10.01, '3');
+
+        $this->assertTrue($validator->fails());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testAcceptsAnAmountThatMatchesTheClaimedLevelWhenCustomAmountIsDisabled(): void
+    {
+        $attributes = [
+            'priceOption' => 'multi',
+            'levels' => [
+                ['value' => 10, 'checked' => true],
+                ['value' => 25],
+                ['value' => 50],
+                ['value' => 100],
+            ],
+            'customAmount' => false,
+        ];
+
+        $validator = $this->_validator($attributes, 100.00, '3');
+
+        $this->assertTrue($validator->passes(), print_r($validator->errors(), true));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testAcceptsACustomAmountOnAMultiLevelFormRegardlessOfTheLevelPrices(): void
+    {
+        $attributes = [
+            'priceOption' => 'multi',
+            'levels' => [
+                ['value' => 10, 'checked' => true],
+                ['value' => 25],
+            ],
+            'customAmount' => true,
+            'customAmountMin' => 1,
+        ];
+
+        $validator = $this->_validator($attributes, 15.00, 'custom');
+
+        $this->assertTrue($validator->passes(), print_r($validator->errors(), true));
+    }
+
+    /**
      * Validates the given amount against the donation amount group built from the given block attributes.
      *
+     * @since TBD Add the $levelId parameter so a mismatched amount/levelId pair can be validated.
      * @since 4.16.8
      */
-    private function _validator(array $attributes, float $amount): Validator
+    private function _validator(array $attributes, float $amount, string $levelId = 'custom'): Validator
     {
         $form = new Form('Test Form');
         $form->append(Section::make('Test Section')->append($this->_donationAmountGroup($attributes)));
@@ -514,7 +577,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
             [
                 'amount' => $amount,
                 'currency' => 'USD',
-                'levelId' => 'custom',
+                'levelId' => $levelId,
                 'donationType' => 'single',
             ]
         );
