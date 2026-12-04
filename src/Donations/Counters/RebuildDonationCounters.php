@@ -271,7 +271,7 @@ class RebuildDonationCounters
         // background rebuild never runs in; the snapshot then keeps the session's level
         // (REPEATABLE READ by default), so the failure is silenced.
         $suppressed = $wpdb->suppress_errors(true);
-        $wpdb->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $wpdb->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ'); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a fixed session statement with no input; there is nothing to cache.
         $wpdb->suppress_errors($suppressed);
 
         DB::query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
