@@ -245,7 +245,7 @@ const AuthModal = () => {
                             {passwordResetSent && (
                                 <>
                                     <div className="give-donor-dashboard__auth-modal-instruction">
-                                        {__('Instructions for resetting your password have been sent to you email.', 'give')}
+                                        {__('Instructions for resetting your password have been sent to your email.', 'give')}
                                     </div>
                                 </>
                             )}
