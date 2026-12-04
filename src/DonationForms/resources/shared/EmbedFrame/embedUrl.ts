@@ -43,19 +43,3 @@ export function isSiteUrl(url: URL | null): boolean {
 
     return homeOrigin !== null && url.origin === homeOrigin.origin;
 }
-
-/**
- * Whether a parsed URL is a same-site GiveWP donation form frame route. Used for a value that
- * becomes an iframe src.
- *
- * @since TBD
- */
-export function isFormFrameUrl(url: URL | null): boolean {
-    if (!isSiteUrl(url)) {
-        return false;
-    }
-
-    const route = url.searchParams.get('givewp-route');
-
-    return route === 'donation-form-view' || route === 'donation-confirmation-receipt-view';
-}

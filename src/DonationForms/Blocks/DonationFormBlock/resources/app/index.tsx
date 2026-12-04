@@ -94,7 +94,8 @@ const roots = document.querySelectorAll('.root-data-givewp-embed');
 roots?.forEach((root) => {
     try {
         renderDonationForm(root);
-    } catch {
+    } catch (error) {
         // leave this root alone; other roots still mount.
+        console.error(error);
     }
 });

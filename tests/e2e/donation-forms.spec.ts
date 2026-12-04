@@ -543,8 +543,8 @@ test.describe('V3 donation forms', () => {
         });
 
         /*
-         * A `data-src` can also point at another host entirely rather than run script. The route
-         * check behind `isFormFrameUrl` has to reject that too, not only a non-http(s) scheme.
+         * A `data-src` can also point at another host entirely rather than run script. The
+         * same-site check behind `isSiteUrl` has to reject that too, not only a non-http(s) scheme.
          */
         test('ignores a planted embed root with an off-site data-src', async ({page, requestUtils}) => {
             const post = await requestUtils.createPost({

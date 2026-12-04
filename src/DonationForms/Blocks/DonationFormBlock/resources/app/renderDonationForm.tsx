@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import DonationFormBlockApp from '.';
-import {isFormFrameUrl, isHttpUrl, isSiteUrl} from '@givewp/forms/shared/EmbedFrame/embedUrl';
+import {isHttpUrl, isSiteUrl} from '@givewp/forms/shared/EmbedFrame/embedUrl';
 
 /**
  * @since TBD Validate every URL read from the root exactly once, in its final normalized form.
@@ -10,7 +10,7 @@ import {isFormFrameUrl, isHttpUrl, isSiteUrl} from '@givewp/forms/shared/EmbedFr
 export default function renderDonationForm(root) {
     const srcUrl = isHttpUrl(root.getAttribute('data-src'));
 
-    if (!isFormFrameUrl(srcUrl)) {
+    if (!isSiteUrl(srcUrl)) {
         return;
     }
 
@@ -26,7 +26,7 @@ export default function renderDonationForm(root) {
     const formUrlParsed = isHttpUrl(root.getAttribute('data-form-url'));
     const formUrl = isSiteUrl(formUrlParsed) ? formUrlParsed.href : '';
     const formViewUrlParsed = isHttpUrl(root.getAttribute('data-form-view-url'));
-    const formViewUrl = isFormFrameUrl(formViewUrlParsed) ? formViewUrlParsed.href : dataSrc;
+    const formViewUrl = isSiteUrl(formViewUrlParsed) ? formViewUrlParsed.href : dataSrc;
     // The server prints the skeleton and its styles inside the root; createRoot() will empty it. A
     // root that already holds the app (Elementor re-renders) has no skeleton to hand over.
     const skeletonHtml = root.querySelector(':scope > .givewp-embed-skeleton') ? root.innerHTML : '';
