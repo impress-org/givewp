@@ -152,7 +152,7 @@ final class EnsureWebhookEndpointTest extends TestCase
 
         $status = give(EnsureWebhookEndpoint::class)($this->makeAccount(), 'test');
 
-        $this->assertTrue($status->isUpdated());
+        $this->assertTrue($status->isEventsAdded());
         $this->assertSame(['enabled_events'], array_keys($this->stripe->requests[1]['params']));
         $this->assertSame(WebhookTarget::REQUIRED_EVENTS, $this->stripe->requests[1]['params']['enabled_events']);
     }
@@ -167,7 +167,7 @@ final class EnsureWebhookEndpointTest extends TestCase
 
         $status = give(EnsureWebhookEndpoint::class)($this->makeAccount(), 'test');
 
-        $this->assertTrue($status->isUpdated());
+        $this->assertTrue($status->isEnabled());
         /* The SDK encodes booleans as strings in the form body. */
         $this->assertSame(['disabled' => 'false'], $this->stripe->requests[1]['params']);
     }
@@ -201,7 +201,7 @@ final class EnsureWebhookEndpointTest extends TestCase
         $status = give(EnsureWebhookEndpoint::class)($this->makeAccount(), 'test');
 
         $this->assertCount(WebhookTarget::MAX_ENDPOINTS_PER_ACCOUNT, $endpoints);
-        $this->assertTrue($status->isUpdated());
+        $this->assertTrue($status->isEnabled());
         $this->assertStringEndsWith('/v1/webhook_endpoints/we_site', $this->stripe->requests[1]['absUrl']);
     }
 

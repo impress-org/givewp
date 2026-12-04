@@ -24,6 +24,8 @@ use Throwable;
  *
  * @method static WebhookSetupStatus FOUND()
  * @method static WebhookSetupStatus CREATED()
+ * @method static WebhookSetupStatus ENABLED()
+ * @method static WebhookSetupStatus EVENTS_ADDED()
  * @method static WebhookSetupStatus UPDATED()
  * @method static WebhookSetupStatus INCOMPLETE()
  * @method static WebhookSetupStatus LIMIT_REACHED()
@@ -34,6 +36,8 @@ use Throwable;
  * @method static WebhookSetupStatus UNKNOWN()
  * @method bool isFound()
  * @method bool isCreated()
+ * @method bool isEnabled()
+ * @method bool isEventsAdded()
  * @method bool isUpdated()
  * @method bool isIncomplete()
  * @method bool isLimitReached()
@@ -47,6 +51,8 @@ final class WebhookSetupStatus extends Enum
 {
     const FOUND = 'found';
     const CREATED = 'created';
+    const ENABLED = 'enabled';
+    const EVENTS_ADDED = 'events_added';
     const UPDATED = 'updated';
     const INCOMPLETE = 'incomplete';
     const LIMIT_REACHED = 'limit_reached';
@@ -97,6 +103,6 @@ final class WebhookSetupStatus extends Enum
      */
     public function isSuccessful(): bool
     {
-        return in_array($this->getValue(), [self::FOUND, self::CREATED, self::UPDATED], true);
+        return in_array($this->getValue(), [self::FOUND, self::CREATED, self::ENABLED, self::EVENTS_ADDED, self::UPDATED], true);
     }
 }

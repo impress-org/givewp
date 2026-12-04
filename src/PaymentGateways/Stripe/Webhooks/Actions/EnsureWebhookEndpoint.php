@@ -76,7 +76,7 @@ final class EnsureWebhookEndpoint
      *
      * @param string $mode "live" or "test"
      *
-     * @return WebhookSetupStatus FOUND, CREATED or UPDATED
+     * @return WebhookSetupStatus FOUND, CREATED, ENABLED, EVENTS_ADDED or UPDATED
      *
      * @throws WebhookEndpointException when Stripe rejects the list or create request
      * @throws WebhookEndpointLimitReached when a new endpoint is needed and the account has no room for it
@@ -144,6 +144,10 @@ final class EnsureWebhookEndpoint
             'events_added' => $missingEvents,
         ]);
 
-        return WebhookSetupStatus::UPDATED();
+        if ($missingEvents) {
+            return isset($changes['disabled']) ? WebhookSetupStatus::UPDATED() : WebhookSetupStatus::EVENTS_ADDED();
+        }
+
+        return WebhookSetupStatus::ENABLED();
     }
 }

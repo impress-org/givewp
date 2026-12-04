@@ -91,7 +91,13 @@ final class WebhookSetupStatusTest extends TestCase
      */
     public function successProvider(): array
     {
-        $successful = [WebhookSetupStatus::FOUND, WebhookSetupStatus::CREATED, WebhookSetupStatus::UPDATED];
+        $successful = [
+            WebhookSetupStatus::FOUND,
+            WebhookSetupStatus::CREATED,
+            WebhookSetupStatus::ENABLED,
+            WebhookSetupStatus::EVENTS_ADDED,
+            WebhookSetupStatus::UPDATED,
+        ];
         $cases = [];
 
         foreach (WebhookSetupStatus::toArray() as $value) {
