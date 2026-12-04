@@ -802,16 +802,24 @@ function give_strip_shortcodes_deep($content): string
 }
 
 /**
- * Turns square brackets into the HTML entities WordPress core's own shortcode machinery writes
- * for an already-escaped bracket, so they stay literal text through this and any later
- * do_shortcode() pass, in element content and in attribute values alike. Use it only on markup
+ * Breaks the adjacency a shortcode tag depends on by inserting a zero-width non-joiner next to
+ * every square bracket, so brackets stay literal, visually unchanged text through this and any
+ * later shortcode-parsing pass, in element content and in attribute values alike. Unlike an HTML
+ * entity, the marker is not reconstituted by a generic entity decode, only by this same function
+ * recognizing and skipping brackets it has already marked (idempotent). Use it only on markup
  * that holds no shortcode of its own.
  *
  * @since TBD
  */
 function give_encode_shortcode_brackets(string $html): string
 {
-    return str_replace(['[', ']'], ['&#091;', '&#093;'], $html);
+    $zeroWidthNonJoiner = "\xE2\x80\x8C";
+    $marker = preg_quote($zeroWidthNonJoiner, '/');
+
+    $html = preg_replace('/\[(?!' . $marker . ')/u', '[' . $zeroWidthNonJoiner, $html);
+    $html = preg_replace('/(?<!' . $marker . ')\]/u', $zeroWidthNonJoiner . ']', $html);
+
+    return $html;
 }
 
 /**

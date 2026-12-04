@@ -28,6 +28,11 @@ final class DonorWallShortcodeOutputTest extends TestCase
     {
         parent::setUp();
 
+        // Donor and post IDs are reused across tests once the database is reset, but WordPress's
+        // own non-persistent object cache is not — without this, a donor meta value written by an
+        // earlier test can leak onto the "new" donor that reuses the same ID here.
+        wp_cache_flush();
+
         add_shortcode(self::TAG, static function () {
             return 'RENDERED';
         });
@@ -112,7 +117,8 @@ final class DonorWallShortcodeOutputTest extends TestCase
 
     /**
      * A donor name that merely contains a bracketed word, not a registered shortcode tag, must
-     * still read normally once the entities are decoded by the browser.
+     * still read normally — the zero-width marker is invisible once rendered, so stripping it is
+     * what a real reader effectively sees.
      *
      * @since TBD
      */
@@ -132,7 +138,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
 
         $html = $this->renderDonorWall();
 
-        $this->assertStringContainsString('Ada [Team Blue]', html_entity_decode($html));
+        $this->assertStringContainsString('Ada [Team Blue]', str_replace("\u{200C}", '', $html));
     }
 
     /**
@@ -168,7 +174,12 @@ final class DonorWallShortcodeOutputTest extends TestCase
 
         $html = $this->renderDonorWall();
 
+        // The markup between the two donor cards must survive intact...
         $this->assertSame(2, substr_count($html, 'give-donor give-card'));
+        // ...and the split halves must not have recombined into a live tag, in this render or a
+        // later shortcode pass over the same output.
+        $this->assertStringNotContainsString('RENDERED', $html);
+        $this->assertStringNotContainsString('RENDERED', do_shortcode($html));
     }
 
     /**
@@ -194,6 +205,34 @@ final class DonorWallShortcodeOutputTest extends TestCase
         $html = $this->renderDonorWall();
 
         $this->assertStringNotContainsString('RENDERED', do_shortcode($html));
+    }
+
+    /**
+     * A generic HTML entity decode — unlike core's own shortcode-specific unescape, which this
+     * fix does not rely on — must not turn the marker back into literal, adjacent bracket syntax
+     * before a later shortcode pass runs over the result.
+     *
+     * @since TBD
+     */
+    public function testDonorWallStaysInertAfterGenericEntityDecodeBeforeSecondPass(): void
+    {
+        /** @var DonationForm $form */
+        $form = DonationForm::factory()->create();
+
+        Donation::factory()->create([
+            'formId' => $form->id,
+            'status' => DonationStatus::COMPLETE(),
+            'amount' => new Money(5000, 'USD'),
+            'firstName' => '[' . self::TAG . ']',
+            'lastName' => 'Lovelace',
+            'anonymous' => false,
+        ]);
+
+        $html = $this->renderDonorWall();
+
+        $decoded = html_entity_decode($html);
+
+        $this->assertStringNotContainsString('RENDERED', do_shortcode($decoded));
     }
 
     /**

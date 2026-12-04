@@ -16,8 +16,10 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
      */
     public function testEncodesBracketsInTextAndAttributeContext(): void
     {
+        $zwnj = "\u{200C}";
+
         $this->assertSame(
-            '&#091;a&#093; <img alt="&#091;b&#093;">',
+            "[{$zwnj}a{$zwnj}] <img alt=\"[{$zwnj}b{$zwnj}]\">",
             give_encode_shortcode_brackets('[a] <img alt="[b]">')
         );
     }
@@ -52,5 +54,19 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
         $encoded = give_encode_shortcode_brackets('[a]');
 
         $this->assertSame($encoded, do_shortcode($encoded));
+    }
+
+    /**
+     * The marker is a literal character, not an HTML entity reference, so a generic
+     * html_entity_decode() pass — unlike core's own shortcode-specific unescape, which this
+     * helper never relies on — must leave it completely untouched.
+     *
+     * @since TBD
+     */
+    public function testSurvivesGenericEntityDecode(): void
+    {
+        $encoded = give_encode_shortcode_brackets('[a]');
+
+        $this->assertSame($encoded, html_entity_decode($encoded));
     }
 }
