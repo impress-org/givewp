@@ -51,6 +51,9 @@ const PeriodSelector = () => {
 					} }
 					isOutsideRange={ day => ( moment().diff( day ) < 0 ) }
 					numberOfMonths={ 1 }
+					startDatePlaceholderText={ __( 'Start Date', 'give' ) }
+					endDatePlaceholderText={ __( 'End Date', 'give' ) }
+					weekDayFormat="ddd"
 					initialVisibleMonth={
 						() => {
 							if ( focusedInput === 'endDate' ) {

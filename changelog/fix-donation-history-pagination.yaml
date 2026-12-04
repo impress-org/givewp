@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where the donation history page hid page links for donors whose donations were mostly not completed.
+timestamp: 2026-12-03T00:00:00.000Z

@@ -412,4 +412,45 @@ final class TestDonationRepository extends TestCase
 
         $this->assertEquals(DonationStatus::COMPLETE, $postStatus);
     }
+
+    /**
+     * Currencies that use a period as the thousands separator would read a two-decimal fee such
+     * as 4000.00 as 400000, so the fee is stored in the database amount format.
+     *
+     * @since TBD
+     */
+    public function testUpdateShouldKeepTheFeeAmountForPeriodThousandsSeparatorCurrencies(): void
+    {
+        $settings = ['currency' => 'IDR', 'thousands_separator' => '.', 'decimal_separator' => ',', 'number_decimals' => 0];
+        $originals = [];
+
+        foreach ($settings as $key => $value) {
+            $originals[$key] = give_get_option($key);
+            give_update_option($key, $value);
+        }
+
+        try {
+            $donation = Donation::factory()->create([
+                'status' => DonationStatus::PROCESSING(),
+                'amount' => Money::fromDecimal(100000, 'IDR'),
+                'feeAmountRecovered' => Money::fromDecimal(4000, 'IDR'),
+            ]);
+
+            $donation->status = DonationStatus::COMPLETE();
+            $donation->save();
+
+            $storedFee = give_get_meta($donation->id, DonationMetaKeys::FEE_AMOUNT_RECOVERED, true);
+
+            $this->assertEquals(4000, give_maybe_sanitize_amount($storedFee, ['currency' => 'IDR', 'number_decimals' => 0]));
+            $this->assertSame('4000.000000', $storedFee);
+            $this->assertEquals(4000, Donation::find($donation->id)->feeAmountRecovered->formatToDecimal());
+        } finally {
+            /*
+             * The settings cache keeps updated options after the rollback, so put them back.
+             */
+            foreach ($originals as $key => $value) {
+                give_update_option($key, $value);
+            }
+        }
+    }
 }
