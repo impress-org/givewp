@@ -1,0 +1,94 @@
+<?php
+
+namespace Give\Tests\Unit\PaymentGateways\Gateways\Stripe;
+
+use Give\PaymentGateways\Gateways\Stripe\BECSGateway;
+use Give\PaymentGateways\Gateways\Stripe\SEPAGateway;
+use Give\Tests\Feature\Gateways\Stripe\TestTraits\HasMockStripeAccounts;
+use Give\Tests\TestCase;
+
+/**
+ * @covers ::give_stripe_get_mandate_acceptance_text
+ *
+ * @since TBD
+ */
+final class MandateAcceptanceTextTest extends TestCase
+{
+    use HasMockStripeAccounts;
+
+    /**
+     * The SEPA and BECS fields, mandate text included, only render with a Stripe account.
+     *
+     * @since TBD
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->addMockStripeAccounts();
+    }
+
+    /**
+     * Remove the accounts before the rollback, so the settings cache reloads without them.
+     *
+     * @since TBD
+     */
+    public function tearDown(): void
+    {
+        give_delete_option('_give_stripe_get_all_accounts');
+        give_delete_option('_give_stripe_default_account');
+
+        parent::tearDown();
+    }
+
+    /**
+     * Calls written before the form ID was added still work.
+     *
+     * @since TBD
+     */
+    public function testReturnsTheSavedTextWithoutArguments(): void
+    {
+        $this->assertSame(give_stripe_get_default_mandate_acceptance_text(), give_stripe_get_mandate_acceptance_text());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testSepaFormShowsTheTextFilteredForItsForm(): void
+    {
+        $this->filterTextForForm(123, 'sepa', 'Texte du mandat SEPA');
+
+        $html = give(SEPAGateway::class)->getMandateFormHTML(123, []);
+        $otherForm = give(SEPAGateway::class)->getMandateFormHTML(456, []);
+
+        $this->assertStringContainsString('Texte du mandat SEPA', $html);
+        $this->assertStringNotContainsString('Texte du mandat SEPA', $otherForm);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testBecsFormShowsTheTextFilteredForItsForm(): void
+    {
+        $this->filterTextForForm(123, 'becs', 'BECS mandate for this form');
+
+        $html = give(BECSGateway::class)->getMandateFormHTML(123, []);
+
+        $this->assertStringContainsString('BECS mandate for this form', $html);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function filterTextForForm(int $formId, string $method, string $text): void
+    {
+        add_filter(
+            'give_stripe_get_mandate_acceptance_text',
+            static function ($default, $filteredMethod, $filteredFormId) use ($formId, $method, $text) {
+                return $filteredMethod === $method && $filteredFormId === $formId ? $text : $default;
+            },
+            10,
+            3
+        );
+    }
+}

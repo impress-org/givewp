@@ -32,6 +32,7 @@ trait HandleHttpResponses
                 ]);
             }
 
+            // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- redirects off-site to the gateway; wp_safe_redirect() would block it.
             wp_redirect($type->getTargetUrl());
             exit;
         }
@@ -46,6 +47,7 @@ trait HandleHttpResponses
      * 1. Redirect to donation form if donation form submit.
      * 2. Return json response if processing payment on ajax.
      *
+     * @since 4.17.0 Declare the nullable parameter explicitly.
      * @since 3.0.0 Update response with type and WP_Error errors.
      * @since 2.21.0 Handle PHP exception.
      * @since 2.19.0
@@ -54,7 +56,7 @@ trait HandleHttpResponses
         Exception $exception,
         string $message,
         string $type = DonationFormErrorTypes::UNKNOWN,
-        WP_Error $errors = null
+        ?WP_Error $errors = null
     ) {
         if ($exception instanceof PaymentGatewayException) {
             $message = $exception->getMessage();
@@ -83,16 +85,21 @@ trait HandleHttpResponses
     /**
      * This checks the server headers for 'application/json' to determine if it should respond with json.
      *
+     * @since 4.19.1 Unslash and sanitize the headers.
      * @since 2.32.0
      *
      * @return bool
      */
     protected function wantsJson(): bool
     {
-        if (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
+        $accept = isset($_SERVER['HTTP_ACCEPT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_ACCEPT'])) : '';
+
+        if (str_contains($accept, 'application/json')) {
             return true;
         }
 
-        return isset($_SERVER['CONTENT_TYPE']) && str_contains($_SERVER['CONTENT_TYPE'], 'application/json');
+        $contentType = isset($_SERVER['CONTENT_TYPE']) ? sanitize_text_field(wp_unslash($_SERVER['CONTENT_TYPE'])) : '';
+
+        return str_contains($contentType, 'application/json');
     }
 }

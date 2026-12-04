@@ -21,7 +21,7 @@
  *
  * @internal
  */
-class GoogleChartApi
+class GoogleChartApi // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- vendored Google Chart library; class names stay as upstream and are loaded by name.
 {
 	/**
 	 * Google Chart API base url.
@@ -118,7 +118,7 @@ class GoogleChartApi
 		if ( $method !== self::POST && $method !== self::GET )
 			throw new Exception(sprintf(
 				'Query method must be either GoogleChart::POST or GoogleChart::GET, "%s" given.',
-				$method
+				esc_html($method)
 			));
 
 		$this->query_method = $method;
@@ -205,13 +205,16 @@ class GoogleChartApi
 
 	/**
 	 * Shortcut for getImage().
+	 *
+	 * @since 4.19.1 Escape output.
 	 */
 	public function __toString()
 	{
 		try {
 			return (string) $this->getImage();
 		} catch (Exception $e) {
-			trigger_error($e->getMessage(), E_USER_ERROR);
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- upstream library reports a failed chart request this way; the message is escaped and this is not debug output.
+			trigger_error(esc_html($e->getMessage()), E_USER_ERROR);
 		}
 	}
 //@}

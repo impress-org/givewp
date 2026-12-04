@@ -99,6 +99,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 		/**
 		 * Register groups of a section.
 		 *
+		 * @since  4.20.0 Add the Webhooks group.
 		 * @since  2.6.0
 		 * @access public
 		 *
@@ -109,6 +110,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 			$groups = [
 				'accounts'    => __( 'Manage Accounts', 'give' ),
 				'general'     => __( 'General Settings', 'give' ),
+				'webhooks'    => __( 'Webhooks', 'give' ),
 				'credit-card' => __( 'Credit Card', 'give' ),
 				'checkout'    => __( 'Stripe Checkout', 'give' ),
 				'sepa'        => __( 'SEPA Direct Debit', 'give' ),
@@ -139,6 +141,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 		 *
 		 * @param array $settings List of setting fields.
 		 *
+		 * @since  4.20.0 Move the Stripe Webhooks field to the Webhooks group.
 		 * @since  2.5.0
 		 * @access public
 		 *
@@ -186,14 +189,6 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 					$settings = apply_filters( 'give_stripe_add_configuration_fields', $settings );
 
 					$settings['general'][] = [
-						'name'          => esc_html__( 'Stripe Webhooks', 'give' ),
-						'desc'          => '',
-						'wrapper_class' => 'give-stripe-webhooks-tr',
-						'id'            => 'stripe_webhooks',
-						'type'          => 'stripe_webhooks',
-					];
-
-					$settings['general'][] = [
 						'name' => esc_html__( 'Collect Billing Details', 'give' ),
 						'desc' => esc_html__( 'This option enables the billing details section for Stripe, requiring the donor\'s address to complete the donation. These fields are not required by Stripe to process the transaction, but you may have the need to collect the data.', 'give' ),
 						'id'   => 'stripe_collect_billing',
@@ -231,6 +226,24 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 					// Stripe Admin Settings - Footer.
 					$settings['general'][] = [
 						'id'   => 'give_title_stripe_general',
+						'type' => 'sectionend',
+					];
+
+					$settings['webhooks'][] = [
+						'id'   => 'give_title_stripe_webhooks',
+						'type' => 'title',
+					];
+
+					$settings['webhooks'][] = [
+						'name'          => esc_html__( 'Stripe Webhooks', 'give' ),
+						'desc'          => '',
+						'wrapper_class' => 'give-stripe-webhooks-tr',
+						'id'            => 'stripe_webhooks',
+						'type'          => 'stripe_webhooks',
+					];
+
+					$settings['webhooks'][] = [
+						'id'   => 'give_title_stripe_webhooks',
 						'type' => 'sectionend',
 					];
 
@@ -647,6 +660,8 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 		/**
 		 * Stripe Webhook field.
 		 *
+		 * @since 4.20.0 Present manual setup as the fallback to automatic setup, and link to the docs on docs.nexcess.com.
+		 * @since 4.19.1 Escape output, including translated strings.
 		 * @since 2.5.0
 		 *
 		 * @param $value
@@ -654,28 +669,27 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 		 */
 		public function stripe_webhook_field( $value, $option_value ) {
 			?>
-			<tr valign="top" <?php echo ! empty( $value['wrapper_class'] ) ? 'class="' . $value['wrapper_class'] . '"' : ''; ?>>
+			<tr valign="top" <?php echo ! empty( $value['wrapper_class'] ) ? 'class="' . esc_attr( $value['wrapper_class'] ) . '"' : ''; ?>>
 				<th scope="row" class="titledesc">
-					<label for=""><?php _e( 'Stripe Webhooks', 'give' ); ?></label>
+					<label for=""><?php esc_html_e( 'Stripe Webhooks', 'give' ); ?></label>
 				</th>
 
 				<td class="give-forminp give-forminp-api_key">
 					<div class="give-stripe-webhook-sync-wrap">
 						<p class="give-stripe-webhook-explanation" style="margin-bottom: 15px;">
 							<?php
-							esc_html_e( 'In order for Stripe to function properly, you must configure your Stripe webhooks.', 'give' );
-							echo sprintf(
-								/* translators: 1. Webhook settings page. */
-								__( ' You can  visit your <a href="%1$s" target="_blank">Stripe Account Dashboard</a> to add a new webhook. ', 'give' ),
-								esc_url_raw( 'https://docs.givewp.com/stripe-dashboard-webhooks' )
-							);
-							esc_html_e( 'Please add a new webhook endpoint for the following URL:', 'give' );
+							esc_html_e( 'In order for Stripe to function properly, you must configure your Stripe webhooks. GiveWP sets up the webhook when a Stripe account is connected, and the Set up webhooks button runs the setup again.', 'give' );
+							echo wp_kses_post( sprintf(
+								/* translators: 1. Stripe Dashboard webhooks page. */
+								__( ' To add it yourself instead, first check the Webhooks section of your <a href="%1$s" target="_blank">Stripe Account Dashboard</a> for an endpoint with the URL below, and add one only when none exists. A second endpoint for the same URL sends every event twice.', 'give' ),
+								esc_url( 'https://docs.givewp.com/stripe-dashboard-webhooks' )
+							) );
 							?>
 						</p>
 						<p style="margin-bottom: 15px;">
 							<strong><?php echo esc_html__( 'Webhook URL:', 'give' ); ?></strong>
 							<input style="width: 400px;" type="text" readonly="true"
-								   value="<?php echo site_url() . '/?give-listener=stripe'; ?>"/>
+								   value="<?php echo esc_attr( site_url() . '/?give-listener=stripe' ); ?>"/>
 						</p>
 						<?php
 						$webhook_received_on = give_get_option( 'give_stripe_last_webhook_received_timestamp' );
@@ -683,18 +697,18 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 							$date_time_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 							?>
 							<p>
-								<strong><?php esc_html_e( 'Last webhook received on', 'give' ); ?></strong> <?php echo date_i18n( esc_html( $date_time_format ), $webhook_received_on ); ?>
+								<strong><?php esc_html_e( 'Last webhook received on', 'give' ); ?></strong> <?php echo esc_html( date_i18n( $date_time_format, $webhook_received_on ) ); ?>
 							</p>
 							<?php
 						}
 						?>
 						<p>
 							<?php
-							echo sprintf(
+							echo wp_kses_post( sprintf(
 								/* translators: 1. Documentation on webhook setup. */
 								__( 'See our <a href="%1$s" target="_blank">documentation</a> for more information.', 'give' ),
-								esc_url_raw( 'http://docs.givewp.com/stripe-webhooks' )
-							);
+								esc_url( 'https://docs.nexcess.com/software/give/setting-up-webhooks/' )
+							) );
 							?>
 						</p>
 					</div>
@@ -713,6 +727,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 		 * @param array  $field_options List of field options.
 		 * @param string $option_value  Option value.
 		 *
+		 * @since  4.19.1 Escape output.
 		 * @since  2.5.0
 		 * @access public
 		 */
@@ -749,7 +764,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 								id="<?php echo esc_attr( $field_options['id'] ) . '_base'; ?>"
 								style="<?php echo esc_attr( $field_options['css'] ); ?>"
 								class="<?php echo esc_attr( $field_options['class'] ); ?>"
-								<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); ?>
+				<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- give_get_attribute_str() escapes each attribute value with esc_attr(). ?>
 							><?php echo esc_textarea( $base_styles_value ); ?></textarea>
 						</p>
 					</div>
@@ -763,7 +778,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 								id="<?php echo esc_attr( $field_options['id'] ) . '_empty'; ?>"
 								style="<?php echo esc_attr( $field_options['css'] ); ?>"
 								class="<?php echo esc_attr( $field_options['class'] ); ?>"
-								<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); ?>
+				<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- give_get_attribute_str() escapes each attribute value with esc_attr(). ?>
 							>
 								<?php echo esc_textarea( $empty_styles_value ); ?>
 							</textarea>
@@ -779,7 +794,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 								id="<?php echo esc_attr( $field_options['id'] ) . '_invalid'; ?>"
 								style="<?php echo esc_attr( $field_options['css'] ); ?>"
 								class="<?php echo esc_attr( $field_options['class'] ); ?>"
-								<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); ?>
+				<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- give_get_attribute_str() escapes each attribute value with esc_attr(). ?>
 							>
 								<?php echo esc_textarea( $invalid_styles_value ); ?>
 							</textarea>
@@ -795,14 +810,14 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 								id="<?php echo esc_attr( $field_options['id'] ) . '_complete'; ?>"
 								style="<?php echo esc_attr( $field_options['css'] ); ?>"
 								class="<?php echo esc_attr( $field_options['class'] ); ?>"
-								<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); ?>
+				<?php echo give_get_attribute_str( $textarea_attributes, $default_attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- give_get_attribute_str() escapes each attribute value with esc_attr(). ?>
 							>
 								<?php echo esc_textarea( $complete_styles_value ); ?>
 							</textarea>
 						</p>
 					</div>
 					<p class="give-field-description">
-						<?php echo $field_options['desc']; ?>
+						<?php echo wp_kses_post( $field_options['desc'] ); ?>
 					</p>
 				</td>
 			</tr>

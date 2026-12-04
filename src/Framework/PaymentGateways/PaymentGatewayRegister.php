@@ -21,10 +21,11 @@ class PaymentGatewayRegister extends PaymentGatewaysIterator
     /**
      * Get Gateways
      *
+     * @since 4.17.0 Declare the nullable parameter explicitly.
      * @since 2.30.0 added $supportedFormVersion param to filter gateways by supported form version
      * @since 2.18.0
      */
-    public function getPaymentGateways(int $supportedFormVersion = null): array
+    public function getPaymentGateways(?int $supportedFormVersion = null): array
     {
         if (!$supportedFormVersion) {
             return $this->gateways;
@@ -41,12 +42,13 @@ class PaymentGatewayRegister extends PaymentGatewaysIterator
     /**
      * Get Gateway
      *
+     * @since 4.19.1 Escape exception message.
      * @since 2.18.0
      */
     public function getPaymentGateway(string $id): PaymentGateway
     {
         if (!$this->hasPaymentGateway($id)) {
-            throw new InvalidArgumentException("No gateway exists with the ID {$id}");
+            throw new InvalidArgumentException(esc_html("No gateway exists with the ID {$id}"));
         }
 
         /** @var PaymentGateway $gateway */
@@ -66,6 +68,7 @@ class PaymentGatewayRegister extends PaymentGatewaysIterator
     /**
      * Register Gateway
      *
+     * @since 4.19.1 Escape exception message.
      * @since 2.18.0
      *
      * @throws OverflowException|InvalidArgumentException|Exception
@@ -76,7 +79,7 @@ class PaymentGatewayRegister extends PaymentGatewaysIterator
             throw new InvalidArgumentException(
                 sprintf(
                     '%1$s must extend %2$s',
-                    $gatewayClass,
+                    esc_html($gatewayClass),
                     PaymentGateway::class
                 )
             );
@@ -85,7 +88,7 @@ class PaymentGatewayRegister extends PaymentGatewaysIterator
         $gatewayId = $gatewayClass::id();
 
         if ($this->hasPaymentGateway($gatewayId)) {
-            throw new OverflowException("Cannot register a gateway with an id that already exists: $gatewayId");
+            throw new OverflowException(esc_html("Cannot register a gateway with an id that already exists: $gatewayId"));
         }
 
 

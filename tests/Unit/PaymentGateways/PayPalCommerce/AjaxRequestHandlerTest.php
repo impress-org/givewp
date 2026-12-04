@@ -103,6 +103,47 @@ class AjaxRequestHandlerTest extends TestCase
     }
 
     /**
+     * @since 4.19.0
+     */
+    public function testCreateOrderDescribesV3OrderWithSelectedLevel(): void
+    {
+        $levels = $this->describedLevels();
+        $levelId = array_key_last($levels);
+        $amount = (string)$levels[$levelId]['value'];
+        $form = $this->createV3FormWithDescribedLevels($levels);
+
+        $_POST = $this->v3Request($form, [
+            'levelId' => (string)$levelId,
+            'amount' => $amount,
+            'give-amount' => $amount,
+        ]);
+
+        $orderData = $this->createOrderAndCaptureData();
+
+        $this->assertSame("{$form->title} - {$levels[$levelId]['label']}", $orderData['formTitle']);
+    }
+
+    /**
+     * @since 4.19.0
+     */
+    public function testCreateOrderDescribesV3CustomAmountOrderWithFormTitleOnly(): void
+    {
+        $levels = $this->describedLevels();
+        $customAmount = (string)(max(array_column($levels, 'value')) + 1);
+        $form = $this->createV3FormWithDescribedLevels($levels);
+
+        $_POST = $this->v3Request($form, [
+            'levelId' => 'custom',
+            'amount' => $customAmount,
+            'give-amount' => $customAmount,
+        ]);
+
+        $orderData = $this->createOrderAndCaptureData();
+
+        $this->assertSame($form->title, $orderData['formTitle']);
+    }
+
+    /**
      * @since 4.16.7.1
      */
     public function testCreateOrderRejectsV3AmountBelowFormMinimumBeforeCallingPayPal(): void
@@ -229,25 +270,49 @@ class AjaxRequestHandlerTest extends TestCase
     }
 
     /**
-     * The amount that reaches PayPal for a v2 form is the post-filter total (fee recovery), and it
-     * is held to the form's maximum even when the raw posted amount is within it.
+     * The form's maximum applies to the donation amount, as on the donate route; a fee recovery
+     * total above it still reaches PayPal.
      *
-     * @since 4.16.7.1
+     * @since 4.19.2
      */
-    public function testCreateOrderRejectsV2FilteredTotalAboveFormMaximum(): void
+    public function testCreateOrderAcceptsV2FeeTotalAboveFormMaximum(): void
     {
-        $formId = Give_Helper_Form::create_simple_form([
-            'meta' => [
-                '_give_custom_amount' => 'enabled',
-                '_give_custom_amount_range_minimum' => '1',
-                '_give_custom_amount_range_maximum' => '100',
-            ],
-        ])->get_ID();
-        $_POST = $this->v2Request($formId, ['give-amount' => '98']);
+        $maximum = 100;
+        $fee = 5;
+        $formId = $this->createV2FormWithCustomAmountMaximum($maximum);
+        $_POST = $this->v2Request($formId, ['give-amount' => (string)$maximum]);
 
-        add_filter('give_donation_total', static function ($amount) {
-            return $amount + 5;
+        add_filter('give_donation_total', static function ($amount) use ($fee) {
+            return $amount + $fee;
         });
+
+        $orderData = null;
+        $this->payPalOrder->expects($this->once())
+            ->method('createOrder')
+            ->willReturnCallback(static function (array $data) use (&$orderData) {
+                $orderData = $data;
+
+                return 'ORDER123';
+            });
+
+        $response = $this->invokeAndCatchWpDie(function () {
+            give(AjaxRequestHandler::class)->createOrder();
+        });
+
+        $this->assertTrue($response['success']);
+        $this->assertEquals($maximum + $fee, $orderData['donationAmount']);
+    }
+
+    /**
+     * The handler no longer checks the maximum itself; the form layer holds the posted amount to it.
+     *
+     * @since 4.19.2
+     */
+    public function testCreateOrderRejectsV2AmountAboveFormMaximumBeforeCallingPayPal(): void
+    {
+        $maximum = 100;
+        $formId = $this->createV2FormWithCustomAmountMaximum($maximum);
+        $_POST = $this->v2Request($formId, ['give-amount' => (string)($maximum + 1)]);
 
         $this->payPalOrder->expects($this->never())->method('createOrder');
 
@@ -256,7 +321,33 @@ class AjaxRequestHandlerTest extends TestCase
         });
 
         $this->assertFalse($response['success']);
-        $this->assertStringContainsString('must not exceed', $response['data']['error']);
+        $this->assertStringContainsString('maximum donation amount', $response['data']['error']);
+    }
+
+    /**
+     * @since 4.20.0
+     */
+    public function testCreateOrderFlagsCardFieldsPayments(): void
+    {
+        $form = $this->createV3FormWithCustomAmountMinimum(25);
+        $_POST = $this->v3Request($form, ['give-paypal-commerce-card-fields' => '1']);
+
+        $orderData = $this->createOrderAndCaptureData();
+
+        $this->assertTrue($orderData['cardFields']);
+    }
+
+    /**
+     * @since 4.20.0
+     */
+    public function testCreateOrderDoesNotFlagSmartButtonsPayments(): void
+    {
+        $form = $this->createV3FormWithCustomAmountMinimum(25);
+        $_POST = $this->v3Request($form);
+
+        $orderData = $this->createOrderAndCaptureData();
+
+        $this->assertFalse($orderData['cardFields']);
     }
 
     /**
@@ -314,14 +405,37 @@ class AjaxRequestHandlerTest extends TestCase
     }
 
     /**
-     * v2 approve requests are validated like create requests, even when the amount did not change.
+     * The order amount is reconciled against the donation while it is being processed, so no form
+     * version asks this endpoint to change an order any more.
      *
-     * @since 4.16.7.1
+     * @since 4.16.9
      */
-    public function testApproveOrderRejectsV2AmountBelowFormMinimumBeforeCapturing(): void
+    public function testUpdateOrderAmountRefusesV2Requests(): void
     {
-        $formId = $this->createV2FormWithCustomAmountMinimum(25);
-        $_POST = $this->v2Request($formId, ['give-amount' => '0.5']);
+        $formId = $this->createV2FormWithCustomAmountMinimum(1);
+        $_POST = $this->v2Request($formId);
+        $_GET = ['order' => 'ORDER123', 'give-amount' => '999999.99'];
+
+        $this->payPalOrder->expects($this->never())->method('updateOrderAmount');
+        $this->payPalOrder->expects($this->never())->method('getApprovedOrder');
+
+        $response = $this->invokeAndCatchWpDie(function () {
+            give(AjaxRequestHandler::class)->updateOrderAmount();
+        });
+
+        $this->assertFalse($response['success']);
+    }
+
+    /**
+     * Neither form version captures from the browser any more, so the endpoint answers with an
+     * error whatever it is sent.
+     *
+     * @since 4.16.9
+     */
+    public function testApproveOrderRefusesV2Requests(): void
+    {
+        $formId = $this->createV2FormWithCustomAmountMinimum(1);
+        $_POST = $this->v2Request($formId);
         $_GET = ['order' => 'ORDER123', 'update_amount' => '0'];
 
         $this->payPalOrder->expects($this->never())->method('approveOrder');
@@ -331,37 +445,6 @@ class AjaxRequestHandlerTest extends TestCase
         });
 
         $this->assertFalse($response['success']);
-    }
-
-    /**
-     * Option-based (v2) forms capture through this endpoint, before the donation record exists;
-     * their scripts call it right after PayPal's onApprove and before the form is submitted.
-     *
-     * @since 4.16.7.1
-     */
-    public function testApproveOrderStillCapturesV2Orders(): void
-    {
-        $formId = $this->createV2FormWithCustomAmountMinimum(1);
-        $_POST = $this->v2Request($formId);
-        $_GET = ['order' => 'ORDER123', 'update_amount' => '0'];
-
-        $capture = (object)['status' => 'COMPLETED'];
-        $order = (object)[
-            'id' => 'ORDER123',
-            'purchase_units' => [(object)['payments' => (object)['captures' => [$capture]]]],
-        ];
-
-        $this->payPalOrder->expects($this->once())
-            ->method('approveOrder')
-            ->with('ORDER123')
-            ->willReturn($order);
-
-        $response = $this->invokeAndCatchWpDie(function () {
-            give(AjaxRequestHandler::class)->approveOrder();
-        });
-
-        $this->assertTrue($response['success']);
-        $this->assertSame('ORDER123', $response['data']['order']['id']);
     }
 
     /**
@@ -382,6 +465,66 @@ class AjaxRequestHandlerTest extends TestCase
     }
 
     /**
+     * @since 4.19.0
+     *
+     * @param array<int, array{value: int, label: string, checked: bool}> $levels Amount levels with descriptions.
+     */
+    private function createV3FormWithDescribedLevels(array $levels): DonationForm
+    {
+        $form = $this->createV3FormWithCustomAmountMinimum(min(array_column($levels, 'value')));
+
+        $form->blocks->findByName('givewp/donation-amount')
+            ->setAttribute('descriptionsEnabled', true)
+            ->setAttribute('levels', $levels);
+
+        $form->save();
+
+        return $form;
+    }
+
+    /**
+     * @since 4.19.0
+     *
+     * @return array<int, array{value: int, label: string, checked: bool}> Amount levels, each with its own description.
+     */
+    private function describedLevels(): array
+    {
+        return [
+            ['value' => 10, 'label' => 'General Donation', 'checked' => true],
+            ['value' => 25, 'label' => 'Building Donation', 'checked' => false],
+        ];
+    }
+
+    /**
+     * @since 4.19.0
+     *
+     * @return array{
+     *     formId: int,
+     *     formTitle: string,
+     *     donationAmount: string,
+     *     payer: array{firstName: string, lastName: string, email: string, address: array<string, string>}
+     * } The data the handler passed to PayPalOrder::createOrder().
+     */
+    private function createOrderAndCaptureData(): array
+    {
+        $orderData = [];
+
+        $this->payPalOrder->expects($this->once())
+            ->method('createOrder')
+            ->willReturnCallback(static function (array $data) use (&$orderData): string {
+                $orderData = $data;
+
+                return 'ORDER123';
+            });
+
+        $this->invokeAndCatchWpDie(function () {
+            give(AjaxRequestHandler::class)->createOrder();
+        });
+
+        return $orderData;
+    }
+
+    /**
      * @since 4.16.7.1
      */
     private function createV2FormWithCustomAmountMinimum(int $minimum): int
@@ -395,8 +538,23 @@ class AjaxRequestHandlerTest extends TestCase
     }
 
     /**
+     * @since 4.19.2
+     */
+    private function createV2FormWithCustomAmountMaximum(int $maximum): int
+    {
+        return Give_Helper_Form::create_simple_form([
+            'meta' => [
+                '_give_custom_amount' => 'enabled',
+                '_give_custom_amount_range_minimum' => '1',
+                '_give_custom_amount_range_maximum' => (string)$maximum,
+            ],
+        ])->get_ID();
+    }
+
+    /**
      * What the v3 gateway client posts: its own keys plus the complete form values.
      *
+     * @since 4.19.0 Drop "give-form-title", which the v3 gateway client never posts.
      * @since 4.16.7.1
      */
     private function v3Request(DonationForm $form, array $overrides = []): array
@@ -404,7 +562,6 @@ class AjaxRequestHandlerTest extends TestCase
         return array_merge([
             'give-form-id' => $form->id,
             'give-form-hash' => wp_create_nonce("give_donation_form_nonce_{$form->id}"),
-            'give-form-title' => $form->title,
             'give-amount' => '25',
             'give_first' => 'Bill',
             'give_last' => 'Murray',

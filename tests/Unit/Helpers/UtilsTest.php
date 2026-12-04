@@ -87,17 +87,40 @@ class UtilsTest extends TestCase
      * which would re-arm the payload for the next unrestricted unserialize() call.
      *
      * @since 4.16.6
+     * @since 4.16.7.2   Returns false instead of the raw serialized string.
      */
     public function testSafeUnserializeNeverReturnsObjects()
     {
         $objectPayload = serialize((object)['name' => 'James']);
-        $this->assertSame($objectPayload, Utils::safeUnserialize($objectPayload));
-        $this->assertSame($objectPayload, Utils::maybeSafeUnserialize($objectPayload));
+        $this->assertFalse(Utils::safeUnserialize($objectPayload));
+        $this->assertFalse(Utils::maybeSafeUnserialize($objectPayload));
 
         // Objects nested inside arrays are also neutralized.
         $nestedPayload = serialize(['name' => 'James', 'object' => (object)['name' => 'James']]);
-        $this->assertSame($nestedPayload, Utils::safeUnserialize($nestedPayload));
-        $this->assertSame($nestedPayload, Utils::maybeSafeUnserialize($nestedPayload));
+        $this->assertFalse(Utils::safeUnserialize($nestedPayload));
+        $this->assertFalse(Utils::maybeSafeUnserialize($nestedPayload));
+    }
+
+    /**
+     * safeUnserialize must return false for object payloads to prevent
+     * re-serialization and gadget chain exploitation.
+     *
+     * @since 4.16.7.2
+     */
+    public function testSafeUnserializeReturnsFalseForObjectPayloads()
+    {
+        // Simple object.
+        $this->assertFalse(Utils::safeUnserialize(serialize((object)['test' => 'value'])));
+
+        // Nested object in array.
+        $this->assertFalse(Utils::safeUnserialize(serialize(['data' => (object)['key' => 'val']])));
+
+        // Object with custom class.
+        $this->assertFalse(Utils::safeUnserialize(serialize(new \stdClass())));
+
+        // Re-serialization of false must not produce valid serialized string.
+        $result = Utils::safeUnserialize(serialize((object)['evil' => 'payload']));
+        $this->assertFalse($result);
     }
 
     /**
@@ -131,6 +154,31 @@ class UtilsTest extends TestCase
         $this->assertFalse(Utils::containsPhpIncompleteClass('bar'));
         $this->assertFalse(Utils::containsPhpIncompleteClass(false));
         $this->assertFalse(Utils::containsPhpIncompleteClass(null));
+    }
+
+    /**
+     * @since 4.20.0
+     */
+    public function testGetQueryParamFromURL(): void
+    {
+        $this->assertSame(
+            'showReceipt',
+            Utils::getQueryParamFromURL('https://example.org/donate/?giveDonationAction=showReceipt&x=1', 'giveDonationAction')
+        );
+        $this->assertSame(
+            'failedDonation',
+            Utils::getQueryParamFromURL('/donate/?giveDonationAction=failedDonation', 'giveDonationAction')
+        );
+        $this->assertSame(
+            'showReceipt',
+            Utils::getQueryParamFromURL('//example.org/?giveDonationAction=showReceipt', 'giveDonationAction')
+        );
+        $this->assertSame('a b', Utils::getQueryParamFromURL('https://example.org/?q=a+b', 'q'));
+        $this->assertSame('', Utils::getQueryParamFromURL('https://example.org/donate/', 'giveDonationAction'));
+        $this->assertSame(
+            'fallback',
+            Utils::getQueryParamFromURL('https://example.org/donate/?x=1', 'giveDonationAction', 'fallback')
+        );
     }
 
     /**
