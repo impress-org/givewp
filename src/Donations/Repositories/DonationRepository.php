@@ -17,6 +17,7 @@ use Give\Framework\QueryBuilder\QueryBuilder;
 use Give\Framework\Receipts\DonationReceipt;
 use Give\Framework\Receipts\DonationReceiptBuilder;
 use Give\Framework\Support\Facades\DateTime\Temporal;
+use Give\Framework\Support\ValueObjects\Money;
 use Give\Helpers\Call;
 use Give\Helpers\Hooks;
 use Give\Log\Log;
@@ -438,7 +439,7 @@ class DonationRepository
     }
 
     /**
-     * @since TBD Store the recovered fee in the database amount format, like the donation amount.
+     * @since TBD Store the recovered fee in the database amount format.
      * @since 4.8.1 Consolidated campaignId assignment logic from insert method to eliminate duplication and ensure donation model is updated.
      * @since 4.0.0 added campaignId
      * @since 3.9.0 Added meta for phone property
@@ -488,10 +489,7 @@ class DonationRepository
         }
 
         if ($donation->feeAmountRecovered !== null) {
-            $meta[DonationMetaKeys::FEE_AMOUNT_RECOVERED] = give_sanitize_amount_for_db(
-                $donation->feeAmountRecovered->formatToDecimal(),
-                ['currency' => $donation->feeAmountRecovered->getCurrency()->getCode()]
-            );
+            $meta[DonationMetaKeys::FEE_AMOUNT_RECOVERED] = $this->formatAmountForDatabase($donation->feeAmountRecovered);
         }
 
         if ($donation->billingAddress !== null) {
@@ -717,5 +715,30 @@ class DonationRepository
         $receipt = new DonationReceipt($donation);
 
         return (new DonationReceiptBuilder($receipt))->toConfirmationPage();
+    }
+
+    /**
+     * Formats an amount the way GiveWP stores amounts in the database: a plain decimal with six
+     * decimal places, or ten for XBT. Readers recognize that format and do not apply the site's
+     * thousands separator to it, so 4000.00 is not read as 400000 in currencies that use a period
+     * for thousands.
+     *
+     * The decimal from formatToDecimal() is only padded, never parsed with display separators,
+     * and amounts with more decimal places than that keep them all.
+     *
+     * @since TBD
+     */
+    private function formatAmountForDatabase(Money $amount): string
+    {
+        $decimal = $amount->formatToDecimal();
+        $decimalPlaces = 'XBT' === $amount->getCurrency()->getCode() ? 10 : 6;
+        $parts = explode('.', $decimal, 2);
+        $fraction = $parts[1] ?? '';
+
+        if (strlen($fraction) >= $decimalPlaces) {
+            return $decimal;
+        }
+
+        return $parts[0] . '.' . str_pad($fraction, $decimalPlaces, '0');
     }
 }

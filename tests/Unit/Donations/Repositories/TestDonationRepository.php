@@ -468,6 +468,54 @@ final class TestDonationRepository extends TestCase
     }
 
     /**
+     * A currency registered with more decimal places than the database format keeps all of them,
+     * even when it uses a period as the thousands separator.
+     *
+     * @since TBD
+     */
+    public function testUpdateShouldKeepEveryDecimalPlaceOfTheFeeAmount(): void
+    {
+        $registerCurrency = static function (array $currencies): array {
+            $currencies['ETH'] = [
+                'admin_label' => 'Ether (ETH)',
+                'symbol' => 'ETH',
+                'setting' => [
+                    'currency_position' => 'before',
+                    'thousands_separator' => '.',
+                    'decimal_separator' => ',',
+                    'number_decimals' => 18,
+                ],
+            ];
+
+            return $currencies;
+        };
+
+        add_filter('give_currencies', $registerCurrency);
+        \Give_Cache_Setting::get_instance()->setup_currencies_list();
+
+        try {
+            $donation = Donation::factory()->create([
+                'amount' => Money::fromDecimal('0.001', 'ETH'),
+                'feeAmountRecovered' => Money::fromDecimal('0.00012345', 'ETH'),
+            ]);
+
+            $donation->save();
+
+            $this->assertSame(
+                '0.000123450000000000',
+                give_get_meta($donation->id, DonationMetaKeys::FEE_AMOUNT_RECOVERED, true)
+            );
+            $this->assertSame(
+                '0.000123450000000000',
+                Donation::find($donation->id)->feeAmountRecovered->formatToDecimal()
+            );
+        } finally {
+            remove_filter('give_currencies', $registerCurrency);
+            \Give_Cache_Setting::get_instance()->setup_currencies_list();
+        }
+    }
+
+    /**
      * Runs a test with GiveWP settings changed, then puts them back. The settings cache keeps
      * updated options after the database rollback, so they have to be restored by hand.
      *
