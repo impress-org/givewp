@@ -96,7 +96,8 @@ gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f bra
 
 * `branch` is the release branch to merge; `version` becomes the tag and has to be the version the branch's files hold.
 * A version already released, a tag without a release, or a pre-release such as `4.16.0-beta.1` is refused before anything is merged.
-* A merge conflict fails the run with nothing published. Resolve it on the branch named in the log (`master` or `develop`), push, and run it again: the merges already done are kept.
+* The two merges are written together or not at all. A merge conflict on either branch fails the run with nothing merged and nothing published: `master` and `develop` stay as they were.
+* To resolve a conflict, merge the release branch into `master` by hand, then `master` into `develop`, resolve the conflict and push both branches. That marks the release branch's pull request as merged and GitHub deletes the branch, so click **Restore branch** on the pull request. Then run it again: it finds the merges done and goes on with the build.
 * Running it again after a later failure is safe: the merges find nothing to do, the deploy finds the version on WordPress.org and only rebuilds the zip, and an existing release is kept. A retry made after `master` moved on to a later release is refused before anything is built, so that release's code is never published under this version.
 * The release it publishes does not start the release Action, so the deploy happens once.
 
