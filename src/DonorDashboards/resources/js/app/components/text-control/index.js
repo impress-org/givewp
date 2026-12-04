@@ -11,6 +11,7 @@ const TextControl = ({
     type = 'text',
     name = null,
     autoComplete = null,
+    required = false,
 }) => {
     const id = toUniqueId(label);
 
@@ -28,6 +29,7 @@ const TextControl = ({
                     name={name}
                     type={type}
                     autoComplete={autoComplete}
+                    required={required}
                     value={value}
                     onChange={(evt) => onChange && onChange(evt.target.value)}
                 />

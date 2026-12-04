@@ -5,7 +5,6 @@ import TextControl from '../text-control';
 import Button from '../button';
 
 import {loginWithAPI, verifyEmailWithAPI, resetPasswordWithAPI} from './utils';
-import {getSubmittedEmail, isValidEmail} from './utils/validation';
 import {getWindowData} from '../../utils';
 
 import ReCAPTCHA from 'react-google-recaptcha';
@@ -59,14 +58,11 @@ const AuthModal = () => {
     const handleVerifyEmail = async (e) => {
         e.preventDefault();
 
-        // Read the field value from the DOM so browser autofill is respected even
-        // when it does not trigger React's onChange and the email state is stale.
-        const submittedEmail = getSubmittedEmail(e.currentTarget, 'email', email);
-
-        if (!isValidEmail(submittedEmail)) {
-            setEmailError(__('Please enter a valid email address.', 'give'));
-            return;
-        }
+        /*
+         * Read the field, not state: browser autofill can fill it without the change event that
+         * updates state. The required email field already blocks empty and malformed addresses.
+         */
+        const submittedEmail = e.currentTarget.elements.email.value.trim();
 
         setEmail(submittedEmail);
         setEmailError(null);
@@ -89,12 +85,7 @@ const AuthModal = () => {
     const handlePasswordReset = async (e) => {
         e.preventDefault();
 
-        const submittedEmail = getSubmittedEmail(e.currentTarget, 'reset-email', passwordResetEmail);
-
-        if (!isValidEmail(submittedEmail)) {
-            setPasswordResetError(__('Please enter a valid email address.', 'give'));
-            return;
-        }
+        const submittedEmail = e.currentTarget.elements['reset-email'].value.trim();
 
         setPasswordResetEmail(submittedEmail);
         setPasswordResetError(null);
@@ -144,6 +135,7 @@ const AuthModal = () => {
                                 <TextControl
                                     icon="envelope"
                                     name="email"
+                                    required
                                     type="email"
                                     autoComplete="email"
                                     value={email}
@@ -184,6 +176,7 @@ const AuthModal = () => {
                                         <TextControl
                                             icon="envelope"
                                             name="reset-email"
+                                            required
                                             type="email"
                                             autoComplete="email"
                                             value={passwordResetEmail}
