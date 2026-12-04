@@ -17,6 +17,11 @@ final class MandateAcceptanceTextTest extends TestCase
     use HasMockStripeAccounts;
 
     /**
+     * @var callable|null
+     */
+    private $textFilter;
+
+    /**
      * The SEPA and BECS fields, mandate text included, only render with a Stripe account.
      *
      * @since TBD
@@ -29,12 +34,16 @@ final class MandateAcceptanceTextTest extends TestCase
     }
 
     /**
-     * Remove the accounts before the rollback, so the settings cache reloads without them.
+     * Remove the filter, and the accounts before the rollback so the settings cache reloads without them.
      *
      * @since TBD
      */
     public function tearDown(): void
     {
+        if ($this->textFilter) {
+            remove_filter('give_stripe_get_mandate_acceptance_text', $this->textFilter, 10);
+        }
+
         give_delete_option('_give_stripe_get_all_accounts');
         give_delete_option('_give_stripe_default_account');
 
@@ -82,13 +91,10 @@ final class MandateAcceptanceTextTest extends TestCase
      */
     private function filterTextForForm(int $formId, string $method, string $text): void
     {
-        add_filter(
-            'give_stripe_get_mandate_acceptance_text',
-            static function ($default, $filteredMethod, $filteredFormId) use ($formId, $method, $text) {
-                return $filteredMethod === $method && $filteredFormId === $formId ? $text : $default;
-            },
-            10,
-            3
-        );
+        $this->textFilter = static function ($default, $filteredMethod, $filteredFormId) use ($formId, $method, $text) {
+            return $filteredMethod === $method && $filteredFormId === $formId ? $text : $default;
+        };
+
+        add_filter('give_stripe_get_mandate_acceptance_text', $this->textFilter, 10, 3);
     }
 }
