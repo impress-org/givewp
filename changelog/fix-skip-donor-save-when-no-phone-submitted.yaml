@@ -1,5 +1,4 @@
 significance: patch
 type: fix
-entry: Prevented a no-op donor save (and re-validation) on every returning
-  donation when the submitted form did not include a phone number.
+entry: Resolved an issue where a returning donor's profile was saved again on every donation through a form without a phone field.
 timestamp: 2026-08-30T00:00:00.000Z
