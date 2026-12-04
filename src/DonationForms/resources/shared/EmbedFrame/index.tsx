@@ -2,7 +2,7 @@ import {useEffect, useState} from '@wordpress/element';
 import {__} from '@wordpress/i18n';
 import IframeResizer from 'iframe-resizer-react';
 import {Interweave} from 'interweave';
-import {isHttpUrl} from './embedUrl';
+import {isHttpUrl, isSiteUrl} from './embedUrl';
 import './styles.scss';
 
 /**
@@ -44,14 +44,16 @@ type EmbedFrameProps = {
  * form never arrives. It overlays the top of the frame rather than sitting under it, because a
  * skeleton can run past the fold.
  *
- * @since TBD Guard src and the fallback link's href against a non-http(s) value.
+ * @since TBD Guard src and the fallback link's href against a value that is not this site's own.
  * @since 4.17.0
  */
 export default function EmbedFrame({src, embedId, fallbackUrl, skeletonHtml, onReady, onSlow}: EmbedFrameProps) {
     const [state, setState] = useState<EmbedFrameState>('loading');
     const showSkeleton = Boolean(skeletonHtml);
-    const safeSrc = isHttpUrl(src)?.href;
-    const safeFallbackUrl = isHttpUrl(fallbackUrl)?.href;
+    const srcUrl = isHttpUrl(src);
+    const safeSrc = isSiteUrl(srcUrl) ? srcUrl.href : undefined;
+    const fallbackUrlParsed = isHttpUrl(fallbackUrl);
+    const safeFallbackUrl = isSiteUrl(fallbackUrlParsed) ? fallbackUrlParsed.href : undefined;
 
     useEffect(() => {
         if (state !== 'loading') {
