@@ -1,4 +1,4 @@
 significance: patch
-type: fixed
-entry: Made the date range picker placeholders, weekday headers, and selected date format translatable and locale-aware on the Reports and Logs admin pages.
+type: fix
+entry: Resolved an issue where the date range picker on the Reports and Logs pages showed its placeholders and weekday names in English on sites in other languages.
 timestamp: 2026-07-19T00:00:00.000Z
