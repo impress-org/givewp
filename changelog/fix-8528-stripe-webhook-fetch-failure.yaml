@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Allow Stripe to retry webhooks when GiveWP temporarily cannot retrieve
+  the event.
+timestamp: 2026-12-02T15:51:21.544Z
