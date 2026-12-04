@@ -202,7 +202,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 						 * and the license and version options, which a reset of the stats does not cover.
 						 */
 						$options_where   = $this->get_options_where( $essential_options );
-						$deleted_options = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE {$options_where}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- reads the names the next query deletes, so their cache entries can be cleared; $options_where is built with $wpdb->prepare().
+						$deleted_options = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE {$options_where}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- reads the names the next query deletes, so their cache entries can be cleared; $options_where is built with $wpdb->prepare().
 						$sql[]           = "DELETE FROM {$wpdb->options} WHERE {$options_where}";
 
 						/*
