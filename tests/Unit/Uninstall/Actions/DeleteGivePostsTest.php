@@ -57,6 +57,12 @@ final class DeleteGivePostsTest extends TestCase
 
         $protectedCampaign = Campaign::factory()->create();
 
+        /*
+         * Another test in the same process may have defined DOING_AJAX, which sends wp_die() to the
+         * ajax handler. That handler prints and exits instead of throwing.
+         */
+        add_filter('wp_die_ajax_handler', [$this, 'get_wp_die_handler']);
+
         $this->expectException(WPDieException::class);
 
         wp_delete_post($protectedCampaign->defaultFormId, true);
