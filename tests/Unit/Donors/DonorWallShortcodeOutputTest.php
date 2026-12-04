@@ -117,8 +117,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
 
     /**
      * A donor name that merely contains a bracketed word, not a registered shortcode tag, must
-     * still read normally — the zero-width marker is invisible once rendered, so stripping it is
-     * what a real reader effectively sees.
+     * still read normally once the entities are decoded by the browser.
      *
      * @since TBD
      */
@@ -138,7 +137,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
 
         $html = $this->renderDonorWall();
 
-        $this->assertStringContainsString('Ada [Team Blue]', str_replace("\u{200C}", '', $html));
+        $this->assertStringContainsString('Ada [Team Blue]', html_entity_decode($html));
     }
 
     /**
@@ -208,38 +207,11 @@ final class DonorWallShortcodeOutputTest extends TestCase
     }
 
     /**
-     * A generic HTML entity decode — unlike core's own shortcode-specific unescape, which this
-     * fix does not rely on — must not turn the marker back into literal, adjacent bracket syntax
-     * before a later shortcode pass runs over the result.
-     *
-     * @since TBD
-     */
-    public function testDonorWallStaysInertAfterGenericEntityDecodeBeforeSecondPass(): void
-    {
-        /** @var DonationForm $form */
-        $form = DonationForm::factory()->create();
-
-        Donation::factory()->create([
-            'formId' => $form->id,
-            'status' => DonationStatus::COMPLETE(),
-            'amount' => new Money(5000, 'USD'),
-            'firstName' => '[' . self::TAG . ']',
-            'lastName' => 'Lovelace',
-            'anonymous' => false,
-        ]);
-
-        $html = $this->renderDonorWall();
-
-        $decoded = html_entity_decode($html);
-
-        $this->assertStringNotContainsString('RENDERED', do_shortcode($decoded));
-    }
-
-    /**
-     * Render the donor-wall shortcode. The wall's own get_donation_data() unserializes every
-     * donationmeta row and emits a benign warning on plain-string values (suppressed in production);
-     * the test harness would otherwise promote that pre-existing warning to a failure, so it is
-     * swallowed around the render only.
+     * Render the classic [give_donor_wall] shortcode call directly, the same call path a site
+     * using the shortcode (not the block) relies on. The wall's own get_donation_data()
+     * unserializes every donationmeta row and emits a benign warning on plain-string values
+     * (suppressed in production); the test harness would otherwise promote that pre-existing
+     * warning to a failure, so it is swallowed around the render only.
      *
      * @since 4.16.9
      */

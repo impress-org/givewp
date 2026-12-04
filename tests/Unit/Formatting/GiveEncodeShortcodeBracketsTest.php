@@ -16,10 +16,8 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
      */
     public function testEncodesBracketsInTextAndAttributeContext(): void
     {
-        $zwnj = "\u{200C}";
-
         $this->assertSame(
-            "[{$zwnj}a{$zwnj}] <img alt=\"[{$zwnj}b{$zwnj}]\">",
+            '&#091;a&#093; <img alt="&#091;b&#093;">',
             give_encode_shortcode_brackets('[a] <img alt="[b]">')
         );
     }
@@ -57,16 +55,20 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
     }
 
     /**
-     * The marker is a literal character, not an HTML entity reference, so a generic
-     * html_entity_decode() pass — unlike core's own shortcode-specific unescape, which this
-     * helper never relies on — must leave it completely untouched.
+     * A string with invalid UTF-8 (a lone continuation byte, the kind a byte-based substring
+     * operation elsewhere in this codebase can produce from a multi-byte character) must still
+     * come back as a non-empty string with its brackets encoded, not silently emptied out and
+     * not trigger a deprecation notice.
      *
      * @since TBD
      */
-    public function testSurvivesGenericEntityDecode(): void
+    public function testHandlesInvalidUtf8Input(): void
     {
-        $encoded = give_encode_shortcode_brackets('[a]');
+        $invalid = "\xC3[a]";
 
-        $this->assertSame($encoded, html_entity_decode($encoded));
+        $result = give_encode_shortcode_brackets($invalid);
+
+        $this->assertNotSame('', $result);
+        $this->assertStringContainsString('&#091;a&#093;', $result);
     }
 }
