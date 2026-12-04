@@ -4,6 +4,7 @@ namespace Unit\API\REST\V3\Routes\Donors;
 
 use Give\API\REST\V3\Routes\Donors\ValueObjects\DonorRoute;
 use Give\Donors\Models\Donor;
+use Give\Framework\Support\ValueObjects\Money;
 use Give\Tests\RestApiTestCase;
 use Give\Tests\TestTraits\HasDefaultWordPressUsers;
 use Give\Tests\TestTraits\RefreshDatabase;
@@ -98,6 +99,52 @@ class DonorRouteUpdateTest extends RestApiTestCase
             ? mysql_to_rfc3339($originalCreatedAt->format('c'))
             : $originalCreatedAt;
         $this->assertEquals($expectedCreatedAt, $data['createdAt']);
+    }
+
+    /**
+     * @since 4.16.6
+     */
+    public function testUpdateDonorShouldNotUpdateReadonlySchemaProperties()
+    {
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create([
+            'firstName' => 'Original',
+            'lastName' => 'Donor',
+        ]);
+        $donor->name = 'Original Donor';
+        $donor->totalAmountDonated = new Money(10000, 'USD');
+        $donor->totalNumberOfDonations = 5;
+        $donor->save();
+
+        $originalName = $donor->name;
+        $originalTotalAmountDonated = $donor->totalAmountDonated->toArray();
+        $originalTotalNumberOfDonations = $donor->totalNumberOfDonations;
+
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE . '/' . $donor->id;
+        $request = $this->createRequest('PUT', $route, [], 'administrator');
+        $request->set_body_params([
+            'name' => 'Injected Name',
+            'totalAmountDonated' => [
+                'value' => 99999,
+                'valueInMinorUnits' => 9999900,
+                'currency' => 'USD',
+            ],
+            'totalNumberOfDonations' => 999,
+        ]);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertEquals(200, $response->get_status());
+
+        $data = json_decode(json_encode($response->get_data()), true);
+        $this->assertEquals($originalName, $data['name']);
+        $this->assertEquals($originalTotalAmountDonated, $data['totalAmountDonated']);
+        $this->assertEquals($originalTotalNumberOfDonations, $data['totalNumberOfDonations']);
+
+        $updatedDonor = Donor::find($donor->id);
+        $this->assertEquals($originalName, $updatedDonor->name);
+        $this->assertTrue($updatedDonor->totalAmountDonated->equals(new Money(10000, 'USD')));
+        $this->assertEquals($originalTotalNumberOfDonations, $updatedDonor->totalNumberOfDonations);
     }
 
     /**
@@ -426,5 +473,126 @@ class DonorRouteUpdateTest extends RestApiTestCase
         // Verify the donor was NOT updated
         $unchangedDonor = Donor::find($otherDonor->id);
         $this->assertEquals('Original', $unchangedDonor->firstName);
+    }
+
+    /**
+     * @since 4.17.0 Non-admin caller cannot add unverified email addresses.
+     */
+    public function testNonAdminCannotAddUnverifiedEmailAddresses()
+    {
+        // Create a user
+        $user = $this->factory()->user->create([
+            'role' => 'subscriber',
+            'user_login' => 'testEmailFilter',
+            'user_email' => 'testEmailFilter@test.com',
+        ]);
+        wp_set_current_user($user);
+
+        // Create a donor linked to this user with existing additional email
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create([
+            'userId' => $user,
+            'email' => 'primary@test.com',
+            'additionalEmails' => ['existing@test.com'],
+        ]);
+
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE . '/' . $donor->id;
+        $request = new WP_REST_Request('PATCH', $route);
+        $request->set_body_params([
+            'additionalEmails' => ['newemail@test.com'],
+            'phone' => '5551234567',
+        ]);
+
+        $response = $this->dispatchRequest($request);
+
+        // Request should succeed
+        $this->assertEquals(200, $response->get_status());
+        $data = $response->get_data();
+
+        // New email should not be stored
+        $this->assertNotContains('newemail@test.com', $data['additionalEmails']);
+
+        // Existing email should be removed (not in the filter list anymore)
+        $this->assertEmpty($data['additionalEmails']);
+
+        // Other fields should still update
+        $this->assertEquals('5551234567', $data['phone']);
+
+        // Verify in database
+        $updatedDonor = Donor::find($donor->id);
+        $this->assertEmpty($updatedDonor->additionalEmails);
+        $this->assertEquals('5551234567', $updatedDonor->phone);
+    }
+
+    /**
+     * @since 4.19.0.1
+     */
+    public function testNonAdminCannotSetPrimaryEmailNotOnDonorRecord()
+    {
+        $user = $this->factory()->user->create([
+            'role' => 'subscriber',
+            'user_login' => 'testPrimaryEmailFilter',
+            'user_email' => 'testPrimaryEmailFilter@test.com',
+        ]);
+        wp_set_current_user($user);
+
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create([
+            'userId' => $user,
+            'email' => 'primary@test.com',
+            'additionalEmails' => ['existing@test.com'],
+        ]);
+
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE . '/' . $donor->id;
+        $request = new WP_REST_Request('PATCH', $route);
+        $request->set_body_params([
+            'email' => 'newemail@test.com',
+            'phone' => '5551234567',
+        ]);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertEquals(403, $response->get_status());
+        $this->assertEquals('donor_email_not_allowed', $response->get_data()['code']);
+
+        $updatedDonor = Donor::find($donor->id);
+        $this->assertEquals('primary@test.com', $updatedDonor->email);
+        $this->assertEquals($donor->phone, $updatedDonor->phone);
+        $this->assertEquals(['existing@test.com'], $updatedDonor->additionalEmails);
+    }
+
+    /**
+     * @since 4.19.0.1
+     */
+    public function testNonAdminCanSetExistingAdditionalEmailAsPrimaryEmail()
+    {
+        $user = $this->factory()->user->create([
+            'role' => 'subscriber',
+            'user_login' => 'testPrimaryEmailSwap',
+            'user_email' => 'testPrimaryEmailSwap@test.com',
+        ]);
+        wp_set_current_user($user);
+
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create([
+            'userId' => $user,
+            'email' => 'primary@test.com',
+            'additionalEmails' => ['existing@test.com'],
+        ]);
+
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE . '/' . $donor->id;
+        $request = new WP_REST_Request('PATCH', $route);
+        $request->set_body_params([
+            'email' => 'existing@test.com',
+            'additionalEmails' => ['primary@test.com'],
+        ]);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertEquals(200, $response->get_status());
+
+        $updatedDonor = Donor::find($donor->id);
+        $this->assertEquals('existing@test.com', $updatedDonor->email);
+        $this->assertEquals(['primary@test.com'], $updatedDonor->additionalEmails);
     }
 }

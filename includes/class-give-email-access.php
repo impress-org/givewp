@@ -129,12 +129,18 @@ class Give_Email_Access {
 	 *
 	 * Register defaults and filters
 	 *
+	 * @since 4.20.0 Set the throttle and expiration timeouts for logged-in users too.
 	 * @since  1.0
 	 * @access public
 	 *
 	 * @return void
 	 */
 	public function init() {
+
+		// Timeouts. Set before the logged-in bail below: token validation reads token_expiration.
+		$this->verify_throttle  = apply_filters( 'give_nl_verify_throttle', 300 );
+		$this->limit_throttle   = apply_filters( 'give_nl_limit_throttle', 3 );
+		$this->token_expiration = apply_filters( 'give_nl_token_expiration', 7200 );
 
 		// Bail Out, if user is logged in.
 		if ( is_user_logged_in() ) {
@@ -146,11 +152,6 @@ class Give_Email_Access {
 		if ( ! $column_exists ) {
 			$this->create_columns();
 		}
-
-		// Timeouts.
-		$this->verify_throttle  = apply_filters( 'give_nl_verify_throttle', 300 );
-		$this->limit_throttle   = apply_filters( 'give_nl_limit_throttle', 3 );
-		$this->token_expiration = apply_filters( 'give_nl_token_expiration', 7200 );
 
 		// Setup login.
 		$this->check_for_token();
@@ -214,6 +215,7 @@ class Give_Email_Access {
 	/**
 	 * This function is used to fetch the token value from query string or cookies based on availability.
 	 *
+	 * @since  4.16.7 Return an empty string for non-string token values.
 	 * @since  2.4.1
 	 * @access public
 	 *
@@ -221,19 +223,20 @@ class Give_Email_Access {
 	 */
 	public function get_token() {
 
-		$token = isset( $_GET['give_nl'] ) ? give_clean( $_GET['give_nl'] ) : '';
+		$token = isset( $_GET['give_nl'] ) ? give_clean( $_GET['give_nl'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public email access link; the emailed token is the credential and is checked against the donors table, and a nonce cannot be added to an emailed link. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 
 		// Check for cookie.
 		if ( empty( $token ) ) {
-			$token = isset( $_COOKIE['give_nl'] ) ? give_clean( $_COOKIE['give_nl'] ) : '';
+			$token = isset( $_COOKIE['give_nl'] ) ? give_clean( $_COOKIE['give_nl'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 		}
 
-		return $token;
+		return is_string( $token ) ? $token : '';
 	}
 
 	/**
 	 * Has the user authenticated?
 	 *
+	 * @since 4.19.2.1 Set the give_nl cookie with HttpOnly, Secure (on HTTPS) and SameSite=Lax.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -259,7 +262,18 @@ class Give_Email_Access {
 
 			// Set cookie.
 			$lifetime = current_time( 'timestamp' ) + Give()->session->set_expiration_time();
-			@setcookie( 'give_nl', $token, $lifetime, COOKIEPATH, COOKIE_DOMAIN, false );
+			@setcookie(
+				'give_nl',
+				$token,
+				[
+					'expires'  => $lifetime,
+					'path'     => COOKIEPATH,
+					'domain'   => COOKIE_DOMAIN,
+					'secure'   => is_ssl(),
+					'httponly' => true,
+					'samesite' => 'Lax',
+				]
+			);
 
 			return true;
 		}
@@ -270,6 +284,9 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid token?
 	 *
+	 * @since 4.20.0.1 Require the generated token format.
+	 * @since 4.19.1 Use gmdate() instead of date().
+	 * @since  4.16.7 Only accept non-empty string tokens.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -281,11 +298,15 @@ class Give_Email_Access {
 
 		global $wpdb;
 
-		// Make sure token isn't expired.
-		$expires = date( 'Y-m-d H:i:s', time() - $this->token_expiration );
+		if ( ! give_is_valid_email_access_token( $token ) ) {
+			return false;
+		}
 
-		$email = $wpdb->get_var(
-			$wpdb->prepare( "SELECT email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_throttle >= %s LIMIT 1", $token, $expires )
+		// Make sure token isn't expired.
+		$expires = gmdate( 'Y-m-d H:i:s', time() - $this->token_expiration );
+
+		$email = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
+			$wpdb->prepare( "SELECT email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_key <> '' AND verify_throttle >= %s LIMIT 1", $token, $expires )
 		);
 
 		if ( ! empty( $email ) ) {
@@ -296,8 +317,8 @@ class Give_Email_Access {
 
 		// Set error only if email access form isn't being submitted.
 		if (
-			! isset( $_POST['give_email'] ) &&
-			! isset( $_POST['_wpnonce'] )
+			! isset( $_POST['give_email'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing -- presence check only; give_email_access_login() verifies the form nonce before it reads the email.
+			! isset( $_POST['_wpnonce'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- presence check only; give_email_access_login() verifies the form nonce before it reads the email.
 		) {
 			give_set_error( 'give_email_token_expired', apply_filters( 'give_email_token_expired_message', __( 'Your access token has expired. Please request a new one.', 'give' ) ) );
 		}
@@ -313,6 +334,7 @@ class Give_Email_Access {
 	 * @param string $email      Donor email.
 	 * @param string $verify_key The verification key.
 	 *
+	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  1.0
 	 * @access public
 	 *
@@ -321,21 +343,21 @@ class Give_Email_Access {
 	public function set_verify_key( $donor_id, $email, $verify_key ) {
 		global $wpdb;
 
-		$now = date( 'Y-m-d H:i:s' );
+		$now = gmdate( 'Y-m-d H:i:s' );
 
 		// Insert or update?
-		$row_id = (int) $wpdb->get_var(
+		$row_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 			$wpdb->prepare( "SELECT id FROM {$wpdb->donors} WHERE id = %d LIMIT 1", $donor_id )
 		);
 
 		// Update.
 		if ( ! empty( $row_id ) ) {
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 				$wpdb->prepare( "UPDATE {$wpdb->donors} SET verify_key = %s, verify_throttle = %s WHERE id = %d LIMIT 1", $verify_key, $now, $row_id )
 			);
 		} // Insert.
 		else {
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 				$wpdb->prepare( "INSERT INTO {$wpdb->donors} ( verify_key, verify_throttle) VALUES (%s, %s)", $verify_key, $now )
 			);
 		}
@@ -344,6 +366,10 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid verify key?
 	 *
+	 * @since 4.20.0.1 Require the generated token format.
+	 * @since 4.19.1 Use gmdate() instead of date().
+	 * @since  4.18.0 Verify keys expire with the same window as access tokens.
+	 * @since  4.16.7 Only accept non-empty string tokens.
 	 * @since  1.0
 	 * @access public
 	 *
@@ -355,16 +381,24 @@ class Give_Email_Access {
 		/* @var WPDB $wpdb */
 		global $wpdb;
 
+		if ( ! give_is_valid_email_access_token( $token ) ) {
+			return false;
+		}
+
+		// A verify key expires with the same window as an access token, so a
+		// key generated before that window can no longer be redeemed.
+		$expires = gmdate( 'Y-m-d H:i:s', time() - $this->token_expiration );
+
 		// See if the verify_key exists.
-		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT id, email FROM {$wpdb->donors} WHERE verify_key = %s LIMIT 1", $token )
+		$row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
+			$wpdb->prepare( "SELECT id, email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_key <> '' AND verify_throttle >= %s LIMIT 1", $token, $expires )
 		);
 
-		$now = date( 'Y-m-d H:i:s' );
+		$now = gmdate( 'Y-m-d H:i:s' );
 
 		// Set token and remove verify key.
 		if ( ! empty( $row ) ) {
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
 				$wpdb->prepare( "UPDATE {$wpdb->donors} SET verify_key = '', token = %s, verify_throttle = %s WHERE id = %d LIMIT 1", $token, $now, $row->id )
 			);
 
@@ -409,6 +443,6 @@ class Give_Email_Access {
 		global $wpdb;
 
 		// Create columns in donors table.
-		$wpdb->query( "ALTER TABLE {$wpdb->donors} ADD `token` VARCHAR(255) CHARACTER SET utf8 NOT NULL, ADD `verify_key` VARCHAR(255) CHARACTER SET utf8 NOT NULL AFTER `token`, ADD `verify_throttle` DATETIME NOT NULL AFTER `verify_key`" );
+		$wpdb->query( "ALTER TABLE {$wpdb->donors} ADD `token` VARCHAR(255) CHARACTER SET utf8 NOT NULL, ADD `verify_key` VARCHAR(255) CHARACTER SET utf8 NOT NULL AFTER `token`, ADD `verify_throttle` DATETIME NOT NULL AFTER `verify_key`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Adds the email access columns to the GiveWP donors table; a schema change that init() runs only when the token column is missing.
 	}
 }

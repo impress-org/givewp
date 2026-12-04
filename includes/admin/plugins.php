@@ -125,48 +125,6 @@ function give_get_admin_page_menu_title() {
 }
 
 /**
- * Store recently activated Give's addons to wp options.
- *
- * @since 2.1.0
- */
-function give_recently_activated_addons() {
-	// Check if action is set.
-	if ( isset( $_REQUEST['action'] ) ) {
-		$plugin_action = ( '-1' !== $_REQUEST['action'] ) ? $_REQUEST['action'] : ( isset( $_REQUEST['action2'] ) ? $_REQUEST['action2'] : '' );
-		$plugins       = [];
-
-		switch ( $plugin_action ) {
-			case 'activate': // Single add-on activation.
-				$plugins[] = $_REQUEST['plugin'];
-				break;
-			case 'activate-selected': // If multiple add-ons activated.
-				$plugins = $_REQUEST['checked'];
-				break;
-		}
-
-		if ( ! empty( $plugins ) ) {
-
-			$give_addons = give_get_recently_activated_addons();
-
-			foreach ( $plugins as $plugin ) {
-				// Get plugins which has 'Give-' as prefix.
-				if ( stripos( $plugin, 'Give-' ) !== false ) {
-					$give_addons[] = $plugin;
-				}
-			}
-
-			if ( ! empty( $give_addons ) ) {
-				// Update the Give's activated add-ons.
-				update_option( 'give_recently_activated_addons', $give_addons, false );
-			}
-		}
-	}
-}
-
-// Add add-on plugins to wp option table.
-add_action( 'activated_plugin', 'give_recently_activated_addons', 10 );
-
-/**
  * Create new menu in plugin section that include all the add-on
  *
  * @since 2.1.0
@@ -222,7 +180,7 @@ function give_prepare_filter_addons_referer( $action, $result ) {
 		return;
 	}
 	$screen = get_current_screen();
-	if ( is_object( $screen ) && $screen->base === 'plugins' && ! empty( $_REQUEST['plugin_status'] ) && $_REQUEST['plugin_status'] === 'give' ) {
+	if ( is_object( $screen ) && $screen->base === 'plugins' && ! empty( $_REQUEST['plugin_status'] ) && $_REQUEST['plugin_status'] === 'give' ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter; it only keeps the GiveWP view of the Plugins screen and saves nothing. This runs on check_admin_referer, after core has checked the nonce.
 		global $status;
 		$status = 'give';
 	}
@@ -276,7 +234,7 @@ add_filter( 'views_plugins-network', 'give_filter_addons_filter_addons' );
 function give_prepare_filter_addons( $plugins ) {
 	global $status;
 
-	if ( isset( $_REQUEST['plugin_status'] ) && 'give' === $_REQUEST['plugin_status'] ) {
+	if ( isset( $_REQUEST['plugin_status'] ) && 'give' === $_REQUEST['plugin_status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter; it only keeps the GiveWP view of the Plugins screen and saves nothing.
 		$status = 'give';
 	}
 
@@ -292,6 +250,7 @@ add_filter( 'all_plugins', 'give_prepare_filter_addons' );
  * @param array $data Array of plugin metadata.
  * @param array $response An array of metadata about the available plugin update.
  *
+ * @since 4.19.1 Escape output.
  * @since 2.1
  */
 function give_in_plugin_update_message( $data, $response ) {
@@ -309,7 +268,7 @@ function give_in_plugin_update_message( $data, $response ) {
 	$upgrade_notice = give_get_plugin_upgrade_notice( $new_version );
 
 	// Display upgrade notice.
-	echo apply_filters( 'give_in_plugin_update_message', $upgrade_notice ? '</p>' . wp_kses_post( $upgrade_notice ) . '<p class="dummy">' : '' );
+	echo wp_kses_post( apply_filters( 'give_in_plugin_update_message', $upgrade_notice ? '</p>' . wp_kses_post( $upgrade_notice ) . '<p class="dummy">' : '' ) );
 }
 
 // Display upgrade notice.
@@ -437,20 +396,10 @@ function give_plugin_notice_css() {
 add_action( 'admin_head', 'give_plugin_notice_css' );
 
 /**
- * Get list of add-on last activated.
- *
- * @since 2.1.3
- *
- * @return mixed|array list of recently activated add-on
- */
-function give_get_recently_activated_addons() {
-	return get_option( 'give_recently_activated_addons', [] );
-}
-
-/**
  * Renders the Give Deactivation Survey Form.
  * Note: only for internal use
  *
+ * @since 4.19.1 Escape output.
  * @since 4.10.0 Updated the icon path to the new build directory.
  * @since 2.2
  */
@@ -517,9 +466,9 @@ function give_deactivation_popup() {
 				<?php
 					printf(
 						'%1$s %2$s %3$s',
-						__( "We're sorry to hear that, check", 'give' ),
+						esc_html__( "We're sorry to hear that, check", 'give' ),
 						'<a href="https://wordpress.org/support/plugin/give">GiveWP Support</a>.',
-						__( 'Can you describe the issue?', 'give' )
+						esc_html__( 'Can you describe the issue?', 'give' )
 					);
 				?>
 				</p>
@@ -538,9 +487,9 @@ function give_deactivation_popup() {
 				<?php
 					printf(
 						'%1$s %2$s %3$s',
-						__( "We're sorry to hear that, check", 'give' ),
+						esc_html__( "We're sorry to hear that, check", 'give' ),
 						'<a href="https://wordpress.org/support/plugin/give">GiveWP Support</a>.',
-						__( 'Can you describe the issue?', 'give' )
+						esc_html__( 'Can you describe the issue?', 'give' )
 					);
 				?>
 				</p>
@@ -591,6 +540,7 @@ add_action( 'wp_ajax_give_deactivation_popup', 'give_deactivation_popup' );
  * Ajax callback after the deactivation survey form has been submitted.
  * Note: only for internal use
  *
+ * @since 4.19.1 Check that the form data is set before reading it.
  * @since 2.2
  */
 function give_deactivation_form_submit() {
@@ -599,7 +549,7 @@ function give_deactivation_form_submit() {
 		wp_send_json_error();
 	}
 
-	$form_data = give_clean( wp_parse_args( $_POST['form-data'] ) );
+	$form_data = isset( $_POST['form-data'] ) ? give_clean( wp_parse_args( $_POST['form-data'] ) ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 
 	// Get the selected radio value.
 	$radio_value = isset( $form_data['give-survey-radios'] ) ? $form_data['give-survey-radios'] : 0;

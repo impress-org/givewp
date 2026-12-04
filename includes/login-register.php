@@ -130,6 +130,7 @@ function give_process_login_form( $data ) {
 
 		if ( ! $errors ) {
 			$redirect = apply_filters( 'give_login_redirect', $data['give_login_redirect'], $user_id );
+			// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- the redirect URL comes from the shortcode or block settings and may point to another host (SSO, a subdomain); wp_safe_redirect() would send those users to the home page instead.
 			wp_redirect( $redirect );
 			give_die();
 		}
@@ -171,6 +172,7 @@ function give_process_user_logout( $data ) {
 		 */
 		do_action( 'give_after_user_logout' );
 
+		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- the redirect URL comes from the shortcode or block settings and may point to another host (SSO, a subdomain); wp_safe_redirect() would send those users to the home page instead.
 		wp_redirect( $data['give_logout_redirect'] );
 		give_die();
 	}
@@ -206,7 +208,7 @@ function give_log_user_in( $user_id, $user_login, $user_pass ) {
 	 * @param string $user_login Username.
 	 * @param WP_User $$user      WP_User object of the logged-in user.
 	 */
-	do_action( 'wp_login', $user_login, get_userdata( $user_id ) );
+	do_action( 'wp_login', $user_login, get_userdata( $user_id ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core action, fired on purpose so security and login plugins see a Give login.
 
 	/**
 	 * Fires after give user has successfully logged in.
@@ -224,6 +226,8 @@ function give_log_user_in( $user_id, $user_login, $user_pass ) {
 /**
  * Process Register Form
  *
+ * @since 4.19.1 Use gmdate() instead of date().
+ * @since 4.16.6  Require a valid nonce before processing registration.
  * @since 2.0
  *
  * @param array $data Data sent from the register form
@@ -237,6 +241,10 @@ function give_process_register_form( $data ) {
 	}
 
 	if ( empty( $_POST['give_register_submit'] ) ) {
+		return false;
+	}
+
+	if ( empty( $data['give_register_nonce'] ) || ! wp_verify_nonce( $data['give_register_nonce'], 'give-register-nonce' ) ) {
 		return false;
 	}
 
@@ -298,11 +306,12 @@ function give_process_register_form( $data ) {
 				'user_login'      => $data['give_user_login'],
 				'user_pass'       => $data['give_user_pass'],
 				'user_email'      => $data['give_user_email'],
-				'user_registered' => date( 'Y-m-d H:i:s' ),
+				'user_registered' => gmdate( 'Y-m-d H:i:s' ),
 				'role'            => get_option( 'default_role' ),
 			)
 		);
 
+		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- the redirect URL comes from the shortcode or block settings and may point to another host (SSO, a subdomain); wp_safe_redirect() would send those users to the home page instead.
 		wp_redirect( $redirect );
 		give_die();
 	}
@@ -314,6 +323,7 @@ add_action( 'give_user_register', 'give_process_register_form' );
 /**
  * Email access login form.
  *
+ * @since 4.19.1 Unslash and sanitize the request input.
  * @since 1.8.17
  *
  * @return bool
@@ -321,12 +331,12 @@ add_action( 'give_user_register', 'give_process_register_form' );
 function give_email_access_login() {
 
 	// Verify nonce.
-	if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'give' ) ) {
+	if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'give' ) ) {
 		return false;
 	}
 
 	// Need email to proceed.
-	$email = isset( $_POST['give_email'] ) ? give_clean( $_POST['give_email'] ) : '';
+	$email = isset( $_POST['give_email'] ) ? give_clean( $_POST['give_email'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 	if ( empty( $email ) ) {
 		give_set_error( 'give_empty_email', __( 'Please enter the email address you used for your donation.', 'give' ) );
 	}
@@ -340,8 +350,8 @@ function give_email_access_login() {
 
 		$args = array(
 			'secret'   => $recaptcha_secret,
-			'response' => $_POST['g-recaptcha-response'],
-			'remoteip' => $_POST['give_ip'],
+			'response' => isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '',
+			'remoteip' => isset( $_POST['give_ip'] ) ? sanitize_text_field( wp_unslash( $_POST['give_ip'] ) ) : '',
 		);
 
 		if ( ! empty( $args['response'] ) ) {

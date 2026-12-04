@@ -3,6 +3,7 @@
 namespace Give\Campaigns\Actions;
 
 use Give\Campaigns\ValueObjects\CampaignPageMetaKeys;
+use Give\Framework\Database\DB;
 use WP_User;
 
 /**
@@ -24,6 +25,20 @@ class AllowGiveRolesToEditCampaignPages
      * @var array<int, bool>
      */
     private static array $campaignPageCache = [];
+
+    /**
+     * Resolved post ID for the current request.
+     *
+     * @var int|null
+     */
+    private static ?int $editingPostId = null;
+
+    /**
+     * Whether the current request's post ID has already been resolved.
+     *
+     * @var bool
+     */
+    private static bool $editingPostIdResolved = false;
 
     /**
      * Filter meta capabilities for campaign pages.
@@ -68,6 +83,7 @@ class AllowGiveRolesToEditCampaignPages
      *
      * Hooked to 'user_has_cap' filter.
      *
+     * @since 4.19.0.1 Grant page capabilities based on the page actually being edited.
      * @since 4.14.0
      */
     public function grantPublishCapability(array $allcaps, array $caps, array $args, WP_User $user): array
@@ -113,6 +129,7 @@ class AllowGiveRolesToEditCampaignPages
     /**
      * Check if a post is a campaign page (with caching).
      *
+     * @since 4.16.7 Read the campaign ID meta directly instead of through get_post_meta().
      * @since 4.14.0
      */
     private function isCampaignPage(int $postId): bool
@@ -124,54 +141,58 @@ class AllowGiveRolesToEditCampaignPages
         $post = get_post($postId);
         if (!$post || $post->post_type !== 'page') {
             self::$campaignPageCache[$postId] = false;
+
             return false;
         }
 
-        $campaignId = get_post_meta($postId, CampaignPageMetaKeys::CAMPAIGN_ID, true);
-        self::$campaignPageCache[$postId] = !empty($campaignId);
+        /*
+         * get_post_meta() fires the get_post_metadata filter, which third parties hook to run
+         * capability checks. Those re-enter this action through map_meta_cap and recurse until
+         * the call stack is exhausted, so read the meta without going through the filter.
+         */
+        $campaignPageMeta = DB::table('postmeta')
+            ->select('meta_value')
+            ->where('post_id', $postId)
+            ->where('meta_key', CampaignPageMetaKeys::CAMPAIGN_ID)
+            ->get();
+
+        self::$campaignPageCache[$postId] = !empty($campaignPageMeta->meta_value);
 
         return self::$campaignPageCache[$postId];
     }
 
     /**
-     * Get the post ID currently being edited (with static caching).
+     * Get the post ID currently being edited.
      *
+     * The ID is resolved from the REST route or the global $post, matching the
+     * page the current request or screen is actually operating on. Only a
+     * resolved ID is cached, so the grant is not locked out when an early
+     * capability check runs before the edit context exists.
+     *
+     * @since 4.19.0.1 Resolve the edited page from the request context instead of the query string, caching only resolved IDs.
      * @since 4.14.0
      */
     private function getCurrentEditingPostId(): ?int
     {
-        static $cachedPostId = null;
-        static $checked = false;
-
-        if ($checked) {
-            return $cachedPostId;
-        }
-        $checked = true;
-
-        // Check for post ID in query string (standard edit screen)
-        if (!empty($_GET['post'])) {
-            $cachedPostId = (int)$_GET['post'];
-            return $cachedPostId;
+        if (self::$editingPostIdResolved) {
+            return self::$editingPostId;
         }
 
-        // Check REST API for post ID (query param or route)
+        // Check REST API route for the post ID
         if (wp_is_serving_rest_request()) {
-            if (!empty($_GET['post_id'])) {
-                $cachedPostId = (int)$_GET['post_id'];
-                return $cachedPostId;
-            }
-
-            $cachedPostId = $this->getPostIdFromRestRoute();
-            if ($cachedPostId) {
-                return $cachedPostId;
+            self::$editingPostId = $this->getPostIdFromRestRoute();
+            if (self::$editingPostId) {
+                self::$editingPostIdResolved = true;
+                return self::$editingPostId;
             }
         }
 
         // Check global $post
         global $post;
         if ($post instanceof \WP_Post) {
-            $cachedPostId = $post->ID;
-            return $cachedPostId;
+            self::$editingPostId = $post->ID;
+            self::$editingPostIdResolved = true;
+            return self::$editingPostId;
         }
 
         return null;

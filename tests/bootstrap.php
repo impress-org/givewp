@@ -3,9 +3,17 @@
 use Give\Tests\Framework\TestHooks;
 use Give\Tests\TestEnvironment;
 
-require __DIR__ . '/../vendor/autoload.php';
-
 const WP_CONTENT_DIR = __DIR__;
+
+/*
+ * Define ABSPATH before vendor/autoload.php so autoloaded functions files guarded by
+ * ABSPATH checks can load during test bootstrap.
+ */
+if (!defined('ABSPATH')) {
+    define('ABSPATH', __DIR__ . '/../vendor/wordpress/wordpress/src/');
+}
+
+require __DIR__ . '/../vendor/autoload.php';
 
 $testEnvironment = new TestEnvironment();
 
@@ -14,7 +22,7 @@ if (!$testEnvironment->hasConfig()) {
     die('wp-tests-config.php not found');
 }
 
-// get the current test environment (Local or Workflow)
+// get the current test environment (wp-env, Local or Workflow)
 $currentTestEnvironment = $testEnvironment->current();
 
 // define for use in WP bootstrap file
@@ -25,6 +33,13 @@ if (!defined('GIVE_FEATURE_ENABLE_EVENT_TICKETS')){
     define('GIVE_FEATURE_ENABLE_EVENT_TICKETS', true);
 }
 
+// Without this constant, _give_die_handler() calls die() instead of returning a die
+// handler, which ends the PHPUnit process with exit code 0 and leaves every remaining
+// test unreported. Legacy suites define it individually, so define it once up front.
+if (!defined('GIVE_UNIT_TESTS')) {
+    define('GIVE_UNIT_TESTS', true);
+}
+
 // load GiveWP
 TestHooks::addFilter('muplugins_loaded', static function () {
     require_once __DIR__ . '/../give.php';
@@ -33,7 +48,18 @@ TestHooks::addFilter('muplugins_loaded', static function () {
 // install GiveWP
 TestHooks::addFilter('setup_theme', static function () {
     echo 'Installing GiveWP.....' . PHP_EOL;
+
+    // Installing runs the batch migrations, which query Action Scheduler. It does not register
+    // its tables until `init`, which is later than this, so on a fresh database every one of
+    // those queries fails and prints a database error.
+    ActionScheduler::store()->init();
+
     give()->install();
+
+    // Give_Roles::add_caps() writes capabilities to the roles array and the database but not to
+    // the WP_Role objects WordPress already built, so this process would not see them until a
+    // reload. On a table prefix that has never been installed, nothing else reloads them.
+    wp_roles()->for_site();
 });
 
 // Eagerly declare Harbor global function stubs so they win Harbor's

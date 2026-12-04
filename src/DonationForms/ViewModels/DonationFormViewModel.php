@@ -7,7 +7,11 @@ use Give\Campaigns\ValueObjects\CampaignGoalType;
 use Give\DonationForms\Actions\GenerateAuthUrl;
 use Give\DonationForms\Actions\GenerateDonateRouteUrl;
 use Give\DonationForms\Actions\GenerateDonationFormValidationRouteUrl;
+use Give\DonationForms\Actions\GetFormSkeletonData;
+use Give\DonationForms\Actions\IsolateEnqueuedFormViewAssets;
+use Give\DonationForms\Actions\RenderFormSkeleton;
 use Give\DonationForms\DataTransferObjects\DonationFormGoalData;
+use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Properties\FormSettings;
 use Give\DonationForms\Repositories\DonationFormRepository;
 use Give\DonationForms\ValueObjects\GoalType;
@@ -47,6 +51,15 @@ class DonationFormViewModel
      * @var bool
      */
     private $previewMode;
+
+    /**
+     * The skeleton markup for this render, or empty when there is none to show.
+     *
+     * @since 4.17.0
+     *
+     * @var string
+     */
+    private $skeleton = '';
     /**
      * @since 4.1.0
      */
@@ -118,6 +131,7 @@ class DonationFormViewModel
     }
 
     /**
+     * @since 4.19.1 Set explicit versions on the enqueued assets.
      * @since 4.1.0 Added custom form styles
      * @since 3.0.0
      */
@@ -128,7 +142,9 @@ class DonationFormViewModel
 
         wp_register_style(
             'givewp-base-form-styles',
-            GIVE_PLUGIN_URL . 'build/baseFormDesignCss.css'
+            GIVE_PLUGIN_URL . 'build/baseFormDesignCss.css',
+            [],
+            GIVE_VERSION
         );
 
         wp_add_inline_style(
@@ -145,6 +161,13 @@ class DonationFormViewModel
         );
 
         wp_enqueue_style('givewp-base-form-styles');
+
+        // The skeleton prints in the body before the app bundles load, so its styles go in the head with the rest.
+        if ($this->skeleton) {
+            wp_register_style('givewp-form-skeleton-styles', false, [], GIVE_VERSION);
+            wp_add_inline_style('givewp-form-skeleton-styles', (new RenderFormSkeleton())->css());
+            wp_enqueue_style('givewp-form-skeleton-styles');
+        }
     }
 
     /**
@@ -275,30 +298,40 @@ class DonationFormViewModel
     }
 
     /**
+     * @since 4.17.0 print the form's skeleton inside the root and announce the shell to the embedding page.
      * This is the order of loading:
      * 1. Enqueue global styles from WP.
      *  - This ensures template compatability with global WP css variables as needed. Loads before our templates, so they can use things like global font-family, etc.
      * 2. Enqueue our donation form specific scripts & styles.
      *  - We will let WP handle the actual printing depending on how they were enqueued.
-     * 3. Call the specific WP functions wp_print_styles() and wp_print_head_scripts()
+     * 3. Pin the script and style queues to what we enqueued.
+     *  - The print functions below fire actions that other plugins enqueue from, so the queues
+     *    have to be constrained before printing rather than trusted.
+     * 4. Call the specific WP functions wp_print_styles() and wp_print_head_scripts()
      *  - This will only print the styles and scripts that are enqueued within our route - so we don't have to dequeue a bunch of stuff.
-     * 4. Manually echo our window data and root div for our React app to consume
-     * 5. Finally, call the specific WP function wp_print_footer_scripts()
+     * 5. Manually echo our window data and root div for our React app to consume
+     * 6. Finally, call the specific WP function wp_print_footer_scripts()
      *  - This will only print the footer scripts that are enqueued within our route.
      *
+     * @since 4.16.7 Isolate the printed assets from anything enqueued after the form has been prepared
      * @since 4.14.3 Escape HTML attributes for classNames property
+     * @since 4.19.1 Escape output and replace short echo tags with escaped echo.
      * @since 3.20.0 Adds class for form design
      * @since 3.11.0 Sanitize customCSS property
      * @since 3.0.0
      */
     public function render(): string
     {
+        $this->skeleton = $this->previewMode ? '' : $this->renderSkeleton();
+
         $this->enqueueGlobalStyles();
 
         $this->enqueueFormScripts(
             $this->donationFormId,
             $this->designId()
         );
+
+        (new IsolateEnqueuedFormViewAssets())();
 
         ob_start();
         wp_print_styles();
@@ -308,7 +341,8 @@ class DonationFormViewModel
         <?php
         if ($this->previewMode || $this->formSettings->customCss): ?>
             <style id="root-givewp-donation-form-style"><?php
-                echo wp_strip_all_tags($this->formSettings->customCss); ?></style>
+                echo wp_strip_all_tags($this->formSettings->customCss); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_strip_all_tags() already prevents breaking out of the <style> element; esc_html() would entity-encode valid CSS characters (e.g. '>') that browsers never decode inside <style>.
+                ?></style>
         <?php
         endif; ?>
 
@@ -322,14 +356,41 @@ class DonationFormViewModel
 
         <div data-theme="light" id="root-givewp-donation-form"
              data-iframe-height
-             class="<?= esc_attr(implode(' ', $classNames)) ?>"></div>
+             class="<?php echo esc_attr(implode(' ', $classNames)); ?>"><?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $this->skeleton is RenderFormSkeleton's output, which escapes internally (see form-skeleton.php). ?><?php echo $this->skeleton; ?></div>
+
+        <?php if ($this->skeleton): ?>
+            <script>parent.postMessage({type: 'givewp-embed-shell', height: document.documentElement.scrollHeight}, '*');</script>
+        <?php endif; ?>
 
         <?php
         wp_print_footer_scripts();
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- outputs the buffered page built from wp_print_styles()/wp_print_head_scripts()/wp_print_footer_scripts() and the already-escaped markup above.
         echo ob_get_clean();
 
         exit();
+    }
+
+    /**
+     * The skeleton RenderFormSkeleton draws, printed inside the root so the iframe shows the form's
+     * shape as soon as its HTML and head styles arrive, before the app bundles load. createRoot()
+     * replaces it with the form. The inline script that follows the root tells the embedding page
+     * the shell has painted and how tall it is; the payload is that height and nothing else, so it
+     * is addressed to any origin and the embed authenticates the message by its origin and source
+     * instead. Both are skipped for an unknown design, where there is nothing to show, and in the
+     * builder preview.
+     *
+     * @since 4.17.0
+     */
+    private function renderSkeleton(): string
+    {
+        $form = DonationForm::find($this->donationFormId);
+
+        if (!$form) {
+            return '';
+        }
+
+        return (new RenderFormSkeleton())((new GetFormSkeletonData())($form));
     }
 
     /**
@@ -409,6 +470,7 @@ class DonationFormViewModel
     }
 
     /**
+     * @since 4.19.1 Set explicit versions on the enqueued assets.
      * @since 3.0.0 Set script translations
      * @since 3.0.0
      */
@@ -419,7 +481,7 @@ class DonationFormViewModel
         // silently fail if design is missing for some reason
         if ($design) {
             if ($design->css()) {
-                wp_enqueue_style('givewp-form-design-' . $design::id(), $design->css());
+                wp_enqueue_style('givewp-form-design-' . $design::id(), $design->css(), [], GIVE_VERSION);
             }
 
             if ($design->js()) {
@@ -431,6 +493,7 @@ class DonationFormViewModel
                         $design->dependencies(),
                         ['givewp-donation-form-registrars']
                     ),
+                    GIVE_VERSION,
                     true
                 );
 

@@ -82,6 +82,106 @@ class UtilsTest extends TestCase
     }
 
     /**
+     * Serialized objects must never be returned, not even as __PHP_Incomplete_Class instances,
+     * because PHP writes the original class bytes back when they are serialized again —
+     * which would re-arm the payload for the next unrestricted unserialize() call.
+     *
+     * @since 4.16.6
+     * @since 4.16.7.2   Returns false instead of the raw serialized string.
+     */
+    public function testSafeUnserializeNeverReturnsObjects()
+    {
+        $objectPayload = serialize((object)['name' => 'James']);
+        $this->assertFalse(Utils::safeUnserialize($objectPayload));
+        $this->assertFalse(Utils::maybeSafeUnserialize($objectPayload));
+
+        // Objects nested inside arrays are also neutralized.
+        $nestedPayload = serialize(['name' => 'James', 'object' => (object)['name' => 'James']]);
+        $this->assertFalse(Utils::safeUnserialize($nestedPayload));
+        $this->assertFalse(Utils::maybeSafeUnserialize($nestedPayload));
+    }
+
+    /**
+     * safeUnserialize must return false for object payloads to prevent
+     * re-serialization and gadget chain exploitation.
+     *
+     * @since 4.16.7.2
+     */
+    public function testSafeUnserializeReturnsFalseForObjectPayloads()
+    {
+        // Simple object.
+        $this->assertFalse(Utils::safeUnserialize(serialize((object)['test' => 'value'])));
+
+        // Nested object in array.
+        $this->assertFalse(Utils::safeUnserialize(serialize(['data' => (object)['key' => 'val']])));
+
+        // Object with custom class.
+        $this->assertFalse(Utils::safeUnserialize(serialize(new \stdClass())));
+
+        // Re-serialization of false must not produce valid serialized string.
+        $result = Utils::safeUnserialize(serialize((object)['evil' => 'payload']));
+        $this->assertFalse($result);
+    }
+
+    /**
+     * Legitimate serialized data (arrays, strings, numbers, booleans, null) must keep
+     * being unserialized normally.
+     *
+     * @since 4.16.6
+     */
+    public function testSafeUnserializeStillUnserializesNonObjectData()
+    {
+        $this->assertSame(['hello', 'world'], Utils::safeUnserialize(serialize(['hello', 'world'])));
+        $this->assertSame(['name' => 'James'], Utils::safeUnserialize(serialize(['name' => 'James'])));
+        $this->assertSame('bar', Utils::safeUnserialize(serialize('bar')));
+        $this->assertSame(42, Utils::safeUnserialize(serialize(42)));
+        $this->assertSame(3.14, Utils::safeUnserialize(serialize(3.14)));
+        $this->assertTrue(Utils::safeUnserialize(serialize(true)));
+        $this->assertNull(Utils::safeUnserialize(serialize(null)));
+    }
+
+    /**
+     * @since 4.16.6
+     */
+    public function testContainsPhpIncompleteClass()
+    {
+        $incompleteClass = unserialize(serialize((object)['name' => 'James']), ['allowed_classes' => false]);
+
+        $this->assertTrue(Utils::containsPhpIncompleteClass($incompleteClass));
+        $this->assertTrue(Utils::containsPhpIncompleteClass(['name' => 'James', 'object' => $incompleteClass]));
+        $this->assertTrue(Utils::containsPhpIncompleteClass(['nested' => ['deep' => $incompleteClass]]));
+        $this->assertFalse(Utils::containsPhpIncompleteClass(['hello', 'world']));
+        $this->assertFalse(Utils::containsPhpIncompleteClass('bar'));
+        $this->assertFalse(Utils::containsPhpIncompleteClass(false));
+        $this->assertFalse(Utils::containsPhpIncompleteClass(null));
+    }
+
+    /**
+     * @since 4.20.0
+     */
+    public function testGetQueryParamFromURL(): void
+    {
+        $this->assertSame(
+            'showReceipt',
+            Utils::getQueryParamFromURL('https://example.org/donate/?giveDonationAction=showReceipt&x=1', 'giveDonationAction')
+        );
+        $this->assertSame(
+            'failedDonation',
+            Utils::getQueryParamFromURL('/donate/?giveDonationAction=failedDonation', 'giveDonationAction')
+        );
+        $this->assertSame(
+            'showReceipt',
+            Utils::getQueryParamFromURL('//example.org/?giveDonationAction=showReceipt', 'giveDonationAction')
+        );
+        $this->assertSame('a b', Utils::getQueryParamFromURL('https://example.org/?q=a+b', 'q'));
+        $this->assertSame('', Utils::getQueryParamFromURL('https://example.org/donate/', 'giveDonationAction'));
+        $this->assertSame(
+            'fallback',
+            Utils::getQueryParamFromURL('https://example.org/donate/?x=1', 'giveDonationAction', 'fallback')
+        );
+    }
+
+    /**
      * @since 3.20.0 Test encoded strings and strings with special characters
      * @since 3.19.3 Test all types of serialized data
      * @since 3.17.2

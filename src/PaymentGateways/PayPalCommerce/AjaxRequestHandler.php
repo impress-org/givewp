@@ -2,8 +2,11 @@
 
 namespace Give\PaymentGateways\PayPalCommerce;
 
+use Give\DonationForms\Actions\ValidateDonationFormRequest;
+use Give\DonationForms\Exceptions\DonationFormFieldErrorsException;
+use Give\DonationForms\Exceptions\DonationFormForbidden;
+use Give\Log\Log;
 use Give\PaymentGateways\PayPalCommerce\Models\MerchantDetail;
-use Give\PaymentGateways\PayPalCommerce\PayPalCheckoutSdk\ProcessorResponseError;
 use Give\PaymentGateways\PayPalCommerce\Repositories\MerchantDetails;
 use Give\PaymentGateways\PayPalCommerce\Repositories\PayPalAuth;
 use Give\PaymentGateways\PayPalCommerce\Repositories\PayPalOrder;
@@ -92,28 +95,35 @@ class AjaxRequestHandler
     /**
      * give_paypal_commerce_user_onboarded ajax action handler
      *
+     * @since 4.19.1 Verify the nonce and sanitize the request.
      * @since 2.32.0 Return error response on exception when fetch access token from authorization code.
      * @since 2.9.0
      */
     public function onBoardedUserAjaxRequestHandler()
     {
         $this->validateAdminRequest();
+        check_ajax_referer('give_paypal_commerce_user_on_boarded');
 
-        if (empty($_GET['mode']) || ! in_array($_GET['mode'], ['sandbox', 'live'])) {
+        $mode = isset($_GET['mode']) ? sanitize_text_field(wp_unslash($_GET['mode'])) : '';
+
+        if (! in_array($mode, ['sandbox', 'live'], true)) {
             wp_send_json_error('Must include valid mode');
         }
-
-        $mode = sanitize_text_field(wp_unslash($_GET['mode']));
 
         // Set PayPal client mode.
         give(PayPalClient::class)->setMode($mode);
 
         $partnerLinkInfo = $this->settings->getPartnerLinkDetails();
 
+        // phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
+        $authCode = isset($_GET['authCode']) ? give_clean($_GET['authCode']) : '';
+        $sharedId = isset($_GET['sharedId']) ? give_clean($_GET['sharedId']) : '';
+        // phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
         try {
             $payPalResponse = $this->payPalAuth->getTokenFromAuthorizationCode(
-                give_clean($_GET['authCode']),
-                give_clean($_GET['sharedId']),
+                $authCode,
+                $sharedId,
                 $partnerLinkInfo['nonce']
             );
         } catch (\Exception $exception) {
@@ -133,6 +143,7 @@ class AjaxRequestHandler
     /**
      * This function handle ajax request with give_paypal_commerce_get_partner_url action.
      *
+     * @since 4.19.1 Verify the nonce and sanitize the request.
      * @since 3.0.0 Add support for accountType. This param is required to get partner link.
      * @since 2.30.0 Add support for mode param.
      * @since 2.9.0
@@ -140,22 +151,23 @@ class AjaxRequestHandler
     public function onGetPartnerUrlAjaxRequestHandler()
     {
         $this->validateAdminRequest();
+        check_ajax_referer('give_paypal_commerce_get_partner_url');
 
-        if (empty($accountType = $_GET['accountType']) || ! in_array($accountType, ScriptLoader::$accountTypes, true)) {
+        $accountType = isset($_GET['accountType']) ? sanitize_text_field(wp_unslash($_GET['accountType'])) : '';
+        $country = isset($_GET['countryCode']) ? sanitize_text_field(wp_unslash($_GET['countryCode'])) : '';
+        $mode = isset($_GET['mode']) ? sanitize_text_field(wp_unslash($_GET['mode'])) : '';
+
+        if (! in_array($accountType, ScriptLoader::$accountTypes, true)) {
             wp_send_json_error('Must include valid account type');
         }
 
-        if (empty($country = $_GET['countryCode']) || ! isset(give_get_country_list()[$country])) {
+        if (empty($country) || ! isset(give_get_country_list()[$country])) {
             wp_send_json_error('Must include valid 2-character country code');
         }
 
-        if (empty($_GET['mode']) || ! in_array($_GET['mode'], ['sandbox', 'live'])) {
+        if (! in_array($mode, ['sandbox', 'live'], true)) {
             wp_send_json_error('Must include valid mode');
         }
-
-        $country = sanitize_text_field(wp_unslash($_GET['countryCode']));
-        $accountType = sanitize_text_field(wp_unslash($_GET['accountType']));
-        $mode = sanitize_text_field(wp_unslash($_GET['mode']));
 
         // Generate a unique state token for CSRF protection on PayPal callback.
         $stateToken = wp_generate_password(32, false);
@@ -190,6 +202,7 @@ class AjaxRequestHandler
     /**
      * give_paypal_commerce_disconnect_account ajax request handler.
      *
+     * @since 4.19.1 Validate and sanitize the posted values.
      * @since 3.16.0 added security nonce check
      * @since 3.13.0 Add new $keepWebhooks option
      * @since 2.30.0 Add support for mode param.
@@ -205,8 +218,8 @@ class AjaxRequestHandler
         }
 
         try {
-            $mode = give_clean($_POST['mode']);
-            $keepWebhooks = rest_sanitize_boolean($_POST['keep-webhooks']);
+            $mode = isset($_POST['mode']) ? sanitize_text_field(wp_unslash($_POST['mode'])) : '';
+            $keepWebhooks = isset($_POST['keep-webhooks']) && rest_sanitize_boolean($_POST['keep-webhooks']);
             $this->webhooksRepository->setMode($mode);
             $this->merchantRepository->setMode($mode);
             $this->refreshToken->setMode($mode);
@@ -263,20 +276,46 @@ class AjaxRequestHandler
     }
 
     /**
+     * @since 4.20.0 Flag card fields payments so the order carries the 3D Secure card source.
+     * @since 4.19.2 Stop holding the v2 post-filter amount to the form's maximum, so fee recovery totals reach PayPal.
+     * @since 4.19.0 Describe v3 orders with the form title and the donor's selected level.
+     * @since 4.16.7.1 Validate the request through the form layer before building order data. v3 forms must
+     *            also send a total at least as large as the amount the form validated; v2 forms are
+     *            checked on the final, post-filter amount.
      * @since 4.14.4 Validate donation amount before creating or updating an order.
-	 * @since 4.2.1 Only filter amount for v2 forms.
+     * @since 4.2.1 Only filter amount for v2 forms.
      * @since 3.4.2
      */
     private function getOrderData(): array
     {
-        $postData = give_clean($_POST);
+        $postData = give_clean($_POST); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the donation form nonce is verified by validateFrontendRequest() before this runs.
         $formId = absint($postData['give-form-id']);
         $donorAddress = $this->getDonorAddressFromPostedDataForPaypalOrder($postData);
         $isV3Form = FormUtils::isV3Form($formId);
 
+        if (!$isV3Form) {
+            $this->skipLegacyCardFieldRequirements();
+        }
+
+        $this->validateDonationFormRequest($formId, $postData);
+
         if ($isV3Form) {
-            // if coming from v3 forms, fee recovery is already included in the amount and should not be filtered.
+            /*
+             * v3 forms send the form's own amount field as "amount" and the total, with fee recovery
+             * already included, as "give-amount". The total is what the donor approves in the PayPal
+             * popup; PayPalCommerce::createPayment() reconciles the order to the validated donation
+             * before capturing, so all this has to guarantee is that the total never drops below the
+             * amount the form just validated.
+             */
+            $validatedAmount = isset($postData['amount']) ? (float)$postData['amount'] : 0.0;
             $amount = isset($postData['give-amount']) ? give_clean($postData['give-amount']) : '0.00';
+
+            if ($validatedAmount <= 0 || (float)$amount < $validatedAmount) {
+                wp_send_json_error(['error' => __('Invalid donation amount.', 'give')]);
+            }
+
+            $postData['give-price-id'] = $postData['levelId'] ?? '';
+            $postData['give-form-title'] = get_post_field('post_title', $formId);
         } else {
             $amount = isset($postData['give-amount']) ?
                 (float)apply_filters(
@@ -287,9 +326,9 @@ class AjaxRequestHandler
                     )
                 ) :
                 '0.00';
-        }
 
-        $this->validateDonationAmount($amount, $formId);
+            $this->validateDonationAmount($amount);
+        }
 
         return [
             'formId' => $formId,
@@ -301,61 +340,46 @@ class AjaxRequestHandler
                 'email' => $postData['give_email'],
                 'address' => $donorAddress,
             ],
+            'cardFields' => !empty($postData['give-paypal-commerce-card-fields']),
         ];
     }
 
     /**
-     * Approve order.
+     * Refuses every request. Both form versions now send their order id with the donation and let
+     * PayPalCommerce::createPayment() capture it, so nothing legitimate captures from the browser.
+     * The endpoint stays registered so anything still calling it receives an error it can report,
+     * rather than an empty response from a missing action.
      *
-     * @todo: handle payment capture error on frontend.
-     *
-	 * @since 4.14.4 Validate donation amount before approving an order.
+     * @since 4.16.9 Refuse every request; the capture for both form versions happens in PayPalCommerce::createPayment().
+     * @since 4.16.7.1 Refuse v3 forms; their capture happens in PayPalCommerce::createPayment(). Validate
+     *            the posted form before every capture, not only when the amount changed.
+     * @since 4.14.4 Validate donation amount before approving an order.
      * @since 3.2.0 Discover error by checking capture status.
      * @since 2.9.0
      */
     public function approveOrder()
     {
-        $this->validateFrontendRequest();
-
-        $orderId = give_clean($_GET['order']);
-        $updateAmount = filter_var(give_clean($_GET['update_amount']), FILTER_VALIDATE_BOOLEAN);
-
-        try {
-            if ($updateAmount) {
-                $orderData = $this->getOrderData();
-                $this->validateOrderAmountNotDecreased($orderId, $orderData['donationAmount']);
-                give(PayPalOrder::class)->updateOrderAmount($orderId, $orderData);
-            }
-
-            $result = give(PayPalOrder::class)->approveOrder($orderId);
-            // PayPal does not return error in case of invalid cvv. So we need to check capture status and return error.
-            // ref - https://feedback.givewp.com/bug-reports/p/paypal-credit-card-donations-can-generate-a-fatal-error
-            $this->returnErrorOnFailedApproveOrderResponse($result);
-            wp_send_json_success(['order' => $result,]);
-        } catch (\Exception $ex) {
-            wp_send_json_error(['error' => json_decode($ex->getMessage(), true),]);
-        }
+        wp_send_json_error(
+            ['error' => __('PayPal orders are captured when the donation is submitted.', 'give')]
+        );
     }
 
     /**
+     * Refuses every request. The order amount is reconciled against the donation in
+     * PayPalCommerce::createPayment() before the capture, so no form version needs the browser to
+     * change an order's amount. The endpoint stays registered for the same reason approveOrder()
+     * does: a caller gets an error it can report rather than an empty response.
+     *
+     * @since 4.16.9 Refuse every request; the order amount is reconciled in PayPalCommerce::createPayment().
+     * @since 4.16.7.1 Refuse v3 forms; PayPalCommerce::createPayment() reconciles their order amount.
      * @since 4.14.4 Validate donation amount before updating an order amount.
      * @since 3.4.2
      */
     public function updateOrderAmount()
     {
-        $this->validateFrontendRequest();
-
-        $orderId = give_clean($_GET['order']);
-
-        try {
-            $orderData = $this->getOrderData();
-            $this->validateOrderAmountNotDecreased($orderId, $orderData['donationAmount']);
-            give(PayPalOrder::class)->updateOrderAmount($orderId, $orderData);
-
-            wp_send_json_success(['order' => $orderId,]);
-        } catch (\Exception $ex) {
-            wp_send_json_error(['error' => json_decode($ex->getMessage(), true),]);
-        }
+        wp_send_json_error(
+            ['error' => __('PayPal order amounts are reconciled when the donation is submitted.', 'give')]
+        );
     }
 
     /**
@@ -412,64 +436,83 @@ class AjaxRequestHandler
     /**
      * Validate frontend ajax request.
      *
+     * @since 4.19.1 Validate and sanitize the posted values.
      * @since 2.9.0
      */
     private function validateFrontendRequest()
     {
-        $formId = absint($_POST['give-form-id']);
+        $formId = isset($_POST['give-form-id']) ? absint($_POST['give-form-id']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- this method is the nonce check; give_verify_donation_form_nonce() below verifies the form hash.
+        $formHash = isset($_POST['give-form-hash']) ? sanitize_text_field(wp_unslash($_POST['give-form-hash'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- this method is the nonce check; give_verify_donation_form_nonce() below verifies the form hash.
 
-        if (! $formId || ! give_verify_donation_form_nonce(give_clean($_POST['give-form-hash']), $formId)) {
+        if (! $formId || ! give_verify_donation_form_nonce($formHash, $formId)) {
             wp_die();
         }
     }
 
     /**
-     * Validate the donation amount against the form's configured maximum and that it is positive.
+     * Hold the request to the form's own rules before anything reaches PayPal. The form layer owns
+     * the rules: amount limits, required fields, and whatever else it validates for this form
+     * version; this handler only acts on the verdict.
      *
-     * @since 4.14.4
-     *
-     * @param float|string $amount
-     * @param int $formId
+     * @since 4.16.7.1
      */
-    private function validateDonationAmount($amount, int $formId): void
+    private function validateDonationFormRequest(int $formId, array $request): void
     {
-        $amount = (float)$amount;
-
-        if ($amount <= 0) {
-            wp_send_json_error(['error' => __('Invalid donation amount.', 'give')]);
-        }
-
-        $maxAmount = (float)give_get_form_maximum_price($formId);
-        if ($maxAmount > 0 && $amount > $maxAmount) {
-            wp_send_json_error([
-                'error' => sprintf(
-                    /* translators: %s: maximum donation amount */
-                    __('Donation amount must not exceed %s.', 'give'),
-                    give_currency_filter(give_format_amount($maxAmount, ['sanitize' => false]))
-                ),
+        try {
+            give(ValidateDonationFormRequest::class)($formId, $request);
+        } catch (DonationFormFieldErrorsException $exception) {
+            wp_send_json_error(['error' => implode(' ', $exception->getError()->get_error_messages())]);
+        } catch (DonationFormForbidden $exception) {
+            wp_send_json_error(['error' => $exception->getMessage()], 403);
+        } catch (\Exception $exception) {
+            /*
+             * Anything else the form layer throws (a spam detection, for one) still means "do not
+             * create this order". Same handling as the validate route, log entry included.
+             */
+            Log::error('PayPal Commerce order request rejected', [
+                'formId' => $formId,
+                'exception' => get_class($exception),
+                'message' => $exception->getMessage(),
             ]);
+
+            wp_send_json_error(['error' => $exception->getMessage()]);
         }
     }
 
     /**
-     * Validate that the new donation amount is not less than the original PayPal order amount.
+     * The v2 form posts its card inputs along with everything else, but for this gateway those inputs
+     * are PayPal-hosted fields (SmartButtons.js strips them before its own validation call for the
+     * same reason), so the legacy validator must not require them here.
      *
+     * @since 4.16.7.1
+     */
+    private function skipLegacyCardFieldRequirements(): void
+    {
+        add_filter('give_donation_form_required_fields', static function ($requiredFields) {
+            return array_diff_key(
+                (array)$requiredFields,
+                array_flip(['card_name', 'card_number', 'card_cvc', 'card_expiry'])
+            );
+        });
+    }
+
+    /**
+     * The legacy validator holds the raw posted amount to the form's minimum and maximum. The amount
+     * that actually reaches PayPal for a v2 form has been through the give_donation_total filter, so
+     * it is checked again here for being positive. It is not held to the form's maximum: fee recovery
+     * adds its fee in that filter, and the donate route accepts a total above the maximum as well.
+     * v3 amounts are validated by the form layer.
+     *
+     * @since 4.19.2 No longer holds the filtered total to the form's maximum.
+     * @since 4.16.7.1 Applies to v2 forms only.
      * @since 4.14.4
      *
-     * @param string $orderId
-     * @param float|string $newAmount
+     * @param float|string $amount The donation total after the give_donation_total filter.
      */
-    private function validateOrderAmountNotDecreased(string $orderId, $newAmount): void
+    private function validateDonationAmount($amount): void
     {
-        $newAmount = (float)$newAmount;
-
-        $currentOrder = give(PayPalOrder::class)->getApprovedOrder($orderId);
-        $currentAmount = (float)$currentOrder->purchase_units[0]->amount->value;
-
-        if ($newAmount < $currentAmount) {
-            wp_send_json_error([
-                'error' => __('Donation amount cannot be decreased.', 'give'),
-            ]);
+        if ((float)$amount <= 0) {
+            wp_send_json_error(['error' => __('Invalid donation amount.', 'give')]);
         }
     }
 
@@ -495,27 +538,4 @@ class AjaxRequestHandler
         return $address;
     }
 
-    /**
-     * This function should validate PayPal ApproveOrder response and respond to ajax request on error.
-     *
-     * @since 3.2.0
-     */
-    private function returnErrorOnFailedApproveOrderResponse(\stdClass $response)
-    {
-        // Get capture.
-        // ref - https://developer.paypal.com/docs/api/orders/v2/#orders_capture
-        $capture = $response->purchase_units[0]->payments->captures[0];
-
-        // Check if capture status is failed or declined.
-        if (
-            in_array($capture->status, ['FAILED', 'DECLINED'])
-            && property_exists($capture, 'processor_response')
-        ) {
-            $error = ProcessorResponseError::getError($capture->processor_response);
-
-            if ($error) {
-                wp_send_json_error(['error' => $error]);
-            }
-        }
-    }
 }

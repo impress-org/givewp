@@ -10,6 +10,10 @@ use Give\Donors\Models\Donor;
  */
 class CreateUserFromDonor
 {
+    /**
+     * @since 4.19.1.1 Only give new users a safe donor role.
+     * @since 4.19.1 Escape exception message.
+     */
     public function __invoke(Donor $donor): Donor
     {
         $userIdOrError = wp_insert_user(apply_filters(
@@ -20,7 +24,7 @@ class CreateUserFromDonor
                 'user_email'      => $donor->email,
                 'first_name'      => $donor->firstName,
                 'last_name'       => $donor->lastName,
-                'role'            => give_get_option( 'donor_default_user_role', 'give_donor' ),
+                'role'            => give_get_donor_default_user_role(),
             ],
             $donor
         ));
@@ -29,9 +33,9 @@ class CreateUserFromDonor
             $donor->userId = $userIdOrError;
         } else {
             throw new FailedDonorUserCreationException(
-                $donor,
+                $donor, // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- model object, not output.
                 0,
-                new \Exception($userIdOrError->get_error_message())
+                new \Exception($userIdOrError->get_error_message()) // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- previous exception built from a WP_Error, not output.
             );
         }
 

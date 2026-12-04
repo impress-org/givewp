@@ -1,3 +1,9 @@
 {
-    "plugins": ["."]
+    "core": "https://wordpress.org/latest.zip",
+    "plugins": ["."],
+    "port": 8888,
+    "testsEnvironment": false,
+    "config": {
+        "GIVEWP_ENABLE_TEST_OFFSITE_GATEWAY": true
+    }
 }

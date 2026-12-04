@@ -8,6 +8,9 @@
 /.phpstan
 /.wordpress-org
 /.cursor
+/.claude
+/.cache
+/docs
 
 /bin
 /changelog
@@ -48,7 +51,10 @@
 .huskyrc.json
 .lintstagedrc.json
 .distignore
+.plugin-check-baseline.json
+.plugin-check.json
 .stylelintignore
+.coderabbit.yaml
 jsconfig.json
 globals.d.ts
 tsconfig.json
@@ -73,12 +79,15 @@ phpcs.xml.dist
 CONTRIBUTING.md
 CODE_OF_CONDUCT.md
 contributing.md
+AGENTS.md
+CLAUDE.md
 postcss.config.js
 webpack.config.js
 webpack.mix.js
 docker-compose.yml
 wp-textdomain.js
 .wp-env.json
+.wp-env.test.json
 
 # GH Action files
 DOCKER_ENV
@@ -91,3 +100,4 @@ wp-textdomain.js
 /LICENSE
 /wpml-config.xml
 
+/languages/.gitkeep

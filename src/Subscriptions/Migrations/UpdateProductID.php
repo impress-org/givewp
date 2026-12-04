@@ -44,6 +44,8 @@ class UpdateProductID extends Migration
     }
 
     /**
+     * @since 4.20.0 Use a plain string in place of a heredoc for the SQL.
+     * @since 4.19.1 Escape exception message.
      * @inheritDoc
      *
      * @throws DatabaseMigrationException
@@ -51,13 +53,11 @@ class UpdateProductID extends Migration
     public function run()
     {
         try {
-            $query = <<<SQL
-                UPDATE %s AS subscriptions
-                INNER JOIN %s revenue
-                    ON subscriptions.parent_payment_id = revenue.donation_id
-                SET subscriptions.product_id = revenue.form_id
-                WHERE subscriptions.product_id != revenue.form_id
-            SQL;
+            $query = "    UPDATE %s AS subscriptions
+    INNER JOIN %s revenue
+        ON subscriptions.parent_payment_id = revenue.donation_id
+    SET subscriptions.product_id = revenue.form_id
+    WHERE subscriptions.product_id != revenue.form_id";
 
             DB::query(sprintf(
                 $query,
@@ -66,7 +66,7 @@ class UpdateProductID extends Migration
             ));
         } catch (DatabaseQueryException $exception) {
             throw new DatabaseMigrationException("An error occurred while updating the give_subscriptions table",
-                0, $exception);
+                0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $previous is a Throwable passed through for the stack trace, not output.
         }
     }
 }

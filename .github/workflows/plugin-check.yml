@@ -1,0 +1,60 @@
+name: Plugin Check
+
+# Runs WordPress.org's Plugin Check on the built plugin and compares the error counts with the
+# baseline committed in .plugin-check-baseline.json. GiveWP still has known Plugin Check problems,
+# fixed one ticket at a time; until they are all gone, only a rule with more errors than the baseline
+# fails. See docs/testing.md#plugin-check.
+#
+# The work is in stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml.
+#
+# Run it locally: see README.md, "Plugin Check".
+
+on:
+    pull_request:
+    push:
+        branches: [ develop, master ]
+    # A manual run: the branch to check, and the branch whose baseline it is compared with. There is
+    # no pull request to comment on, so the result is in the run's summary.
+    workflow_dispatch:
+        inputs:
+            head-ref:
+                description: Branch to check
+                required: true
+            base-ref:
+                description: Branch to compare with
+                required: true
+                default: develop
+
+# A new push to a pull request cancels the run still going for the older commit. A manual run has a
+# group of its own (the run id), so it never cancels another: group names ignore case, and two
+# branches can differ only by case.
+concurrency:
+    group: plugin-check-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    plugin-check:
+        permissions:
+            contents: read
+            issues: write
+            pull-requests: write
+        # Pinned to a commit, like the other plugin-toolbox calls. Switch to @v1 once plugin-toolbox
+        # publishes a release. To take a toolbox change, bump the commit here.
+        uses: stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml@0be6d297f65cc9be063c330e0a387a74715b91c4
+        with:
+            plugin-slug: give
+            # The pup release the release build uses (composer.json), so the check builds the same way.
+            pup-version: '2.0.0'
+            runs-on: blacksmith-4vcpu-ubuntu-2404
+            # webpack's filesystem cache (see webpack.config.js). Outside node_modules, because pup
+            # build runs npm ci and npm ci deletes node_modules first.
+            cache-paths: .cache/webpack
+            # Checking the Give plugin needs about 540 MB. WP-CLI 3 allows 256M by default, and the check
+            # then stops with an empty results file.
+            memory-limit: 1G
+            # Empty for a pull request or a push, so those behave as before.
+            head-ref: ${{ inputs.head-ref }}
+            base-ref: ${{ inputs.base-ref }}
