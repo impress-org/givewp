@@ -517,6 +517,51 @@ test.describe('V3 donation forms', () => {
             await expect(fallback).toBeVisible({timeout: 15_000});
             await expect(fallback).toHaveAttribute('href', new RegExp(`p=${formId}`));
         });
+
+        /*
+         * The embed app reads every `.root-data-givewp-embed` element in the page, not only the one
+         * it rendered. A planted root with a `javascript:` address must not become an iframe `src`,
+         * and the real form next to it must still mount.
+         */
+        test('ignores a planted embed root with a javascript: data-src', async ({page, requestUtils}) => {
+            const post = await requestUtils.createPost({
+                title: 'Planted javascript embed root',
+                content:
+                    `[give_form id="${formId}"]` +
+                    '<div class="root-data-givewp-embed" data-src="javascript:window.plantedEmbedRan=true" ' +
+                    'data-givewp-embed-id="planted-js" data-form-format="onpage"></div>',
+                status: 'publish',
+            });
+
+            await page.goto(post.link);
+
+            // One bad root does not stop the real one from mounting.
+            await waitForForm(donationForm(page));
+
+            await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
+            expect(await page.evaluate(() => (window as any).plantedEmbedRan)).toBeUndefined();
+        });
+
+        /*
+         * A `data-src` can also point at another host entirely rather than run script. The route
+         * check behind `isFormFrameUrl` has to reject that too, not only a non-http(s) scheme.
+         */
+        test('ignores a planted embed root with an off-site data-src', async ({page, requestUtils}) => {
+            const post = await requestUtils.createPost({
+                title: 'Planted off-site embed root',
+                content:
+                    `[give_form id="${formId}"]` +
+                    '<div class="root-data-givewp-embed" data-src="https://evil.example/phish" ' +
+                    'data-givewp-embed-id="planted-offsite" data-form-format="onpage"></div>',
+                status: 'publish',
+            });
+
+            await page.goto(post.link);
+
+            await waitForForm(donationForm(page));
+
+            await expect(page.locator('iframe[src*="evil.example"]')).toHaveCount(0);
+        });
     });
     /*
      * An offsite gateway takes the donor away and brings them back on a signed return URL. The form's
@@ -560,5 +605,34 @@ test.describe('V3 donation forms', () => {
             await expect(page).toHaveURL(/givewp-event=donation-completed/);
             await expectReceipt(donationForm(page), '$10.00');
         });
+    });
+});
+
+/**
+ * The `[data-tooltip]` handler in `give-hint.css.js` runs on every front-end page, not only one
+ * with a donation form, so a post's own content can carry an icon class value it builds markup
+ * from.
+ */
+test.describe('tooltip markup', () => {
+    test.use({storageState: {cookies: [], origins: []}});
+
+    test('does not turn a tooltip class value into markup', async ({page, requestUtils}) => {
+        const post = await requestUtils.createPost({
+            title: 'Tooltip markup',
+            content:
+                '<span data-tooltip="x" class="give-icon&quot;&gt;&lt;img&#9;src=x&#9;onerror=window.plantedTooltipRan=true&gt;">tooltip</span>' +
+                '<span data-tooltip="Help text" class="give-icon give-icon-question">tooltip control</span>',
+            status: 'publish',
+        });
+
+        await page.goto(post.link);
+
+        // The class value is never parsed as HTML: no injected <img>, and the icon handler leaves
+        // the malformed value alone instead of throwing.
+        await expect(page.locator('img[onerror]')).toHaveCount(0);
+        expect(await page.evaluate(() => (window as any).plantedTooltipRan)).toBeUndefined();
+
+        // A legitimate icon class still gets its own <i> element alongside it.
+        await expect(page.locator('span[data-tooltip="Help text"] > i.give-icon.give-icon-question')).toBeVisible();
     });
 });
