@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: The admin bar's "New > Campaign" item now opens the new campaign screen instead of the option-based form editor.
+timestamp: 2026-12-06T00:00:00.000Z

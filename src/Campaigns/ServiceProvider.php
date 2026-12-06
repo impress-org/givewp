@@ -175,11 +175,13 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since TBD Link the admin bar's "New > Campaign" item to the new campaign modal.
      * @since 4.0.0
      */
     private function replaceGiveFormsCptLabels()
     {
         Hooks::addFilter('give_forms_labels', ReplaceGiveFormsCptLabels::class);
+        Hooks::addAction('admin_bar_menu', Actions\LinkAdminBarNewCampaignToCampaignsPage::class, '__invoke', 80);
     }
 
     /**
