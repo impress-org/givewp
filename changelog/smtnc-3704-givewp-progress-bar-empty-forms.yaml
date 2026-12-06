@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where the Multi Form Goal progress bar caused a fatal
+  error when none of its forms were published.
+timestamp: 2026-11-27T16:06:13.407Z
