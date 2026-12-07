@@ -48,7 +48,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     /**
      * @since TBD
      */
-    public function testCampaignAndDonationFormItemsAreListedTogetherBeforeUser(): void
+    public function testCampaignAndFormItemsAreListedTogetherAfterCoreItems(): void
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
 
@@ -56,7 +56,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
             return 'new-content' === $node->parent;
         }));
 
-        $this->assertSame(['new-give-campaign', 'new-give_forms', 'new-user'], array_slice($items, -3));
+        $this->assertSame(['new-user', 'new-give-campaign', 'new-give_forms'], array_slice($items, -3));
     }
 
     /**
