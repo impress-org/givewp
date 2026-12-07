@@ -64,13 +64,36 @@ class TestHasFormOptions extends TestCase
             ->where('id', $peerToPeer->id)
             ->update(['campaign_type' => CampaignType::PEER_TO_PEER, 'form_id' => $peerToPeerForm->id]);
 
-        $standaloneFormIds = array_map(function ($form) {
-            return (int)$form->id;
-        }, $this->getFormOptions()->getStandaloneForms());
+        $standaloneFormIds = array_keys($this->getNoCampaignOptions());
 
         $this->assertContains($published->id, $standaloneFormIds);
         $this->assertNotContains($draft->id, $standaloneFormIds);
         $this->assertNotContains($peerToPeerForm->id, $standaloneFormIds);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testFormsWhoseCampaignNoLongerExistsAreListedWithoutACampaign(): void
+    {
+        $campaign = Campaign::factory()->create(['title' => 'Spring Appeal']);
+        DB::table('give_campaigns')->where('id', $campaign->id)->delete();
+
+        $this->assertArrayHasKey($campaign->defaultFormId, $this->getNoCampaignOptions());
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getNoCampaignOptions(): array
+    {
+        foreach ($this->getFormOptionsWithCampaigns() as $group) {
+            if ('No campaign' === $group['label']) {
+                return $group['options'];
+            }
+        }
+
+        return [];
     }
 
     /**
