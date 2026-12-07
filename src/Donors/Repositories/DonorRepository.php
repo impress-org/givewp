@@ -111,6 +111,7 @@ class DonorRepository
     }
 
     /**
+     * @since TBD Log donor meta that fails to save.
      * @since 3.20.0 store meta using native WP functions
      * @since 3.7.0 Add support to "phone" property
      * @since 2.24.0 add support for $donor->totalAmountDonated and $donor->totalNumberOfDonation
@@ -157,12 +158,12 @@ class DonorRepository
             $donorId = DB::last_insert_id();
 
             foreach ($this->getCoreDonorMeta($donor) as $metaKey => $metaValue) {
-                give()->donor_meta->add_meta($donorId, $metaKey, $metaValue);
+                $this->addMeta($donorId, $metaKey, $metaValue);
             }
 
             if (isset($donor->additionalEmails)) {
                 foreach ($donor->additionalEmails as $additionalEmail) {
-                    give()->donor_meta->add_meta($donorId, DonorMetaKeys::ADDITIONAL_EMAILS, $additionalEmail);
+                    $this->addMeta($donorId, DonorMetaKeys::ADDITIONAL_EMAILS, $additionalEmail);
                 }
             }
 
@@ -431,6 +432,7 @@ class DonorRepository
      * Additional emails are assigned to the same additional_email meta key.
      * In order to update them we need to delete and re-insert.
      *
+     * @since TBD Log additional emails that fail to save.
      * @since 4.4.0 Remove all additional emails and re-insert only the new ones
      * @since 3.20.0 store meta using native WP functions
      * @since 2.19.6
@@ -445,14 +447,32 @@ class DonorRepository
             ->delete();
 
         foreach ($donor->additionalEmails as $additionalEmail) {
-            give()->donor_meta->add_meta($donor->id, DonorMetaKeys::ADDITIONAL_EMAILS, $additionalEmail);
+            $this->addMeta($donor->id, DonorMetaKeys::ADDITIONAL_EMAILS, $additionalEmail);
         }
+    }
+
+    /**
+     * The database can refuse a meta row without an error, and the donor is still saved, so a failure is logged
+     * for someone to look into instead of being thrown.
+     *
+     * @since TBD
+     *
+     * @param mixed $metaValue
+     */
+    private function addMeta(int $donorId, string $metaKey, $metaValue): void
+    {
+        if (give()->donor_meta->add_meta($donorId, $metaKey, $metaValue)) {
+            return;
+        }
+
+        Log::error('Failed saving donor meta', compact('donorId', 'metaKey'));
     }
 
     /**
      * Addresses are stored as indexed meta keys.
      * In order to update them we need to delete all address-related meta keys and re-insert.
      *
+     * @since TBD Log address meta that fails to save.
      * @since 4.4.0
      */
     private function updateAddresses(Donor $donor, ?int $donorId): void
@@ -486,12 +506,12 @@ class DonorRepository
         }
 
         foreach ($donor->addresses as $index => $address) {
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_LINE1 . $index, $address->address1);
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_LINE2 . $index, $address->address2);
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_CITY . $index, $address->city);
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_STATE . $index, $address->state);
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_COUNTRY . $index, $address->country);
-            give()->donor_meta->add_meta($id, DonorMetaKeys::ADDRESS_ZIP . $index, $address->zip);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_LINE1 . $index, $address->address1);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_LINE2 . $index, $address->address2);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_CITY . $index, $address->city);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_STATE . $index, $address->state);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_COUNTRY . $index, $address->country);
+            $this->addMeta($id, DonorMetaKeys::ADDRESS_ZIP . $index, $address->zip);
         }
     }
 
