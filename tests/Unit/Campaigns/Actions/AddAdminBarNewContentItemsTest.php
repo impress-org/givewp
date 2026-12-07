@@ -24,7 +24,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
 
         $this->assertNotNull($node);
         $this->assertSame('new-content', $node->parent);
-        $this->assertSame('Campaign', $node->title);
+        $this->assertSame('Give Campaign', $node->title);
         $this->assertSame(add_query_arg('new', 'campaign', CampaignsAdminPage::getUrl()), $node->href);
     }
 
@@ -38,7 +38,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
         $node = $this->buildAdminBar()->get_node('new-give_forms');
 
         $this->assertNotNull($node);
-        $this->assertSame('Donation Form', $node->title);
+        $this->assertSame('Give Form', $node->title);
 
         parse_str((string)parse_url($node->href, PHP_URL_QUERY), $query);
         $this->assertSame('givewp-form-builder', $query['page']);
