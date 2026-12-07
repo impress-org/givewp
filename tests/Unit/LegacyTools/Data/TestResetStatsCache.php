@@ -16,6 +16,14 @@ use Give_Tools_Reset_Stats;
 final class TestResetStatsCache extends TestCase
 {
     /**
+     * The settings cache as it was before each test.
+     *
+     * @var array
+     */
+    private $settingsSnapshot;
+
+    /**
+     * @since TBD Snapshot the settings cache.
      * @since 4.19.1
      */
     public function setUp(): void
@@ -25,6 +33,34 @@ final class TestResetStatsCache extends TestCase
         require_once \GIVE_PLUGIN_DIR . 'includes/admin/tools/data/class-give-tools-reset-stats.php';
 
         parent::setUp();
+
+        $this->settingsSnapshot = $this->settingsProperty()->getValue(\Give_Cache_Setting::get_instance());
+    }
+
+    /**
+     * The rollback puts the options back in the database, but the settings cache keeps the values
+     * these tests seeded, and reloading it only overwrites keys still in the database. Put the
+     * snapshot back so the next test in this process reads the restored options.
+     *
+     * @since TBD
+     */
+    public function tearDown(): void
+    {
+        parent::tearDown();
+
+        $this->settingsProperty()->setValue(\Give_Cache_Setting::get_instance(), $this->settingsSnapshot);
+        wp_cache_flush();
+    }
+
+    /**
+     * @since TBD
+     */
+    private function settingsProperty(): \ReflectionProperty
+    {
+        $property = new \ReflectionProperty(\Give_Cache_Setting::class, 'settings');
+        $property->setAccessible(true);
+
+        return $property;
     }
 
     /**
