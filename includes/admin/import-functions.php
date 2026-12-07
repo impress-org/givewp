@@ -807,10 +807,10 @@ function give_save_import_donation_to_db( $raw_key, $row_data, $main_key = [], $
 		 * it exactly, such as a Y-m-d or month/day/year date with a day past the 12th, is parsed
 		 * as before.
 		 */
-		$site_date   = DateTime::createFromFormat( give_date_format(), $post_date );
+		$site_date   = DateTime::createFromFormat( '!' . give_date_format(), $post_date );
 		$date_errors = DateTime::getLastErrors();
 		if ( $site_date && empty( $date_errors['warning_count'] ) && empty( $date_errors['error_count'] ) ) {
-			$post_date = $site_date->format( 'Y-m-d' );
+			$post_date = $site_date->format( 'Y-m-d H:i:s' );
 		}
 
 		if ( ! empty( $data['post_time'] ) ) {
