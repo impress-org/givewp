@@ -74,6 +74,22 @@ class TestHasFormOptions extends TestCase
     /**
      * @since TBD
      */
+    public function testCampaignFormStaysListedWhenAPeerToPeerCampaignUsesIt(): void
+    {
+        $campaign = Campaign::factory()->create(['title' => 'Spring Appeal']);
+        $peerToPeer = Campaign::factory()->create();
+        DB::table('give_campaigns')
+            ->where('id', $peerToPeer->id)
+            ->update(['campaign_type' => CampaignType::PEER_TO_PEER, 'form_id' => $campaign->defaultFormId]);
+
+        $groups = array_column($this->getFormOptionsWithCampaigns(), 'options', 'label');
+
+        $this->assertArrayHasKey($campaign->defaultFormId, $groups['Spring Appeal']);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testFormsWhoseCampaignNoLongerExistsAreListedWithoutACampaign(): void
     {
         $campaign = Campaign::factory()->create(['title' => 'Spring Appeal']);

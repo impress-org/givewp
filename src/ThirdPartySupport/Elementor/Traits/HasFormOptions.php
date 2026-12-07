@@ -6,6 +6,7 @@ use Exception;
 use Give\Campaigns\ValueObjects\CampaignType;
 use Give\Framework\Database\DB;
 use Give\Framework\QueryBuilder\QueryBuilder;
+use Give\Framework\QueryBuilder\WhereQueryBuilder;
 use Give\Log\Log;
 
 /**
@@ -133,12 +134,19 @@ trait HasFormOptions
 				->leftJoin('give_campaigns', 'campaign_forms.campaign_id', 'campaigns.id', 'campaigns')
 				->where('forms.post_status', 'publish')
 				->where('forms.post_type', 'give_forms')
-                // Peer-to-Peer campaigns link their form through the campaign's own form_id, not give_campaign_forms
-                ->whereNotIn('forms.ID', function (QueryBuilder $builder) {
+                /*
+                 * Peer-to-Peer campaigns link their form through the campaign's own form_id, not give_campaign_forms,
+                 * so a form with no campaign link is left out when a Peer-to-Peer campaign uses it.
+                 */
+                ->where(function (WhereQueryBuilder $builder) {
                     $builder
-                        ->from('give_campaigns')
-                        ->select('form_id')
-                        ->where('campaign_type', CampaignType::CORE, '!=');
+                        ->whereIsNotNull('campaign_forms.form_id')
+                        ->orWhereNotIn('forms.ID', function (QueryBuilder $builder) {
+                            $builder
+                                ->from('give_campaigns')
+                                ->select('form_id')
+                                ->where('campaign_type', CampaignType::CORE, '!=');
+                        });
                 })
 				->orderByRaw('CASE WHEN forms.ID = campaigns.form_id THEN 0 ELSE 1 END')
 				->orderBy('forms.post_title', 'ASC');
