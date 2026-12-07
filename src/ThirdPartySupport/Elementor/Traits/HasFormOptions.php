@@ -140,7 +140,7 @@ trait HasFormOptions
                  */
                 ->where(function (WhereQueryBuilder $builder) {
                     $builder
-                        ->whereIsNotNull('campaign_forms.form_id')
+                        ->whereIsNotNull('campaigns.id')
                         ->orWhereNotIn('forms.ID', function (QueryBuilder $builder) {
                             $builder
                                 ->from('give_campaigns')

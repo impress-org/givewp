@@ -101,6 +101,21 @@ class TestHasFormOptions extends TestCase
     /**
      * @since TBD
      */
+    public function testFormOfADeletedCampaignStaysOutWhenAPeerToPeerCampaignUsesIt(): void
+    {
+        $campaign = Campaign::factory()->create(['title' => 'Spring Appeal']);
+        $peerToPeer = Campaign::factory()->create();
+        DB::table('give_campaigns')
+            ->where('id', $peerToPeer->id)
+            ->update(['campaign_type' => CampaignType::PEER_TO_PEER, 'form_id' => $campaign->defaultFormId]);
+        DB::table('give_campaigns')->where('id', $campaign->id)->delete();
+
+        $this->assertArrayNotHasKey($campaign->defaultFormId, $this->getNoCampaignOptions());
+    }
+
+    /**
+     * @since TBD
+     */
     private function getNoCampaignOptions(): array
     {
         foreach ($this->getFormOptionsWithCampaigns() as $group) {
