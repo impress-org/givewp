@@ -320,6 +320,7 @@ add_action('admin_init', 'give_install_roles_on_network');
 /**
  * Default core setting values.
  *
+ * @since TBD Seed the offline donation email with the email default instead of the on-page instructions.
  * @since 1.8
  * @return array
  */
@@ -374,7 +375,7 @@ function give_get_default_settings()
 
         // Offline gateway setup.
         'global_offline_donation_content' => give_get_default_offline_donation_content(),
-        'global_offline_donation_email' => give_get_default_offline_donation_content(),
+        'global_offline_donation_email' => give_get_default_offline_donation_email_content(),
 
         // Billing address.
         'give_offline_donation_enable_billing_fields' => 'disabled',
