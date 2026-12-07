@@ -10,9 +10,10 @@ use function is_numeric;
 
 /**
  * Requires the submitted amount to exactly match the price of the donation level the submitted
- * levelId identifies, for a donation amount block configured with preset levels. Submitting
- * levelId "custom" leaves the amount unconstrained by this rule, since that value identifies a
- * donor-entered amount rather than a claim on one of the preset levels.
+ * levelId identifies, for a donation amount block configured with preset levels. When the block
+ * allows custom amounts, submitting levelId "custom" leaves the amount unconstrained by this rule,
+ * since that value identifies a donor-entered amount rather than a claim on one of the preset
+ * levels. When it does not, "custom" is not a valid level and must match a preset price too.
  *
  * @since TBD
  */
@@ -26,13 +27,20 @@ class LevelAmount implements ValidationRule
     protected $levels;
 
     /**
+     * @var bool Whether the block lets the donor enter a custom amount.
+     */
+    protected $customAmountEnabled;
+
+    /**
      * @since TBD
      *
      * @param float[] $levels Level index => price, as configured on the block.
+     * @param bool $customAmountEnabled Whether the block lets the donor enter a custom amount.
      */
-    public function __construct(array $levels)
+    public function __construct(array $levels, bool $customAmountEnabled = false)
     {
         $this->levels = $levels;
+        $this->customAmountEnabled = $customAmountEnabled;
     }
 
     /**
@@ -58,7 +66,7 @@ class LevelAmount implements ValidationRule
     {
         $levelId = $values['levelId'] ?? null;
 
-        if ($levelId === 'custom' || !is_numeric($value)) {
+        if (!is_numeric($value) || ($levelId === 'custom' && $this->customAmountEnabled)) {
             return;
         }
 

@@ -48,10 +48,20 @@ class TestLevelAmountRule extends TestCase
     /**
      * @since TBD
      */
-    public function testPassesWhenLevelIdIsCustomRegardlessOfAmount(): void
+    public function testPassesWhenLevelIdIsCustomAndCustomAmountsAreEnabled(): void
     {
-        $rule = new LevelAmount([10.0, 25.0, 50.0, 100.0]);
+        $rule = new LevelAmount([10.0, 25.0, 50.0, 100.0], true);
 
         self::assertValidationRulePassed($rule, 10.01, 'amount', ['currency' => 'USD', 'levelId' => 'custom']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testFailsWhenLevelIdIsCustomAndCustomAmountsAreDisabled(): void
+    {
+        $rule = new LevelAmount([10.0, 25.0, 50.0, 100.0], false);
+
+        self::assertValidationRuleFailed($rule, 10.01, 'amount', ['currency' => 'USD', 'levelId' => 'custom']);
     }
 }

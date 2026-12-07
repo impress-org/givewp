@@ -216,6 +216,7 @@ class ValidateDonationFormRequestTest extends TestCase
         return [
             'gatewayId' => TestGateway::id(),
             'amount' => $amount,
+            'levelId' => 'custom',
             'currency' => 'USD',
             'firstName' => 'Bill',
             'lastName' => 'Murray',

@@ -401,7 +401,22 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
 
         $this->assertSame(10, $min->getSize());
         $this->assertTrue($this->_validator($attributes, 5)->fails());
-        $this->assertTrue($this->_validator($attributes, 10)->passes());
+        $this->assertTrue($this->_validator($attributes, 10, '1')->passes());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testRejectsTheCustomLevelIdWhenCustomAmountIsDisabled(): void
+    {
+        $attributes = [
+            'priceOption' => 'multi',
+            'levels' => [['value' => 25], ['value' => 10, 'checked' => true]],
+            'customAmount' => false,
+        ];
+
+        $this->assertTrue($this->_validator($attributes, 10.01, 'custom')->fails());
+        $this->assertTrue($this->_validator($attributes, 10, 'custom')->fails());
     }
 
     /**

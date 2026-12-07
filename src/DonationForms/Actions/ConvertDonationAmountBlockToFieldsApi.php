@@ -66,7 +66,7 @@ class ConvertDonationAmountBlockToFieldsApi
             }
 
             if ($priceOptions === 'multi') {
-                $amountRules[] = new LevelAmount(array_column($levels, 'value'));
+                $amountRules[] = new LevelAmount(array_column($levels, 'value'), $block->isCustomAmountEnabled());
             }
 
             if ($block->isCustomAmountEnabled() && $block->getCustomAmountMax() > 0) {
