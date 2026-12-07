@@ -48,6 +48,20 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     /**
      * @since TBD
      */
+    public function testCampaignAndDonationFormItemsAreListedTogetherBeforeUser(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+
+        $items = array_keys(array_filter($this->buildAdminBar()->get_nodes(), static function ($node) {
+            return 'new-content' === $node->parent;
+        }));
+
+        $this->assertSame(['new-give-campaign', 'new-give_forms', 'new-user'], array_slice($items, -3));
+    }
+
+    /**
+     * @since TBD
+     */
     public function testUsersWhoCannotCreateFormsGetNeitherItem(): void
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));

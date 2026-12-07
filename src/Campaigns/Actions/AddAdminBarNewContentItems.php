@@ -33,11 +33,25 @@ class AddAdminBarNewContentItems
             return;
         }
 
+        /*
+         * The admin bar lists items in the order they were added, and WordPress adds User after every post type.
+         * Re-adding the Donation Form and User items after Campaign keeps Campaign and Donation Form together.
+         */
+        $following = array_filter([$adminBar->get_node('new-give_forms'), $adminBar->get_node('new-user')]);
+
+        foreach ($following as $node) {
+            $adminBar->remove_node($node->id);
+        }
+
         $adminBar->add_node([
             'parent' => 'new-content',
             'id' => 'new-give-campaign',
             'title' => __('Campaign', 'give'),
             'href' => add_query_arg('new', 'campaign', CampaignsAdminPage::getUrl()),
         ]);
+
+        foreach ($following as $node) {
+            $adminBar->add_node((array)$node);
+        }
     }
 }
