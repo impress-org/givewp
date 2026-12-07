@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Limited the database tables dropped on uninstall and on multisite site
+  deletion to those whose names start with the GiveWP prefix, so tables of other
+  plugins such as Givebutter are left in place.
+timestamp: 2026-12-02T01:36:26.246Z

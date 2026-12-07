@@ -32,6 +32,7 @@ class AvatarRoute extends RouteAbstract
 
     /**
      * @since TBD Pass the uploaded file path, not its URL, to the attachment functions.
+     * @since 4.20.0.1 Stamp uploaded avatars with the donor ID for ownership checks.
      *
      * @inheritDoc
      *
@@ -83,6 +84,9 @@ class AvatarRoute extends RouteAbstract
 
             if (isset($upload['url'])) {
                 $attachmentId = (new CreateAttachmentFromUpload())($upload);
+
+                // Stamp the upload with the donor ID so ownership checks cover email-token sessions.
+                update_post_meta($attachmentId, '_give_donor_avatar_donor_id', give()->donorDashboard->getId());
 
                 return [
                     'id' => $attachmentId,

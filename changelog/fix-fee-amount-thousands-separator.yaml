@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where the recovered fee on a donation could show a much larger amount after the donation was completed, on sites whose currency uses a period as the thousands separator.
+timestamp: 2026-12-03T00:00:00.000Z
