@@ -310,4 +310,51 @@ class TestDonorRepository extends TestCase
         $this->assertNotNull($firstName);
         $this->assertSame('Bill', $firstName->meta_value);
     }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testInsertShouldLogDonorMetaThatFailsToSave(): void
+    {
+        $refuseFirstName = static function ($check, $donorId, $metaKey) {
+            return DonorMetaKeys::FIRST_NAME === $metaKey ? false : $check;
+        };
+        add_filter('add_donor_metadata', $refuseFirstName, 10, 3);
+
+        $donor = new Donor([
+            'name' => 'Bill Murray',
+            'firstName' => 'Bill',
+            'lastName' => 'Murray',
+            'email' => 'billMurray@givewp.com',
+        ]);
+
+        try {
+            (new DonorRepository())->insert($donor);
+        } finally {
+            remove_filter('add_donor_metadata', $refuseFirstName);
+        }
+
+        $logs = DB::table('give_log')->whereLike('data', 'Failed saving donor meta')->getAll();
+
+        $this->assertNotNull(DB::table('give_donors')->where('id', $donor->id)->get());
+        $this->assertCount(1, $logs);
+        $this->assertStringContainsString(DonorMetaKeys::FIRST_NAME, $logs[0]->data);
+        $this->assertStringContainsString('"donorId":' . $donor->id, $logs[0]->data);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testInsertShouldNotLogWhenDonorMetaSaves(): void
+    {
+        $logCount = DB::table('give_log')->count();
+
+        Donor::factory()->create();
+
+        $this->assertSame($logCount, DB::table('give_log')->count());
+    }
 }
