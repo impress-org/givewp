@@ -112,7 +112,11 @@ class LogContextSerializationTest extends TestCase
      */
     public function testThrowableIsLoggedByItsDetails()
     {
-        $exception = new RuntimeException('Gateway timed out', 42);
+        $exception = $this->makeException('donor@example.org');
+
+        $logged = $this->logContext(['exception' => $exception])['exception'];
+        $trace = $logged['Trace'];
+        unset($logged['Trace']);
 
         $this->assertSame(
             [
@@ -121,10 +125,19 @@ class LogContextSerializationTest extends TestCase
                 'Code' => 42,
                 'File' => __FILE__,
                 'Line' => $exception->getLine(),
-                'Trace' => $exception->getTraceAsString(),
             ],
-            $this->logContext(['exception' => $exception])['exception']
+            $logged
         );
+        $this->assertStringContainsString(__CLASS__ . '->makeException()', $trace);
+        $this->assertStringNotContainsString('donor@', $trace);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function makeException(string $email): RuntimeException
+    {
+        return new RuntimeException('Gateway timed out', 42);
     }
 
     /**

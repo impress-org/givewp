@@ -186,7 +186,7 @@ class Log
         $seen[$id] = true;
 
         /*
-         * Casting a Throwable would pull in its whole trace, call arguments included, so log its details instead.
+         * Casting a Throwable would pull in its whole trace, call arguments included, so log its details and a trace without arguments instead.
          */
         $data = $value instanceof Throwable
             ? [
@@ -194,11 +194,33 @@ class Log
                 'Code' => $value->getCode(),
                 'File' => $value->getFile(),
                 'Line' => $value->getLine(),
-                'Trace' => $value->getTraceAsString(),
+                'Trace' => $this->traceWithoutArguments($value),
             ]
             : (array)$value;
 
         return $this->serializeAndRedactContext(array_merge(['Object Class' => $type], $data), $path, $depth, $seen);
+    }
+
+    /**
+     * Writes the trace one frame per line like getTraceAsString(), without call arguments, which can hold donor
+     * details that key-based redaction can't see.
+     *
+     * @since TBD
+     */
+    private function traceWithoutArguments(Throwable $throwable): string
+    {
+        $lines = [];
+
+        foreach ($throwable->getTrace() as $index => $frame) {
+            $location = isset($frame['file']) ? "{$frame['file']}({$frame['line']})" : '[internal function]';
+            $function = ($frame['class'] ?? '') . ($frame['type'] ?? '') . ($frame['function'] ?? '');
+
+            $lines[] = "#$index $location: $function()";
+        }
+
+        $lines[] = '#' . count($lines) . ' {main}';
+
+        return implode("\n", $lines);
     }
 
     /**
