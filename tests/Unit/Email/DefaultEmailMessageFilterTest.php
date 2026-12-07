@@ -3,7 +3,10 @@
 namespace Give\Tests\Unit\Email;
 
 use Give\Tests\TestCase;
+use Give_Email_Access_Email;
 use Give_Email_Notification;
+use Give_Failed_Donation_Email;
+use Give_New_Donation_Email;
 use Give_New_Donor_Register_Email;
 use Give_New_Offline_Donation_Email;
 
@@ -20,6 +23,9 @@ class DefaultEmailMessageFilterTest extends TestCase
         return [
             'new offline donation' => [Give_New_Offline_Donation_Email::class, 'new-offline-donation'],
             'new donor register' => [Give_New_Donor_Register_Email::class, 'new-donor-register'],
+            'new donation' => [Give_New_Donation_Email::class, 'new-donation'],
+            'failed donation' => [Give_Failed_Donation_Email::class, 'failed-donation'],
+            'email access' => [Give_Email_Access_Email::class, 'email-access'],
         ];
     }
 
@@ -28,7 +34,7 @@ class DefaultEmailMessageFilterTest extends TestCase
      *
      * @dataProvider emailProvider
      */
-    public function testDefaultMessageFilterAppliesOutsideAdmin(string $class, string $id)
+    public function testDefaultMessageFilterAppliesOnceOutsideAdmin(string $class, string $id)
     {
         $this->assertFalse(is_admin());
 
