@@ -591,6 +591,40 @@ class Tests_Give_Import_Donations extends Give_Unit_Test_Case {
 	}
 
 	/**
+	 * Site formats without a year or with a time zone keep the parsing used before the site format was read.
+	 *
+	 * @since TBD
+	 */
+	public function test_imported_donation_date_falls_back_for_formats_without_a_year_or_with_a_time_zone() {
+		$cases = [
+			[ 'F j', 'October 27' ],
+			[ 'Y-m-d H:i:s P', '2022-10-27 09:15:00 +00:00' ],
+		];
+
+		foreach ( $cases as $key => $case ) {
+			list( $format, $date ) = $case;
+
+			update_option( 'date_format', $format );
+			give_import_donation_report_reset();
+
+			$import_setting = $this->get_import_setting();
+			$raw_key        = array_merge( $import_setting['raw_key'], [ 'post_time' ] );
+			$main_key       = give_get_raw_data_from_file( $this->csv_file, 0, 1, ',' );
+
+			$row_data    = $this->raw_data[0];
+			$row_data[1] = 300 + $key;
+			$row_data[4] = $date;
+			$row_data[]  = '';
+
+			$import_setting['donation_key'] = $key + 1;
+
+			$payment_id = give_save_import_donation_to_db( $raw_key, $row_data, $main_key[0], $import_setting );
+
+			$this->assertEquals( mysql2date( 'Y-m-d H:i:s', $date ), get_post_field( 'post_date', $payment_id ), "Donation dated {$date} with format {$format}." );
+		}
+	}
+
+	/**
 	 * Check if a purchase key can be found among the keys derivable from the given wall-clock seconds.
 	 *
 	 * @since 4.17.0

@@ -805,12 +805,17 @@ function give_save_import_donation_to_db( $raw_key, $row_data, $main_key = [], $
 		 * The donation exporter writes dates in the site's date format, and strtotime() reads every
 		 * slashed date as month/day/year, so read the site format first. A date that does not match
 		 * it exactly, such as a Y-m-d or month/day/year date with a day past the 12th, is parsed
-		 * as before.
+		 * as before. So is any date when the site format has no year (strtotime() fills in the
+		 * current one) or carries a time zone (strtotime() converts it).
 		 */
-		$site_date   = DateTime::createFromFormat( '!' . give_date_format(), $post_date );
-		$date_errors = DateTime::getLastErrors();
-		if ( $site_date && empty( $date_errors['warning_count'] ) && empty( $date_errors['error_count'] ) ) {
-			$post_date = $site_date->format( 'Y-m-d H:i:s' );
+		$site_format  = give_date_format();
+		$format_parts = preg_replace( '/\\\\./', '', $site_format );
+		if ( preg_match( '/[Yyo]/', $format_parts ) && ! preg_match( '/[eIOPpTZcrU]/', $format_parts ) ) {
+			$site_date   = DateTime::createFromFormat( '!' . $site_format, $post_date );
+			$date_errors = DateTime::getLastErrors();
+			if ( $site_date && empty( $date_errors['warning_count'] ) && empty( $date_errors['error_count'] ) ) {
+				$post_date = $site_date->format( 'Y-m-d H:i:s' );
+			}
 		}
 
 		if ( ! empty( $data['post_time'] ) ) {

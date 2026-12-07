@@ -959,7 +959,7 @@ if ( ! class_exists( 'Give_Import_Donations' ) ) {
 				sprintf(
 					/* translators: %s: today's date in the site's date format */
 					__( 'Donation dates are read in this site\'s date format, for example %s.', 'give' ),
-					date_i18n( give_date_format() )
+					( new DateTime( 'now', wp_timezone() ) )->format( give_date_format() )
 				)
 			);
 
