@@ -506,6 +506,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since TBD Name the added account, so only its webhook is set up.
      * @since 4.20.0 Add the nonce for the webhook setup request.
      * @since 4.19.1 Escape output.
      * @since 2.13.0
@@ -539,6 +540,9 @@ class AccountManagerSettingField
             'give'
         );
         $can_display = ! empty($_GET['stripe_account']) ? '0' : '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag set by the Stripe Connect return redirect; it changes no data.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only value set by the Stripe Connect return redirect; it is only echoed escaped and changes no data.
+        $addedAccountSlug = isset($_GET['stripe_account_slug']) && is_string($_GET['stripe_account_slug']) ?
+            sanitize_text_field(wp_unslash($_GET['stripe_account_slug'])) : '';
         ?>
         <div
             id="give-stripe-connected"
@@ -556,6 +560,12 @@ class AccountManagerSettingField
             echo esc_url_raw($redirectUrl); ?>"
             data-webhook-nonce="<?php
             echo esc_attr(wp_create_nonce(EnsureWebhookEndpointsController::ACTION)); ?>"
+            <?php
+            if ($addedAccountSlug) : ?>
+                data-account="<?php
+                echo esc_attr($addedAccountSlug); ?>"
+            <?php
+            endif; ?>
         >
         </div>
         <?php
