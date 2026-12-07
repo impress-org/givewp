@@ -73,6 +73,17 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 */
 		protected $recipient_email = '';
 
+		/**
+		 * Default email message before the default message filter runs.
+		 *
+		 * Emails that apply the default message filter to the final message in
+		 * get_email_message() fall back to this, so the filter runs only once.
+		 *
+		 * @since TBD
+		 * @var string
+		 */
+		protected $unfiltered_default_email_message = '';
+
 
 		/**
 		 * Setup email notification.
@@ -185,6 +196,8 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 				$this->config['default_email_subject'],
 				$this
 			);
+
+			$this->unfiltered_default_email_message = $this->config['default_email_message'];
 
 			/**
 			 * Filter the default email message.
