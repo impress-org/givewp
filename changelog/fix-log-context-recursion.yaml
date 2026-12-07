@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where an error being logged could stop a donation from completing
+timestamp: 2026-12-07T00:00:00.000Z

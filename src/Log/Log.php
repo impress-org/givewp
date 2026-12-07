@@ -5,6 +5,7 @@ namespace Give\Log;
 use Exception;
 use Give\Log\Helpers\Environment;
 use Give\Log\ValueObjects\LogType;
+use Throwable;
 
 /**
  * Class Log
@@ -66,6 +67,13 @@ use Give\Log\ValueObjects\LogType;
  */
 class Log
 {
+    /**
+     * Context nested deeper than this is replaced with a marker.
+     *
+     * @since TBD
+     */
+    private const MAX_DEPTH = 10;
+
     public function __call($name, $arguments)
     {
         list ($message, $context) = array_pad($arguments, 2, null);
@@ -111,9 +119,12 @@ class Log
     /**
      * Takes the context array, serializes it, and redacts sensitive data.
      *
+     * @since TBD Stop at object cycles and at MAX_DEPTH, and log a Throwable by its details instead of casting it.
      * @since 2.20.0
+     *
+     * @param array<int, true> $path IDs of the objects that contain this context, used to stop at a cycle.
      */
-    private function serializeAndRedactContext(array $context): array
+    private function serializeAndRedactContext(array $context, array $path = [], int $depth = 0): array
     {
         $redactedData = [];
 
@@ -125,21 +136,63 @@ class Log
                 }
             }
 
-            if (is_array($value)) {
-                $value = $this->serializeAndRedactContext($value);
-            } elseif (is_object($value)) {
-                $value = $this->serializeAndRedactContext(
-                    array_merge(
-                        ['Object Class' => get_class($value)],
-                        (array)$value
-                    )
-                );
+            if (is_array($value) || is_object($value)) {
+                $value = $this->serializeValue($value, $path, $depth + 1);
             }
 
             $redactedData[$key] = $value;
         }
 
         return $redactedData;
+    }
+
+    /**
+     * Serializes an array or object from the context, replacing a cycle or anything past MAX_DEPTH with a marker.
+     *
+     * The cycle check only covers the current path, so an object shared by sibling branches is written in full each
+     * time. A wide graph of shared objects is held back by MAX_DEPTH alone.
+     *
+     * @since TBD
+     *
+     * @param array|object     $value
+     * @param array<int, true> $path
+     *
+     * @return array|string
+     */
+    private function serializeValue($value, array $path, int $depth)
+    {
+        $type = is_object($value) ? get_class($value) : 'array';
+
+        if ($depth > self::MAX_DEPTH) {
+            return "[[max depth: $type]]";
+        }
+
+        if (is_array($value)) {
+            return $this->serializeAndRedactContext($value, $path, $depth);
+        }
+
+        $id = spl_object_id($value);
+
+        if (isset($path[$id])) {
+            return "[[recursion: $type]]";
+        }
+
+        $path[$id] = true;
+
+        /*
+         * Casting a Throwable would pull in its whole trace, call arguments included, so log its details instead.
+         */
+        $data = $value instanceof Throwable
+            ? [
+                'Message' => $value->getMessage(),
+                'Code' => $value->getCode(),
+                'File' => $value->getFile(),
+                'Line' => $value->getLine(),
+                'Trace' => $value->getTraceAsString(),
+            ]
+            : (array)$value;
+
+        return $this->serializeAndRedactContext(array_merge(['Object Class' => $type], $data), $path, $depth);
     }
 
     /**
