@@ -523,6 +523,51 @@ class Tests_Give_Import_Donations extends Give_Unit_Test_Case {
 	}
 
 	/**
+	 * Test that donation dates written in a day/month/year site format keep their day and month,
+	 * while dates in other formats still import as before.
+	 *
+	 * @since TBD
+	 */
+	public function test_imported_donation_date_is_read_in_the_site_date_format() {
+		update_option( 'date_format', 'd/m/Y' );
+		give_import_donation_report_reset();
+
+		$import_setting = $this->get_import_setting();
+		$raw_key        = array_merge( $import_setting['raw_key'], [ 'post_time' ] );
+		$main_key       = give_get_raw_data_from_file( $this->csv_file, 0, 1, ',' );
+		$row            = $this->raw_data[0];
+
+		$cases = [
+			// Site format, day past the 12th.
+			[ '27/10/2022', '09:15', '2022-10-27 09:15:00' ],
+			// Site format, day and month both 12 or under.
+			[ '10/11/2022', '14:30', '2022-11-10 14:30:00' ],
+			// Not the site format: Y-m-d.
+			[ '2022-03-05', '08:00', '2022-03-05 08:00:00' ],
+			// Not the site format: month/day/year with a day past the 12th.
+			[ '10/27/2021', '08:00', '2021-10-27 08:00:00' ],
+			// Not the site format: date and time in one column, no time column.
+			[ 'May 11, 2017 11:21 AM', '', '2017-05-11 11:21:00' ],
+		];
+
+		foreach ( $cases as $key => $case ) {
+			list( $date, $time, $expected ) = $case;
+
+			$row_data    = $row;
+			$row_data[1] = 100 + $key;
+			$row_data[4] = $date;
+			$row_data[]  = $time;
+
+			$import_setting['donation_key'] = $key + 1;
+
+			$payment_id = give_save_import_donation_to_db( $raw_key, $row_data, $main_key[0], $import_setting );
+
+			$this->assertNotEmpty( $payment_id, "Donation dated {$date} was not imported." );
+			$this->assertEquals( $expected, get_post_field( 'post_date', $payment_id ), "Donation dated {$date}." );
+		}
+	}
+
+	/**
 	 * Check if a purchase key can be found among the keys derivable from the given wall-clock seconds.
 	 *
 	 * @since 4.17.0
