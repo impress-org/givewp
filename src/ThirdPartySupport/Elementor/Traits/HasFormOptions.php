@@ -170,26 +170,36 @@ trait HasFormOptions
      */
     public function getStandaloneForms(): array
     {
-        return DB::table('posts')
-            ->select(
-                ['ID', 'id'],
-                ['post_title', 'title']
-            )
-            ->where('post_type', 'give_forms')
-            ->where('post_status', 'publish')
-            ->whereNotIn('ID', function (QueryBuilder $builder) {
-                $builder
-                    ->from('give_campaign_forms')
-                    ->select('form_id');
-            })
-            // Peer-to-Peer campaigns link their form through the campaign's own form_id
-            ->whereNotIn('ID', function (QueryBuilder $builder) {
-                $builder
-                    ->from('give_campaigns')
-                    ->select('form_id')
-                    ->where('campaign_type', CampaignType::CORE, '!=');
-            })
-            ->orderBy('post_title')
-            ->getAll();
+        try {
+            return DB::table('posts')
+                ->select(
+                    ['ID', 'id'],
+                    ['post_title', 'title']
+                )
+                ->where('post_type', 'give_forms')
+                ->where('post_status', 'publish')
+                ->whereNotIn('ID', function (QueryBuilder $builder) {
+                    $builder
+                        ->from('give_campaign_forms')
+                        ->select('form_id');
+                })
+                // Peer-to-Peer campaigns link their form through the campaign's own form_id
+                ->whereNotIn('ID', function (QueryBuilder $builder) {
+                    $builder
+                        ->from('give_campaigns')
+                        ->select('form_id')
+                        ->where('campaign_type', CampaignType::CORE, '!=');
+                })
+                ->orderBy('post_title')
+                ->getAll();
+        } catch (Exception $e) {
+            Log::error('getStandaloneForms error: ' . $e->getMessage(), [
+                'category' => 'Elementor',
+                'source' => 'Elementor form options',
+                'exception_class' => get_class($e),
+            ]);
+
+            return [];
+        }
     }
 }
