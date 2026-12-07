@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Restricted webhook setup after connecting a Stripe account to the newly
+  connected account, so a webhook endpoint an admin disabled on another
+  connected account stays disabled
+timestamp: 2026-12-07T23:02:27.830Z
