@@ -21,23 +21,24 @@ class AddAdminBarNewContentItems
      */
     public function __invoke(WP_Admin_Bar $adminBar)
     {
-        if (!$adminBar->get_node('new-give_forms')) {
-            return;
-        }
-
         /*
          * The admin bar lists items in the order they were added, so the form item is added again after the campaign
          * item to keep the two together. Core items are left where WordPress put them.
          */
+        $hasFormItem = (bool)$adminBar->get_node('new-give_forms');
         $adminBar->remove_node('new-give_forms');
 
-        if (UserPermissions::campaigns()->canCreate()) {
+        if ($adminBar->get_node('new-content') && UserPermissions::campaigns()->canCreate()) {
             $adminBar->add_node([
                 'parent' => 'new-content',
                 'id' => 'new-give-campaign',
                 'title' => __('Give Campaign', 'give'),
                 'href' => add_query_arg('new', 'campaign', CampaignsAdminPage::getUrl()),
             ]);
+        }
+
+        if (!$hasFormItem) {
+            return;
         }
 
         $adminBar->add_node([

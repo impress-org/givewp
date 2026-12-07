@@ -62,6 +62,24 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     /**
      * @since TBD
      */
+    public function testCampaignItemStaysWhenTheFormItemIsHidden(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        get_post_type_object('give_forms')->show_in_admin_bar = false;
+
+        try {
+            $adminBar = $this->buildAdminBar();
+        } finally {
+            get_post_type_object('give_forms')->show_in_admin_bar = true;
+        }
+
+        $this->assertNotNull($adminBar->get_node('new-give-campaign'));
+        $this->assertNull($adminBar->get_node('new-give_forms'));
+    }
+
+    /**
+     * @since TBD
+     */
     public function testUsersWhoCannotCreateFormsGetNeitherItem(): void
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
