@@ -60,6 +60,7 @@ abstract class StripeEventListener implements EventListener
             return Event::retrieve($eventId, $options);
         } catch (\Exception $e) {
             if ($this->isRetryableFetchFailure($e)) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $e is the previous exception, not output.
                 throw new RetryableEventFetchException('Unable to retrieve the Stripe webhook event.', 0, $e);
             }
 

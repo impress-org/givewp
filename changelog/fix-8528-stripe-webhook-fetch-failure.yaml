@@ -1,5 +1,4 @@
 significance: patch
 type: fix
-entry: Allow Stripe to retry webhooks when GiveWP temporarily cannot retrieve
-  the event.
+entry: Resolved an issue where a Stripe donation could stay in processing when GiveWP briefly could not reach Stripe
 timestamp: 2026-12-02T15:51:21.544Z
