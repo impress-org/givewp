@@ -80,6 +80,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
         require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
 
         $adminBar = new WP_Admin_Bar();
+        $adminBar->initialize();
         $adminBar->add_menus();
         do_action_ref_array('admin_bar_menu', [&$adminBar]);
 
