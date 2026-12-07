@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where donations exported from a site that shows dates as day/month/year were imported with the wrong date
+timestamp: 2026-12-07T00:00:00.000Z
