@@ -123,8 +123,9 @@ class Log
      * @since 2.20.0
      *
      * @param array<int, true> $path IDs of the objects that contain this context, used to stop at a cycle.
+     * @param array<int, true> $seen IDs of every object already written for this log entry.
      */
-    private function serializeAndRedactContext(array $context, array $path = [], int $depth = 0): array
+    private function serializeAndRedactContext(array $context, array $path = [], int $depth = 0, array &$seen = []): array
     {
         $redactedData = [];
 
@@ -137,7 +138,7 @@ class Log
             }
 
             if (is_array($value) || is_object($value)) {
-                $value = $this->serializeValue($value, $path, $depth + 1);
+                $value = $this->serializeValue($value, $path, $depth + 1, $seen);
             }
 
             $redactedData[$key] = $value;
@@ -147,19 +148,19 @@ class Log
     }
 
     /**
-     * Serializes an array or object from the context, replacing a cycle or anything past MAX_DEPTH with a marker.
-     *
-     * The cycle check only covers the current path, so an object shared by sibling branches is written in full each
-     * time. A wide graph of shared objects is held back by MAX_DEPTH alone.
+     * Serializes an array or object from the context, replacing a cycle, an object already written for this entry, or
+     * anything past MAX_DEPTH with a marker. Writing each object once keeps a large shared object graph from growing
+     * the entry past what memory allows.
      *
      * @since TBD
      *
      * @param array|object     $value
      * @param array<int, true> $path
+     * @param array<int, true> $seen
      *
      * @return array|string
      */
-    private function serializeValue($value, array $path, int $depth)
+    private function serializeValue($value, array $path, int $depth, array &$seen)
     {
         $type = is_object($value) ? get_class($value) : 'array';
 
@@ -168,7 +169,7 @@ class Log
         }
 
         if (is_array($value)) {
-            return $this->serializeAndRedactContext($value, $path, $depth);
+            return $this->serializeAndRedactContext($value, $path, $depth, $seen);
         }
 
         $id = spl_object_id($value);
@@ -177,7 +178,12 @@ class Log
             return "[[recursion: $type]]";
         }
 
+        if (isset($seen[$id])) {
+            return "[[repeated: $type]]";
+        }
+
         $path[$id] = true;
+        $seen[$id] = true;
 
         /*
          * Casting a Throwable would pull in its whole trace, call arguments included, so log its details instead.
@@ -192,7 +198,7 @@ class Log
             ]
             : (array)$value;
 
-        return $this->serializeAndRedactContext(array_merge(['Object Class' => $type], $data), $path, $depth);
+        return $this->serializeAndRedactContext(array_merge(['Object Class' => $type], $data), $path, $depth, $seen);
     }
 
     /**

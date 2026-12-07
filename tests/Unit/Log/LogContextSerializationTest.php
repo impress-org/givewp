@@ -53,6 +53,45 @@ class LogContextSerializationTest extends TestCase
     /**
      * @since TBD
      */
+    public function testObjectSharedBySiblingsIsWrittenOnce()
+    {
+        $shared = new stdClass();
+        $shared->name = 'shared';
+
+        $pair = $this->logContext(['pair' => ['first' => $shared, 'second' => $shared]])['pair'];
+
+        $this->assertSame(['Object Class' => 'stdClass', 'name' => 'shared'], $pair['first']);
+        $this->assertSame('[[repeated: stdClass]]', $pair['second']);
+    }
+
+    /**
+     * Each level points to the next level eight times, so writing shared objects out every time would take 8^9
+     * entries and run out of memory.
+     *
+     * @since TBD
+     */
+    public function testWideSharedObjectGraphStaysSmall()
+    {
+        $node = new stdClass();
+
+        for ($level = 0; $level < 9; $level++) {
+            $parent = new stdClass();
+
+            for ($child = 0; $child < 8; $child++) {
+                $parent->{"child$child"} = $node;
+            }
+
+            $node = $parent;
+        }
+
+        $context = $this->logContext(['root' => $node]);
+
+        $this->assertSame('[[repeated: stdClass]]', $context['root']['child1']);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testContextDeeperThanTheLimitIsMarked()
     {
         $value = ['end'];
