@@ -210,7 +210,7 @@ class Give_DB_Meta extends Give_DB {
 			 * The record that owns the meta is still saved when its meta is not, so a failure is logged for someone to
 			 * look into. A unique key that already exists also returns false, which is expected.
 			 */
-			if ( false === $meta_id && ! $unique ) {
+			if ( false === $meta_id && ( ! $unique || ! metadata_exists( $this->meta_type, $id, $meta_key ) ) ) {
 				\Give\Log\Log::error(
 					"Failed saving {$this->meta_type} meta",
 					[

@@ -86,10 +86,11 @@ class Tests_Donor_Meta extends Give_Unit_Test_Case {
 
 		try {
 			$this->assertFalse( give()->donor_meta->add_meta( $this->_donor_id, 'refused_key', 'value' ) );
+			$this->assertFalse( give()->donor_meta->add_meta( $this->_donor_id, 'refused_unique_key', 'value', true ) );
 		} finally {
 			remove_filter( 'add_donor_metadata', $refuse );
 		}
 
-		$this->assertSame( $log_count + 1, \Give\Framework\Database\DB::table( 'give_log' )->count() );
+		$this->assertSame( $log_count + 2, \Give\Framework\Database\DB::table( 'give_log' )->count() );
 	}
 }
