@@ -13,7 +13,6 @@ use Give\Campaigns\Actions\CreateDefaultCampaignForm;
 use Give\Campaigns\Actions\FormInheritsCampaignGoal;
 use Give\Campaigns\Actions\LoadCampaignAdminOptions;
 use Give\Campaigns\Actions\PreventDeleteDefaultForm;
-use Give\Campaigns\Actions\ReplaceGiveFormsCptLabels;
 use Give\Campaigns\Actions\UnarchiveCampaignFormAsPublishStatus;
 use Give\Campaigns\ListTable\Routes\DeleteCampaignListTable;
 use Give\Campaigns\ListTable\Routes\GetCampaignsListTable;
@@ -61,7 +60,7 @@ class ServiceProvider implements ServiceProviderInterface
     public function boot(): void
     {
         $this->registerMenus();
-        $this->replaceGiveFormsCptLabels();
+        $this->registerAdminBarItems();
         $this->registerActions();
         $this->setupCampaignPages();
         $this->registerMigrations();
@@ -175,11 +174,12 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since TBD Renamed from replaceGiveFormsCptLabels(). Donation forms keep their own labels, and campaigns get their own item in the admin bar's "New" menu.
      * @since 4.0.0
      */
-    private function replaceGiveFormsCptLabels()
+    private function registerAdminBarItems()
     {
-        Hooks::addFilter('give_forms_labels', ReplaceGiveFormsCptLabels::class);
+        Hooks::addAction('admin_bar_menu', Actions\AddAdminBarNewContentItems::class, '__invoke', 80);
     }
 
     /**
