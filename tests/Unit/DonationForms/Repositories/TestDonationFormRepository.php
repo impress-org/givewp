@@ -482,6 +482,26 @@ final class TestDonationFormRepository extends TestCase
     /**
      * @since TBD
      */
+    public function testGetFormSchemaFromBlocksKeepsBaseLevelPricesWhenOnlyOneCurrencyIsOffered(): void
+    {
+        $form = $this->createMultiLevelForm();
+
+        add_filter('givewp_donation_forms_honeypot_enabled', '__return_false');
+
+        add_action('givewp_donation_form_schema', static function (Form $schema) {
+            $schema->currencySwitcherSettings(new CurrencySwitcherSetting('EUR', 0.92, [], 2));
+            $schema->getNodeByName('currency')->defaultValue('EUR');
+        });
+
+        $rule = $form->schema()->getNodeByName('amount')->getValidationRules()->getRule(LevelAmount::id());
+
+        self::assertValidationRulePassed($rule, '100', 'amount', ['currency' => 'EUR', 'levelId' => '3']);
+        self::assertValidationRuleFailed($rule, '92', 'amount', ['currency' => 'EUR', 'levelId' => '3']);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testGetFormSchemaFromBlocksKeepsBaseLevelPricesWithoutCurrencySwitcher(): void
     {
         $form = $this->createMultiLevelForm();

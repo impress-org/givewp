@@ -507,7 +507,8 @@ class DonationFormRepository
 
     /**
      * The level amount rule is built before Currency Switcher adds its settings to the form, so it is replaced
-     * here with a copy that knows the exchange rates. Nothing is added when the amount has no such rule.
+     * here with a copy that knows the exchange rates. Nothing is added when the amount has no such rule, or when the form offers a single currency, whose
+     * level prices the form shows unconverted.
      *
      * @since TBD
      */
@@ -518,7 +519,8 @@ class DonationFormRepository
         /** @var Amount|null $amountNode */
         $amountNode = $form->getNodeByName('amount');
 
-        if (!$settings || !$amountNode) {
+        // The form only converts the level prices when it offers more than one currency.
+        if (count($settings) <= 1 || !$amountNode) {
             return;
         }
 
