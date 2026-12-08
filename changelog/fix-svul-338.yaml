@@ -1,0 +1,5 @@
+significance: patch
+type: security
+entry: Improved handling of donor-supplied text on the donor wall and campaign
+  blocks.
+timestamp: 2026-12-03T21:40:28.000Z
