@@ -299,3 +299,29 @@ jobs:
 
             -   name: Run Tests
                 run: npm run test:php
+
+    # One check with a fixed name for the branch ruleset to require. The two jobs above report one
+    # check per matrix combination, and those names change whenever a PHP, MySQL or WordPress
+    # version does; a ruleset that names them would then wait for checks that never report.
+    # `if: always()` makes this job run, and fail, when a test job failed or was cancelled:
+    # without it the job would be skipped, and a required check that is skipped counts as passed.
+    tests-pass:
+        name: WordPress Tests pass
+        if: always()
+        needs: [ test, test-mariadb ]
+        runs-on: ubuntu-24.04
+
+        # The job reads the results of the jobs it needs, nothing else.
+        permissions: { }
+
+        steps:
+            -   name: Check the test jobs
+                env:
+                    RESULTS: ${{ join(needs.*.result, ' ') }}
+                run: |
+                    for result in $RESULTS; do
+                        if [ "$result" != "success" ]; then
+                            echo "::error::A test job ended with '$result'."
+                            exit 1
+                        fi
+                    done
