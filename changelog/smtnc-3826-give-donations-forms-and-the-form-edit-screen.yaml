@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Corrected the status conversion for option-based forms, so private,
+  pending and trashed forms no longer cause a fatal error on the Forms list and
+  the form edit screen.
+timestamp: 2026-12-08T02:53:02.476Z
