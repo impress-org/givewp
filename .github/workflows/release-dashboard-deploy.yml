@@ -87,7 +87,7 @@ jobs:
             # release.
             -   name: Merge the release into master and master back into develop
                 id: merge
-                uses: stellarwp/plugin-toolbox/.github/actions/release-merge@b0a001422649a6ee54de08c7749943f6446f0642
+                uses: stellarwp/plugin-toolbox/.github/actions/release-merge@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     branch: ${{ inputs.branch }}
                     # The commit the run was started on: the environment's approval may come long
@@ -157,7 +157,7 @@ jobs:
             # Pinned to the same commit as release-merge: the two write one list to the job summary.
             -   name: Publish the GitHub release
                 id: release
-                uses: stellarwp/plugin-toolbox/.github/actions/release-publish@b0a001422649a6ee54de08c7749943f6446f0642
+                uses: stellarwp/plugin-toolbox/.github/actions/release-publish@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     version: ${{ steps.merge.outputs.version }}
                     target: ${{ steps.merge.outputs.base-sha }}

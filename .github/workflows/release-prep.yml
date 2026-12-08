@@ -66,7 +66,7 @@ jobs:
             # Pinned to the head of stellarwp/plugin-toolbox#41, which shows the commit and the branch as
             # links in the job summary; the tag check is from its PR #12, the branch check from its PR #8.
             # Switch to @v1 once plugin-toolbox publishes a release.
-            -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@b0a001422649a6ee54de08c7749943f6446f0642
+            -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     branch: ${{ inputs.branch }}
                     version: ${{ inputs.version }}
