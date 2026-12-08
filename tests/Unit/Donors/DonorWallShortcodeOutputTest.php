@@ -104,8 +104,11 @@ final class DonorWallShortcodeOutputTest extends TestCase
         ]);
 
         // The template prints the donor record's own name, not the donation's billing name meta.
+        // The donor factory gives about one donor in five a random avatar, and the template shows an
+        // avatar before it looks for a Gravatar, so the avatar is cleared to keep the test deterministic.
         $donor = $donation->donor;
         $donor->name = '[' . self::TAG . '] Lovelace';
+        $donor->avatarId = 0;
         $donor->save();
 
         $html = $this->renderContent('<!-- wp:give/donor-wall /-->');
