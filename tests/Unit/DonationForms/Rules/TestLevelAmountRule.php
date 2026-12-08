@@ -123,6 +123,28 @@ class TestLevelAmountRule extends TestCase
     /**
      * @since TBD
      */
+    public function testAsksTheDonorToReloadTheFormWhenAConvertedPriceDoesNotMatch(): void
+    {
+        $rule = $this->ruleWithSwitcher([10.0, 25.0], new CurrencySwitcherSetting('EUR', 0.92));
+
+        self::assertStringContainsString('reload the form', $this->failureMessage($rule, '9.00', 'EUR'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testKeepsThePriceMessageForTheBaseCurrencyAndFormsWithoutCurrencySwitcher(): void
+    {
+        $withSwitcher = $this->ruleWithSwitcher([10.0, 25.0], new CurrencySwitcherSetting('EUR', 0.92));
+        $withoutSwitcher = new LevelAmount([10.0, 25.0]);
+
+        self::assertStringContainsString('must match the price', $this->failureMessage($withSwitcher, '9.00', 'USD'));
+        self::assertStringContainsString('must match the price', $this->failureMessage($withoutSwitcher, '9.00', 'USD'));
+    }
+
+    /**
+     * @since TBD
+     */
     public function testRequiresTheExactBasePriceWhenTheBaseCurrencySettingHoldsARateOfOne(): void
     {
         $rule = $this->ruleWithSwitcher(
@@ -183,5 +205,19 @@ class TestLevelAmountRule extends TestCase
     private function ruleWithSwitcher(array $levels, CurrencySwitcherSetting ...$settings): LevelAmount
     {
         return (new LevelAmount($levels))->withCurrencySwitcherSettings('USD', ...$settings);
+    }
+
+    /**
+     * The message the rule fails with for a level 0 claim.
+     */
+    private function failureMessage(LevelAmount $rule, string $amount, string $currency): string
+    {
+        $message = '';
+
+        $rule($amount, static function (string $error) use (&$message) {
+            $message = $error;
+        }, 'amount', ['currency' => $currency, 'levelId' => '0']);
+
+        return $message;
     }
 }

@@ -93,7 +93,8 @@ class LevelAmount implements ValidationRule
     }
 
     /**
-     * @since 4.20.0.2 Compare with the level price converted to the submitted currency when the form uses Currency Switcher.
+     * @since 4.20.0.2 Compare with the level price converted to the submitted currency when the form uses Currency Switcher,
+     *                 and ask the donor to reload the form when a converted price does not match.
      */
     public function __invoke($value, Closure $fail, string $key, array $values)
     {
@@ -103,10 +104,27 @@ class LevelAmount implements ValidationRule
             return;
         }
 
-        if (!$this->matchesClaimedLevel((string)$value, $levelId, $this->submittedCurrency($values))) {
-            /* translators: %s: Field label */
-            $fail(sprintf(__('%s must match the price of the selected donation level', 'give'), '{field}'));
+        $currency = $this->submittedCurrency($values);
+
+        if (!$this->matchesClaimedLevel((string)$value, $levelId, $currency)) {
+            $fail($this->failureMessage($currency));
         }
+    }
+
+    /**
+     * A converted price depends on an exchange rate that can be updated while the donor fills in the form, so
+     * the donor is told to reload the form instead of being shown a message about a price they cannot see.
+     *
+     * @since TBD
+     */
+    protected function failureMessage(string $currency): string
+    {
+        if ($this->isConvertedCurrency($currency)) {
+            return __('The exchange rate for the selected currency may have changed. Please reload the form and try again.', 'give');
+        }
+
+        /* translators: %s: Field label */
+        return sprintf(__('%s must match the price of the selected donation level', 'give'), '{field}');
     }
 
     /**
