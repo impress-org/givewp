@@ -30,6 +30,20 @@ trait ParsesAmountAsMoney
     }
 
     /**
+     * @since TBD
+     *
+     * @return int|null The amount in the minor units of the currency, or null when it cannot be parsed as money in the currency.
+     */
+    protected function parseAmountInMinorUnits(string $amount, string $currency): ?int
+    {
+        try {
+            return (int)Money::fromDecimal($amount, $currency)->formatToMinorAmount();
+        } catch (Exception $e) {
+            return null;
+        }
+    }
+
+    /**
      * The currency submitted with the amount, or the site currency when none is submitted.
      *
      * @since 4.19.0.2

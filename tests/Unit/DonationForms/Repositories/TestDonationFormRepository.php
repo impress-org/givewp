@@ -8,6 +8,7 @@ use Give\DonationForms\Factories\DonationFormFactory;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Repositories\DonationFormRepository;
 use Give\DonationForms\Rules\CurrencyRule;
+use Give\DonationForms\Rules\LevelAmount;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Donors\Models\Donor;
@@ -453,5 +454,60 @@ final class TestDonationFormRepository extends TestCase
 
         self::assertValidationRulePassed($rule, 'USD');
         self::assertValidationRuleFailed($rule, 'EUR');
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testGetFormSchemaFromBlocksConvertsLevelPricesWithCurrencySwitcherRates(): void
+    {
+        $form = $this->createMultiLevelForm();
+
+        add_filter('givewp_donation_forms_honeypot_enabled', '__return_false');
+
+        add_action('givewp_donation_form_schema', static function (Form $schema) {
+            $schema->currencySwitcherSettings(
+                new CurrencySwitcherSetting('USD', 0, [], 2),
+                new CurrencySwitcherSetting('EUR', 0.92, [], 2)
+            );
+        });
+
+        $rule = $form->schema()->getNodeByName('amount')->getValidationRules()->getRule(LevelAmount::id());
+
+        self::assertValidationRulePassed($rule, '92', 'amount', ['currency' => 'EUR', 'levelId' => '3']);
+        self::assertValidationRuleFailed($rule, '9.2', 'amount', ['currency' => 'EUR', 'levelId' => '3']);
+        self::assertValidationRulePassed($rule, '100', 'amount', ['currency' => 'USD', 'levelId' => '3']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testGetFormSchemaFromBlocksKeepsBaseLevelPricesWithoutCurrencySwitcher(): void
+    {
+        $form = $this->createMultiLevelForm();
+
+        add_filter('givewp_donation_forms_honeypot_enabled', '__return_false');
+
+        $rule = $form->schema()->getNodeByName('amount')->getValidationRules()->getRule(LevelAmount::id());
+
+        self::assertValidationRulePassed($rule, '100', 'amount', ['currency' => 'USD', 'levelId' => '3']);
+        self::assertValidationRuleFailed($rule, '92', 'amount', ['currency' => 'USD', 'levelId' => '3']);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function createMultiLevelForm(): DonationForm
+    {
+        $form = DonationForm::factory()->create();
+
+        $form->blocks->findByName('givewp/donation-amount')
+            ->setAttribute('priceOption', 'multi')
+            ->setAttribute('customAmount', false)
+            ->setAttribute('levels', [['value' => 10], ['value' => 25], ['value' => 50], ['value' => 100]]);
+
+        $form->save();
+
+        return $form;
     }
 }

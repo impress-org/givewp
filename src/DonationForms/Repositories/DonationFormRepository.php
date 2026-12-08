@@ -7,12 +7,14 @@ use Give\DonationForms\Actions\ConvertDonationFormBlocksToFieldsApi;
 use Give\DonationForms\DonationQuery;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Rules\CurrencyRule;
+use Give\DonationForms\Rules\LevelAmount;
 use Give\DonationForms\ValueObjects\DonationFormMetaKeys;
 use Give\Donations\ValueObjects\DonationMetaKeys;
 use Give\Framework\Blocks\BlockCollection;
 use Give\Framework\Database\DB;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
+use Give\Framework\FieldsAPI\Amount;
 use Give\Framework\FieldsAPI\DonationForm as DonationFormNode;
 use Give\Framework\FieldsAPI\Exceptions\NameCollisionException;
 use Give\Framework\FieldsAPI\Hidden;
@@ -440,6 +442,7 @@ class DonationFormRepository
     }
 
     /**
+     * @since TBD Convert the level amount rule's prices with the form's Currency Switcher exchange rates.
      * @since 4.19.0.1 Build the currency rule from the form's supported currencies.
      * @since 3.0.0
      * @throws NameCollisionException
@@ -497,7 +500,38 @@ class DonationFormRepository
             );
         }
 
+        $this->applyCurrencySwitcherToLevelAmountRule($form, $formId);
+
         return $form;
+    }
+
+    /**
+     * The level amount rule is built before Currency Switcher adds its settings to the form, so it is replaced
+     * here with a copy that knows the exchange rates. Nothing is added when the amount has no such rule.
+     *
+     * @since TBD
+     */
+    private function applyCurrencySwitcherToLevelAmountRule(DonationFormNode $form, int $formId): void
+    {
+        $settings = $form->getCurrencySwitcherSettings();
+
+        /** @var Amount|null $amountNode */
+        $amountNode = $form->getNodeByName('amount');
+
+        if (!$settings || !$amountNode) {
+            return;
+        }
+
+        $rule = $amountNode->getValidationRules()->getRule(LevelAmount::id());
+
+        if (!$rule instanceof LevelAmount) {
+            return;
+        }
+
+        $amountNode->getValidationRules()->replaceRule(
+            LevelAmount::id(),
+            $rule->withCurrencySwitcherSettings(give_get_currency($formId), ...$settings)
+        );
     }
 
     /**
