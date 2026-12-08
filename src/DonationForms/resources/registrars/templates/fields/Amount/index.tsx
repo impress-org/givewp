@@ -51,7 +51,7 @@ export default function Amount({
             );
             setValue(name, defaultAmount);
 
-            const defaultIndex = levels.findIndex((level) => level.value === defaultValue);
+            const defaultIndex = levels.findIndex((level) => Number(level.value) === Number(defaultValue));
             if (defaultIndex !== -1) {
                 setValue('levelId', defaultIndex.toString());
             } else if (allowCustomAmount) {
