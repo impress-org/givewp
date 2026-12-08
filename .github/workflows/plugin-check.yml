@@ -31,7 +31,7 @@ jobs:
             pull-requests: write
         # Pinned to a commit, like the other plugin-toolbox calls. Switch to @v1 once plugin-toolbox
         # publishes a release. To take a toolbox change, bump the commit here.
-        uses: stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml@2a409f7161ce1518dca9b82c5ef302b81293f835
+        uses: stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml@0be6d297f65cc9be063c330e0a387a74715b91c4
         with:
             plugin-slug: give
             # The pup release the release build uses (composer.json), so the check builds the same way.
@@ -40,3 +40,6 @@ jobs:
             # webpack's filesystem cache (see webpack.config.js). Outside node_modules, because pup
             # build runs npm ci and npm ci deletes node_modules first.
             cache-paths: .cache/webpack
+            # Checking the Give plugin needs about 540 MB. WP-CLI 3 allows 256M by default, and the check
+            # then stops with an empty results file.
+            memory-limit: 1G
