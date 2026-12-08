@@ -1,5 +1,7 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from './utils/donation-form';
+import {createCampaignWithForm} from './utils/campaign';
+import {amountBlock, donate, recordedDonation, setLevels} from './utils/donation-level';
 import {editForm} from './utils/form';
 import {createStandaloneForm} from './utils/standalone-form';
 import {wp} from './utils/wp-cli';
@@ -69,5 +71,23 @@ test.describe('Recurring add-on', () => {
         );
 
         expect(subscription).toBe('active:0');
+    });
+
+    test('a subscription records the level picked on its first donation', async ({page, requestUtils}) => {
+        const {formId} = await createCampaignWithForm(requestUtils);
+
+        await setLevels(requestUtils, formId, [{value: '10', checked: true}, {value: '25'}, {value: '50'}]);
+        await editForm(requestUtils, formId, (form) => {
+            Object.assign(amountBlock(form).attributes, {
+                recurringEnabled: true,
+                recurringBillingPeriodOptions: ['month'],
+                recurringEnableOneTimeDonations: false,
+            });
+        });
+
+        await page.context().clearCookies();
+        await donate(page, formId, (form) => form.getByRole('radio', {name: '$25.00'}).click());
+
+        expect(recordedDonation(formId)).toBe('1|25.00|USD');
     });
 });
