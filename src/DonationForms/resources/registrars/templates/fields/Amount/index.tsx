@@ -2,11 +2,16 @@ import {useCallback} from '@wordpress/element';
 import type {AmountProps} from '@givewp/forms/propTypes';
 import CustomAmount from './CustomAmount';
 import {useEffect, useState} from 'react';
-import {getAmountLevelsWithCurrencySettings, getDefaultAmountWithCurrencySettings} from './withCurrencySettings';
+import {
+    getAmountLevelsWithCurrencySettings,
+    getDefaultAmountWithCurrencySettings,
+    getLevelAmountWithCurrencySettings,
+} from './withCurrencySettings';
 import DonationAmountCurrency from './DonationAmountCurrency';
 import DonationAmountLevels from './DonationAmountLevels';
 
 /**
+ * @since TBD Keep the level id in block order and the selected level's price exact when the currency changes.
  * @since 3.22.0 updated default custom amount value to respect level amounts
  * @since 3.12.0 Update default level when having distinct default currency
  * @since 3.0.0
@@ -31,7 +36,7 @@ export default function Amount({
         !levelsHaveDefaultCustomAmountValue ? defaultCustomAmountValue : ''
     );
     const {useWatch, useFormContext, useDonationFormSettings} = window.givewp.form.hooks;
-    const {setValue} = useFormContext();
+    const {setValue, getValues} = useFormContext();
     const {currencySwitcherSettings} = useDonationFormSettings();
 
     const currency = useWatch({name: 'currency'});
@@ -46,7 +51,7 @@ export default function Amount({
             );
             setValue(name, defaultAmount);
 
-            const defaultIndex = levels.findIndex((level) => level.value === defaultAmount);
+            const defaultIndex = levels.findIndex((level) => level.value === defaultValue);
             if (defaultIndex !== -1) {
                 setValue('levelId', defaultIndex.toString());
             } else if (allowCustomAmount) {
@@ -78,6 +83,25 @@ export default function Amount({
         [customAmountValue]
     );
 
+    const updateAmountForCurrency = useCallback(
+        (convertedAmount: number, selectedCurrency: string) => {
+            const levelAmount = getLevelAmountWithCurrencySettings(
+                levels,
+                getValues('levelId'),
+                selectedCurrency,
+                currencySwitcherSettings
+            );
+
+            if (levelAmount === undefined) {
+                updateCustomAmount(convertedAmount);
+                return;
+            }
+
+            setValue(name, levelAmount);
+        },
+        [updateCustomAmount]
+    );
+
     return (
         <>
             <div className="givewp-fields-amount__input-label-container">
@@ -87,7 +111,7 @@ export default function Amount({
 
                 <DonationAmountCurrency
                     currencySettings={currencySwitcherSettings}
-                    onCurrencyAmountChange={updateCustomAmount}
+                    onCurrencyAmountChange={updateAmountForCurrency}
                 />
             </div>
 

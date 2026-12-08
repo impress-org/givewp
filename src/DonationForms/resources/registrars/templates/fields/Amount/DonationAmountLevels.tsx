@@ -13,11 +13,13 @@ type DonationAmountLevelsProps = {
 };
 
 type GroupedLevels = {
-    labeled: Level[];
-    unlabeled: Level[];
+    labeled: IndexedLevel[];
+    unlabeled: IndexedLevel[];
 };
 
 type Level = {label: string | null; value: number; checked?: boolean};
+
+type IndexedLevel = Level & {originalIndex: number};
 
 /**
  * Prefer the level marked as checked in the form builder when amounts are duplicated.
@@ -43,6 +45,7 @@ function getSelectedLevelIndex(levels: Level[], amount: unknown): number {
 }
 
 /**
+ * @since TBD Send the level's position in the block, not its display position, to onLevelClick.
  * @since 4.16.5 Track the selected level by index to support duplicate amounts.
  * @since 4.3.0 Add proper roles and ARIA attributes
  * @since 3.12.0 add level descriptions.
@@ -54,9 +57,9 @@ export default function DonationAmountLevels({name, currency, levels, onLevelCli
     const formatter = useCurrencyFormatter(currency);
 
     const groupedLevels: GroupedLevels = levels.reduce(
-        (acc: GroupedLevels, level) => {
+        (acc: GroupedLevels, level, originalIndex) => {
             const key = level.label ? 'labeled' : 'unlabeled';
-            acc[key].push(level);
+            acc[key].push({...level, originalIndex});
             return acc;
         },
         {labeled: [], unlabeled: []}
@@ -102,7 +105,7 @@ export default function DonationAmountLevels({name, currency, levels, onLevelCli
                             aria-checked={selected}
                             onClick={() => {
                                 setSelectedIndex(index);
-                                onLevelClick(level.value, index);
+                                onLevelClick(level.value, level.originalIndex);
                             }}
                             key={index}
                         >

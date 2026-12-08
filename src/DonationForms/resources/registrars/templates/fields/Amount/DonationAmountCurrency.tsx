@@ -2,11 +2,12 @@ import {CurrencySwitcherSetting} from '@givewp/forms/types';
 import CurrencySwitcher, {calculateCurrencyAmount} from './CurrencySwitcher';
 
 /**
+ * @since TBD Pass the selected currency to onCurrencyAmountChange.
  * @since 3.0.0
  */
 export default function DonationAmountCurrency({currencySettings, onCurrencyAmountChange}: {
     currencySettings: CurrencySwitcherSetting[],
-    onCurrencyAmountChange?: (amount: number) => void
+    onCurrencyAmountChange?: (amount: number, currency: string) => void
 }) {
     const {useWatch, useCurrencyFormatter, useFormContext} = window.givewp.form.hooks;
     const {setValue, getValues} = useFormContext();
@@ -32,7 +33,7 @@ export default function DonationAmountCurrency({currencySettings, onCurrencyAmou
                 setValue('currency', selectedCurrency);
                 setValue('amount', currencyAmount);
 
-                onCurrencyAmountChange(currencyAmount);
+                onCurrencyAmountChange(currencyAmount, selectedCurrency);
             }}
         />
     ) : (
