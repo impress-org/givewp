@@ -15,6 +15,47 @@ class BlockRenderControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * Asset file the embed script enqueue reads instead of the built script's modification time.
+     */
+    private const EMBED_ASSET_FILE = GIVE_PLUGIN_DIR . 'build/donationFormBlockApp.asset.php';
+
+    /**
+     * @var bool Whether setUp() wrote the placeholder asset file.
+     */
+    private $createdAssetPlaceholder = false;
+
+    /**
+     * Rendering the block enqueues the embed script, and the PHP test workflows do not run the asset build.
+     * A placeholder asset file is written only when the build has not produced one.
+     *
+     * @since TBD
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        if (file_exists(self::EMBED_ASSET_FILE)) {
+            return;
+        }
+
+        wp_mkdir_p(dirname(self::EMBED_ASSET_FILE));
+        file_put_contents(self::EMBED_ASSET_FILE, "<?php return ['dependencies' => [], 'version' => '0.0.0'];\n");
+        $this->createdAssetPlaceholder = true;
+    }
+
+    /**
+     * @since TBD
+     */
+    public function tearDown(): void
+    {
+        if ($this->createdAssetPlaceholder) {
+            unlink(self::EMBED_ASSET_FILE);
+        }
+
+        parent::tearDown();
+    }
+
+    /**
      * @since 4.1.0
      *
      * @throws Exception
