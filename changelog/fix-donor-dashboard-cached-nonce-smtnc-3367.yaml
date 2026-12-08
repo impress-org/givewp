@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Fixed the donor dashboard showing the login screen again, or failing to
+  load donor data, on sites with page caching.
+timestamp: 2026-12-02T18:20:27.422Z
