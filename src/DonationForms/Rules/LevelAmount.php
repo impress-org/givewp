@@ -177,12 +177,15 @@ class LevelAmount implements ValidationRule
     }
 
     /**
-     * Whether the currency has a Currency Switcher exchange rate to convert the level prices with.
+     * Whether the level prices are converted to the currency: it has a Currency Switcher exchange rate and is
+     * not the base currency, whose prices are never converted, whatever rate its setting holds.
      *
      * @since TBD
      */
     protected function isConvertedCurrency(string $currency): bool
     {
-        return isset($this->currencySettings[$currency]) && $this->currencySettings[$currency]->getExchangeRate() > 0;
+        return $currency !== $this->baseCurrency
+            && isset($this->currencySettings[$currency])
+            && $this->currencySettings[$currency]->getExchangeRate() > 0;
     }
 }

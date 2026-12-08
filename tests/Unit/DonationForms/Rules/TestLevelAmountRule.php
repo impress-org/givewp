@@ -123,6 +123,21 @@ class TestLevelAmountRule extends TestCase
     /**
      * @since TBD
      */
+    public function testRequiresTheExactBasePriceWhenTheBaseCurrencySettingHoldsARateOfOne(): void
+    {
+        $rule = $this->ruleWithSwitcher(
+            [10.0, 25.0, 50.0, 100.0],
+            new CurrencySwitcherSetting('USD', 1),
+            new CurrencySwitcherSetting('EUR', 0.92)
+        );
+
+        self::assertValidationRulePassed($rule, '100', 'amount', ['currency' => 'USD', 'levelId' => '3']);
+        self::assertValidationRuleFailed($rule, '99.99', 'amount', ['currency' => 'USD', 'levelId' => '3']);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testRequiresTheExactBasePriceForTheBaseCurrencySetting(): void
     {
         $rule = $this->ruleWithSwitcher(
