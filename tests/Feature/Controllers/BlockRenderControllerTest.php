@@ -130,4 +130,26 @@ class BlockRenderControllerTest extends TestCase
             str_replace($blockRenderController->render(['formId' => $donationForm->id, 'blockId' => '123']), " ", '')
         );
     }
+
+    /**
+     * The embed script reads the site's home URL from this global to tell its own site apart from
+     * any other origin.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testLoadEmbedScriptPrintsEmbedHomeUrl(): void
+    {
+        $donationForm = DonationForm::factory()->create();
+
+        (new BlockRenderController())->render(['formId' => $donationForm->id]);
+
+        $before = implode("\n", (array)wp_scripts()->get_data('givewp-donation-form-embed-app', 'before'));
+
+        $this->assertStringContainsString(
+            'window.givewpDonationFormEmbedHomeUrl = ' . wp_json_encode(home_url('/')),
+            $before
+        );
+    }
 }
