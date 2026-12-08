@@ -183,10 +183,21 @@ class Page
             ->enqueue();
     }
 
+    /**
+     * @since 4.20.0.2 Skip the redirect in WP-CLI and keep it for the first browser visit.
+     */
     public function redirect()
     {
+        if (defined('WP_CLI') && WP_CLI) {
+            return;
+        }
+
+        if (wp_doing_ajax()) {
+            return;
+        }
+
         // Bail if no activation redirect
-        if (!\Give_Cache::get('_give_activation_redirect', true) || wp_doing_ajax()) {
+        if (!\Give_Cache::get('_give_activation_redirect', true)) {
             return;
         }
 

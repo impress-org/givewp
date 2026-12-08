@@ -296,7 +296,11 @@ class GetDonationRouteTest extends RestApiTestCase
     public function testGetDonationShouldRedactAnonymousDonation()
     {
         /** @var  Donation $donation */
-        $donation = Donation::factory()->create(['status' => DonationStatus::COMPLETE(), 'anonymous' => true]);
+        $donation = Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'comment' => 'some text',
+        ]);
 
         $route = '/' . DonationRoute::NAMESPACE . '/donations/' . $donation->id;
         $request = $this->createRequest(WP_REST_Server::READABLE, $route);
@@ -333,5 +337,7 @@ class GetDonationRouteTest extends RestApiTestCase
                 $this->assertEquals(__('anonymous', 'give'), $data[$property]);
             }
         }
+
+        $this->assertSame('', $data['comment']);
     }
 }

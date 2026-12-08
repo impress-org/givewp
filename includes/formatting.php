@@ -802,6 +802,24 @@ function give_strip_shortcodes_deep($content): string
 }
 
 /**
+ * Turns square brackets into the leading-zero HTML entities, &#091; and &#093;, in element
+ * content and in attribute values alike. The leading zero matters: core's own
+ * do_shortcodes_in_html_tags() uses the short form, &#91;/&#93;, as its own temporary marker
+ * inside HTML tag attributes, and unescape_invalid_shortcodes() turns that short form back into
+ * real brackets at the end of every do_shortcode() pass that does not exit early (a run only
+ * exits early when its input has no literal "[" at all — the classic [give_donor_wall] shortcode
+ * call does have one, so it does not exit early). The leading-zero form is never touched by
+ * either of those, so it stays literal text through this and any later shortcode-parsing pass.
+ * Use it only on markup that holds no shortcode of its own.
+ *
+ * @since 4.20.0.2
+ */
+function give_encode_shortcode_brackets(string $html): string
+{
+    return str_replace(['[', ']'], ['&#091;', '&#093;'], $html);
+}
+
+/**
  * Transforms php.ini notation for numbers (like '2M') to an integer.
  *
  * @since 1.8
