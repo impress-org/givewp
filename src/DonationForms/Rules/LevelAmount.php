@@ -15,7 +15,7 @@ use function is_numeric;
  * since that value identifies a donor-entered amount rather than a claim on one of the preset
  * levels. When it does not, "custom" is not a valid level and must match a preset price too.
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 class LevelAmount implements ValidationRule
 {
@@ -32,7 +32,7 @@ class LevelAmount implements ValidationRule
     protected $customAmountEnabled;
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      *
      * @param float[] $levels Level index => price, as configured on the block.
      * @param bool $customAmountEnabled Whether the block lets the donor enter a custom amount.
@@ -60,7 +60,7 @@ class LevelAmount implements ValidationRule
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function __invoke($value, Closure $fail, string $key, array $values)
     {

@@ -7,7 +7,7 @@ use Give\Tests\TestCase;
 use Give\Tests\Unit\DonationForms\TestTraits\HasValidationRules;
 
 /**
- * @since TBD
+ * @since 4.20.0.2
  * @covers Give\DonationForms\Rules\LevelAmount
  */
 class TestLevelAmountRule extends TestCase
@@ -15,7 +15,7 @@ class TestLevelAmountRule extends TestCase
     use HasValidationRules;
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testPassesWhenAmountMatchesTheClaimedLevelsPrice(): void
     {
@@ -26,7 +26,7 @@ class TestLevelAmountRule extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testFailsWhenAmountDoesNotMatchTheClaimedLevelsPrice(): void
     {
@@ -36,7 +36,7 @@ class TestLevelAmountRule extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testFailsWhenTheClaimedLevelIdDoesNotExist(): void
     {
@@ -46,7 +46,7 @@ class TestLevelAmountRule extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testPassesWhenLevelIdIsCustomAndCustomAmountsAreEnabled(): void
     {
@@ -56,7 +56,7 @@ class TestLevelAmountRule extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testFailsWhenLevelIdIsCustomAndCustomAmountsAreDisabled(): void
     {

@@ -405,7 +405,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testRejectsTheCustomLevelIdWhenCustomAmountIsDisabled(): void
     {
@@ -515,7 +515,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testRejectsAnAmountThatDoesNotMatchTheClaimedLevelWhenCustomAmountIsDisabled(): void
     {
@@ -536,7 +536,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testAcceptsAnAmountThatMatchesTheClaimedLevelWhenCustomAmountIsDisabled(): void
     {
@@ -557,7 +557,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testAcceptsACustomAmountOnAMultiLevelFormRegardlessOfTheLevelPrices(): void
     {
@@ -579,7 +579,7 @@ final class TestConvertDonationAmountBlockToFieldsApi extends TestCase
     /**
      * Validates the given amount against the donation amount group built from the given block attributes.
      *
-     * @since TBD Add the $levelId parameter so a mismatched amount/levelId pair can be validated.
+     * @since 4.20.0.2 Add the $levelId parameter so a mismatched amount/levelId pair can be validated.
      * @since 4.16.8
      */
     private function _validator(array $attributes, float $amount, string $levelId = 'custom'): Validator

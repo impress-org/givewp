@@ -29,7 +29,7 @@ class ConvertDonationAmountBlockToFieldsApi
 {
 
     /**
-     * @since TBD Require a 'multi' level amount to exactly match the price of the submitted levelId.
+     * @since 4.20.0.2 Require a 'multi' level amount to exactly match the price of the submitted levelId.
      * @since 4.16.8 Exempt admin-defined amounts from the custom amount minimum and maximum, and fall back
      *            to the lowest admin-defined amount when no custom amount minimum applies.
      * @since 4.16.5 Set default value for the levelId hidden field.

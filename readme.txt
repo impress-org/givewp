@@ -278,6 +278,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Security - Improved handling of donation data in public REST responses.
 * Security - Improved handling of donor-supplied text on the donor wall and campaign blocks.
 * Security - Improved handling of tooltip markup and donation form embeds.
+* Security - Improved validation of donation amounts on multi-level donation forms.
 
 = [4.20.0.1] 2026-12-02 =
 
