@@ -4,6 +4,7 @@ namespace Give\DonationForms\Actions;
 
 use Give\DonationForms\Rules\CurrencyRule;
 use Give\DonationForms\Rules\DonationTypeRule;
+use Give\DonationForms\Rules\LevelAmount;
 use Give\DonationForms\Rules\Max;
 use Give\DonationForms\Rules\Min;
 use Give\DonationForms\Rules\Size;
@@ -28,6 +29,7 @@ class ConvertDonationAmountBlockToFieldsApi
 {
 
     /**
+     * @since TBD Require a 'multi' level amount to exactly match the price of the submitted levelId.
      * @since 4.16.8 Exempt admin-defined amounts from the custom amount minimum and maximum, and fall back
      *            to the lowest admin-defined amount when no custom amount minimum applies.
      * @since 4.16.5 Set default value for the levelId hidden field.
@@ -42,9 +44,16 @@ class ConvertDonationAmountBlockToFieldsApi
         $amountField = DonationAmount::make('donationAmount')->tap(function (Group $group) use ($block, $currency) {
             $amountRules = ['required', 'numeric'];
             $exemptAmounts = $block->getAdminDefinedAmounts();
+            $priceOptions = $block->getPriceOption();
+
+            $levels = [];
+            $checked = null;
+            if ($priceOptions === 'multi') {
+                ['levels' => $levels, 'checked' => $checked] = $this->prepareLevelsArray($block);
+            }
 
             if (!$block->isCustomAmountEnabled() &&
-                $block->getPriceOption() === 'set') {
+                $priceOptions === 'set') {
                 $size = $block->getSetPrice();
 
                 $amountRules[] = new Size($size);
@@ -54,6 +63,10 @@ class ConvertDonationAmountBlockToFieldsApi
                 if ($minimum !== null) {
                     $amountRules[] = (new Min($minimum))->exemptAmounts(...$exemptAmounts);
                 }
+            }
+
+            if ($priceOptions === 'multi') {
+                $amountRules[] = new LevelAmount(array_column($levels, 'value'), $block->isCustomAmountEnabled());
             }
 
             if ($block->isCustomAmountEnabled() && $block->getCustomAmountMax() > 0) {
@@ -67,11 +80,8 @@ class ConvertDonationAmountBlockToFieldsApi
                 ->allowCustomAmount($block->isCustomAmountEnabled())
                 ->rules(...$amountRules);
 
-            $priceOptions = $block->getPriceOption();
             $defaultLevelId = '';
             if ($priceOptions === 'multi') {
-                ['levels' => $levels, 'checked' => $checked] = $this->prepareLevelsArray($block);
-
                 $amountNode
                     ->allowLevels()
                     ->levels(...$levels)
