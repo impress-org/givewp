@@ -468,6 +468,8 @@ class GetDonationsRouteTest extends RestApiTestCase
 
         // This anonymous donation should be returned to the data array.
         $donation2 = $this->createDonation2(0, true);
+        $donation2->comment = 'some text';
+        $donation2->save();
 
         $route = '/' . DonationRoute::NAMESPACE . '/donations';
         $request = $this->createRequest(WP_REST_Server::READABLE, $route);
@@ -506,6 +508,168 @@ class GetDonationsRouteTest extends RestApiTestCase
                 $this->assertEquals(__('anonymous', 'give'), $data[1][$property]);
             }
         }
+
+        $this->assertSame('', $data[1]['comment']);
+    }
+
+    /**
+     * In redact mode, a logged-out request filtered by donorId must not single out that donor's
+     * anonymous donation; an administrator keeps seeing it.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedExcludesAnonymousWhenFilteredByDonorId()
+    {
+        Donation::query()->delete();
+
+        /** @var Donor $donor */
+        $donor = Donor::factory()->create();
+
+        $publicDonation = Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'donorId' => $donor->id]);
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount(1, $response->get_data());
+        $this->assertEquals($publicDonation->id, $response->get_data()[0]['id']);
+        $this->assertEquals('1', $response->get_headers()['X-WP-Total']);
+
+        $adminRequest = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $adminRequest->set_query_params(['anonymousDonations' => 'redact', 'donorId' => $donor->id]);
+        $adminResponse = $this->dispatchRequest($adminRequest);
+
+        $this->assertCount(2, $adminResponse->get_data());
+    }
+
+    /**
+     * A campaign has many donors, so filtering by campaignId alone does not single one out the
+     * way a donorId or subscriptionId filter does; a logged-out request in redact mode must keep
+     * seeing the campaign's anonymous donation, with identity fields still redacted.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedKeepsAnonymousWhenFilteredOnlyByCampaignId()
+    {
+        Donation::query()->delete();
+
+        $campaign = Campaign::factory()->create();
+
+        $publicDonation = Donation::factory()->create([
+            'campaignId' => $campaign->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $anonymousDonation = Donation::factory()->create([
+            'campaignId' => $campaign->id,
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => true,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'campaignId' => $campaign->id]);
+
+        $response = $this->dispatchRequest($request);
+        $data = $response->get_data();
+
+        $this->assertCount(2, $data);
+        $ids = array_column($data, 'id');
+        $this->assertContains($publicDonation->id, $ids);
+        $this->assertContains($anonymousDonation->id, $ids);
+        $anonymousRow = $data[array_search($anonymousDonation->id, $ids, true)];
+        $this->assertEquals(__('anonymous', 'give'), $anonymousRow['firstName']);
+    }
+
+    /**
+     * A caller without donations view capability in redact mode may only sort by a safe
+     * allow-list; sorting by donorId falls back to id instead of ordering by the real value,
+     * which would otherwise let paging one row at a time reveal an anonymous donation's position
+     * relative to a known donor. An administrator is not restricted.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsRedactedFallsBackToIdWhenSortingByDonorIdWithoutViewCapability()
+    {
+        Donation::query()->delete();
+
+        // Created first (smaller id), but given the larger donorId, so a real sort by donorId
+        // and a fallback sort by id produce different orders — proving which one actually ran.
+        $donationA = Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+        give()->payment_meta->update_meta($donationA->id, DonationMetaKeys::DONOR_ID, 999);
+
+        $donationB = Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+        give()->payment_meta->update_meta($donationB->id, DonationMetaKeys::DONOR_ID, 1);
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'redact', 'sort' => 'donorId', 'direction' => 'DESC']);
+        $response = $this->dispatchRequest($request);
+        $ids = array_column($response->get_data(), 'id');
+
+        // Falls back to sorting by id, so insertion order (ascending id) is reversed by DESC.
+        $this->assertEquals([$donationB->id, $donationA->id], $ids);
+
+        $adminRequest = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $adminRequest->set_query_params(['anonymousDonations' => 'redact', 'sort' => 'donorId', 'direction' => 'DESC']);
+        $adminResponse = $this->dispatchRequest($adminRequest);
+        $adminIds = array_column($adminResponse->get_data(), 'id');
+
+        // An administrator is not restricted: sorted by the real donorId value, descending.
+        $this->assertEquals([$donationA->id, $donationB->id], $adminIds);
+    }
+
+    /**
+     * A donation with no anonymous meta row at all (legacy data) stays hidden in the default
+     * exclude mode, the same as on master.
+     *
+     * @since TBD
+     */
+    public function testGetDonationsExcludeModeHidesDonationsWithoutAnonymousFlag()
+    {
+        Donation::query()->delete();
+
+        $donation = Donation::factory()->create([
+            'status' => DonationStatus::COMPLETE(),
+            'anonymous' => false,
+            'mode' => DonationMode::LIVE(),
+        ]);
+
+        give()->payment_meta->delete_meta($donation->id, '_give_anonymous_donation');
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonations' => 'exclude']);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount(0, $response->get_data());
     }
 
     /**

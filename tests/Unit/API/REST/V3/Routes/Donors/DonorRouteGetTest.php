@@ -222,6 +222,38 @@ class DonorRouteGetTest extends RestApiTestCase
     }
 
     /**
+     * The embedded donations link carries the same donorId and anonymousDonations params a direct
+     * request would use, and reaches the same donations route; a logged-out request must not use
+     * this path to single out the donor's anonymous donation.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorEmbeddedDonationsExcludesAnonymousWhenRedactedAndLoggedOut()
+    {
+        /** @var Donor $donor */
+        $donor = $this->createDonorWithDonation();
+
+        Donation::factory()->create([
+            'donorId' => $donor->id,
+            'status' => DonationStatus::COMPLETE(),
+            'mode' => DonationMode::LIVE(),
+            'anonymous' => true,
+        ]);
+
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE . '/' . $donor->id;
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['_embed' => 'givewp:donations', 'anonymousDonors' => 'redact']);
+
+        $response = $this->dispatchRequest($request);
+        $data = $this->responseToData($response, ['givewp:donations']);
+
+        $this->assertEquals(200, $response->get_status());
+        $this->assertCount(1, $data['_embedded']['givewp:donations']);
+    }
+
+    /**
      * @since 4.14.0
      */
     public function testGetDonorShouldEmbedSubscriptions()

@@ -133,18 +133,6 @@ class ElementorCampaignCommentsWidget extends Widget_Base
         );
 
         $this->add_control(
-            'show_anonymous',
-            [
-                'label' => __('Show Anonymous', 'give'),
-                'type' => \Elementor\Controls_Manager::SWITCHER,
-                'label_on' => __('Show', 'give'),
-                'label_off' => __('Hide', 'give'),
-                'return_value' => 'yes',
-                'default' => 'yes',
-            ]
-        );
-
-        $this->add_control(
             'show_avatar',
             [
                 'label' => __('Show Avatar', 'give'),
@@ -231,7 +219,6 @@ class ElementorCampaignCommentsWidget extends Widget_Base
         $attributes = [
             'campaign_id' => (int) $campaignId,
             'title' => (string) ($settings['title'] ?? ''),
-            'show_anonymous' => $settings['show_anonymous'] === 'yes',
             'show_avatar' => $settings['show_avatar'] === 'yes',
             'show_date' => $settings['show_date'] === 'yes',
             'show_name' => $settings['show_name'] === 'yes',
