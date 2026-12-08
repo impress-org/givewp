@@ -28,7 +28,7 @@ class BlockRenderControllerTest extends TestCase
      * Rendering the block enqueues the embed script, and the PHP test workflows do not run the asset build.
      * A placeholder asset file is written only when the build has not produced one.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function setUp(): void
     {
@@ -44,7 +44,7 @@ class BlockRenderControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function tearDown(): void
     {
