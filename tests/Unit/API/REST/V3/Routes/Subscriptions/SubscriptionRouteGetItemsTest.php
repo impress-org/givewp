@@ -344,7 +344,7 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
      * In redact mode, a logged-out request filtered by donorId must not single out that donor's
      * anonymous subscription; an administrator keeps seeing it.
      *
-     * @since TBD
+     * @since 4.20.0.2
      *
      * @throws Exception
      */

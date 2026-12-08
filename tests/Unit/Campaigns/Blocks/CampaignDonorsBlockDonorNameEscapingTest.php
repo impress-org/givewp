@@ -46,7 +46,7 @@ final class CampaignDonorsBlockDonorNameEscapingTest extends TestCase
      * Both the donor name and the donor company are rendered on a public page and must have
      * their shortcode syntax neutralized before output.
      *
-     * @since TBD Update to the bracket-encoding fix, which runs on the finished markup rather than
+     * @since 4.20.0.2 Update to the bracket-encoding fix, which runs on the finished markup rather than
      *   stripping each field separately.
      * @since 4.16.9
      */
@@ -92,7 +92,7 @@ final class CampaignDonorsBlockDonorNameEscapingTest extends TestCase
      * A tag split across the name and the company field, two separate strings on two different
      * donors, must not recombine into a live tag once both fields land in the same rendered list.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testKeepsMarkupInertWhenTagSpansNameAndCompanyAcrossDonors(): void
     {

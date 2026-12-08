@@ -2,7 +2,7 @@
  * Parses a URL exactly once. Returns the parsed URL only for the http/https schemes; null for
  * anything else, including a value that fails to parse.
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 export function isHttpUrl(url: string | null): URL | null {
     if (!url) {
@@ -22,7 +22,7 @@ export function isHttpUrl(url: string | null): URL | null {
  * Whether a parsed URL's origin matches this page's origin, or the site's home URL the server
  * printed alongside the embed script.
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 export function isSiteUrl(url: URL | null): boolean {
     if (!url) {

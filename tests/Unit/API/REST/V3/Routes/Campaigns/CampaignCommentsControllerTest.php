@@ -22,7 +22,7 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
     use HasDefaultWordPressUsers;
 
     /**
-     * @since TBD Renamed from testReturnsCommentsIncludingAnonymousByDefault; anonymous donations
+     * @since 4.20.0.2 Renamed from testReturnsCommentsIncludingAnonymousByDefault; anonymous donations
      *   are now always excluded, for both a logged-out and an administrator request.
      * @since 4.13.1
      *
@@ -72,7 +72,7 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function userRoleDataProvider(): array
     {
@@ -86,7 +86,7 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
      * The anonymous param is kept for backward compatibility with saved block/shortcode
      * attributes, but it no longer has any effect: anonymous donations are always excluded.
      *
-     * @since TBD
+     * @since 4.20.0.2
      * @since 4.13.1
      */
     public function testExcludesAnonymousWhenAnonymousParamFalse(): void
@@ -131,7 +131,7 @@ final class CampaignCommentsControllerTest extends RestApiTestCase
     /**
      * A donation with no anonymous meta row at all (legacy data) must still be returned.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testKeepsCommentsOfDonationsWithoutAnonymousFlag(): void
     {

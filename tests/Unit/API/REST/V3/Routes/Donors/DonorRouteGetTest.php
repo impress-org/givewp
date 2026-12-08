@@ -226,7 +226,7 @@ class DonorRouteGetTest extends RestApiTestCase
      * request would use, and reaches the same donations route; a logged-out request must not use
      * this path to single out the donor's anonymous donation.
      *
-     * @since TBD
+     * @since 4.20.0.2
      *
      * @throws Exception
      */

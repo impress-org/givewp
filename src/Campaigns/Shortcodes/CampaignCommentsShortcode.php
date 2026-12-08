@@ -57,7 +57,7 @@ class CampaignCommentsShortcode
     }
 
     /**
-     * @since TBD `show_anonymous` is accepted for backward compatibility but has no effect; the rendered route always excludes anonymous donations.
+     * @since 4.20.0.2 `show_anonymous` is accepted for backward compatibility but has no effect; the rendered route always excludes anonymous donations.
      * @since 4.16.1 sanitize block_id from shortcode attributes
      * @since 4.5.0
      */

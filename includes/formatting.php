@@ -812,7 +812,7 @@ function give_strip_shortcodes_deep($content): string
  * either of those, so it stays literal text through this and any later shortcode-parsing pass.
  * Use it only on markup that holds no shortcode of its own.
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 function give_encode_shortcode_brackets(string $html): string
 {

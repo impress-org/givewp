@@ -44,7 +44,7 @@ type EmbedFrameProps = {
  * form never arrives. It overlays the top of the frame rather than sitting under it, because a
  * skeleton can run past the fold.
  *
- * @since TBD Guard src and the fallback link's href against a value that is not this site's own.
+ * @since 4.20.0.2 Guard src and the fallback link's href against a value that is not this site's own.
  * @since 4.17.0
  */
 export default function EmbedFrame({src, embedId, fallbackUrl, skeletonHtml, onReady, onSlow}: EmbedFrameProps) {

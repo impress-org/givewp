@@ -5,7 +5,7 @@ Tags: donation, donate, recurring donations, fundraising, crowdfunding
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.20.0.1
+Stable tag: 4.20.0.2
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -273,6 +273,12 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Use almost any payment gateway integration with GiveWP through our add-ons or by creating your own add-on.
 
 == Changelog ==
+= [4.20.0.2] 2026-12-08 =
+
+* Security - Improved handling of donation data in public REST responses.
+* Security - Improved handling of donor-supplied text on the donor wall and campaign blocks.
+* Security - Improved handling of tooltip markup and donation form embeds.
+
 = [4.20.0.1] 2026-12-02 =
 
 * Security - Improved validation of the donor dashboard avatar upload.

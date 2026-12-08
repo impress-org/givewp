@@ -74,7 +74,7 @@ class RegisterWidgetEditorScripts
     }
 
     /**
-     * @since TBD print the site's home URL so the widget's own embed script can validate the embed
+     * @since 4.20.0.2 print the site's home URL so the widget's own embed script can validate the embed
      *   roots it reads.
      * @since 4.7.1
      */
@@ -101,7 +101,7 @@ class RegisterWidgetEditorScripts
     }
 
     /**
-     * @since TBD print the site's home URL so the widget's own embed script can validate the embed
+     * @since 4.20.0.2 print the site's home URL so the widget's own embed script can validate the embed
      *   roots it reads.
      * @since 4.19.1 Set explicit versions on the enqueued assets.
      * @since 4.7.0

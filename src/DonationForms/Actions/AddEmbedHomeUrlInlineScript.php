@@ -8,12 +8,12 @@ namespace Give\DonationForms\Actions;
  * proxy, a secondary domain). Every script that renders an embed root needs this, not only the
  * block's own handle, so each one calls this action on its own handle.
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 class AddEmbedHomeUrlInlineScript
 {
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function __invoke(string $handle)
     {

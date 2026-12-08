@@ -192,12 +192,12 @@ class DonationController extends WP_REST_Controller
      * allow-list means a newly added sort key is blocked by default instead of needing its own
      * guard.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     private const REDACTED_SAFE_SORT_KEYS = ['id', 'createdAt', 'updatedAt', 'status', 'amount', 'feeAmountRecovered'];
 
     /**
-     * @since TBD Exclude anonymous donations from a donorId-filtered result in redact mode, and restrict the available sort keys to a safe allow-list for the same callers.
+     * @since 4.20.0.2 Exclude anonymous donations from a donorId-filtered result in redact mode, and restrict the available sort keys to a safe allow-list for the same callers.
      * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
      * @since 4.6.0
      */

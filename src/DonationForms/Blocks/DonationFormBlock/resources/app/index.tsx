@@ -87,7 +87,7 @@ export default function DonationFormBlockApp({
 const roots = document.querySelectorAll('.root-data-givewp-embed');
 
 /**
- * @since TBD isolate each root so one bad or absent root does not stop the rest from mounting.
+ * @since 4.20.0.2 isolate each root so one bad or absent root does not stop the rest from mounting.
  * @since 4.7.0 update to use renderDonationForm
  * @since 3.22.0 Add locale support
  */

@@ -516,7 +516,7 @@ class GetDonationsRouteTest extends RestApiTestCase
      * In redact mode, a logged-out request filtered by donorId must not single out that donor's
      * anonymous donation; an administrator keeps seeing it.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testGetDonationsRedactedExcludesAnonymousWhenFilteredByDonorId()
     {
@@ -561,7 +561,7 @@ class GetDonationsRouteTest extends RestApiTestCase
      * way a donorId or subscriptionId filter does; a logged-out request in redact mode must keep
      * seeing the campaign's anonymous donation, with identity fields still redacted.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testGetDonationsRedactedKeepsAnonymousWhenFilteredOnlyByCampaignId()
     {
@@ -604,7 +604,7 @@ class GetDonationsRouteTest extends RestApiTestCase
      * which would otherwise let paging one row at a time reveal an anonymous donation's position
      * relative to a known donor. An administrator is not restricted.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testGetDonationsRedactedFallsBackToIdWhenSortingByDonorIdWithoutViewCapability()
     {
@@ -649,7 +649,7 @@ class GetDonationsRouteTest extends RestApiTestCase
      * A donation with no anonymous meta row at all (legacy data) stays hidden in the default
      * exclude mode, the same as on master.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testGetDonationsExcludeModeHidesDonationsWithoutAnonymousFlag()
     {

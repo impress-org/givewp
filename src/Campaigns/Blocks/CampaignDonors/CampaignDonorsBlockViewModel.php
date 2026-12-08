@@ -50,7 +50,7 @@ class CampaignDonorsBlockViewModel
 
 
     /**
-     * @since TBD Stop stripping shortcodes from name/company individually; render.php now encodes
+     * @since 4.20.0.2 Stop stripping shortcodes from name/company individually; render.php now encodes
      *   brackets in the finished markup instead, which also covers a tag split across the two fields.
      * @since 4.16.9 Added additional sanitization to donor data.
      * @since 4.14.0 add avatar URL to donors data

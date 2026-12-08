@@ -82,7 +82,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
      * a registered shortcode tag must stay inert, in attribute context, through the_content's
      * shortcode pass.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testDonorWallBlockKeepsDonorTextInertInContentPass(): void
     {
@@ -119,7 +119,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
      * A donor name that merely contains a bracketed word, not a registered shortcode tag, must
      * still read normally once the entities are decoded by the browser.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testDonorWallKeepsBracketedTextReadable(): void
     {
@@ -144,7 +144,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
      * A tag split across two donor cards must not recombine into a live tag, and the markup
      * between the two cards must not be removed.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testDonorWallKeepsMarkupWhenTagsSpanDonors(): void
     {
@@ -185,7 +185,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
      * The donor wall's own output must stay inert even if something runs a second shortcode pass
      * over it.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testDonorWallStaysInertAcrossTwoShortcodePasses(): void
     {
@@ -232,7 +232,7 @@ final class DonorWallShortcodeOutputTest extends TestCase
      * Render arbitrary content through the_content, the same filter pipeline a real page view
      * runs, so a block (not just the shortcode) is exercised.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     private function renderContent(string $content): string
     {

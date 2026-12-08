@@ -82,7 +82,7 @@ class Give_Donor_Wall {
     /**
      * Displays donors in a grid layout.
      *
-     * @since TBD Encode square brackets in the donor card markup instead of stripping shortcodes from it.
+     * @since 4.20.0.2 Encode square brackets in the donor card markup instead of stripping shortcodes from it.
      * @since 4.16.9 Added additional sanitization to donor output.
      * @since 4.13.2 add strip_shortcodes to the html output
      * @since 4.3.1 remove redundant _give_redirect_form_id() function.

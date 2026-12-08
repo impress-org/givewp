@@ -135,7 +135,7 @@ class BlockRenderControllerTest extends TestCase
      * The embed script reads the site's home URL from this global to tell its own site apart from
      * any other origin.
      *
-     * @since TBD
+     * @since 4.20.0.2
      *
      * @throws Exception
      */

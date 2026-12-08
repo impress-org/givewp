@@ -46,7 +46,7 @@ final class CampaignDonationsBlockDonorNameEscapingTest extends TestCase
      * The donor name rendered by the donations block must have its shortcode syntax neutralized,
      * including a self-nested tag that survives a single strip pass.
      *
-     * @since TBD Update to the bracket-encoding fix, which runs on the finished markup.
+     * @since 4.20.0.2 Update to the bracket-encoding fix, which runs on the finished markup.
      * @since 4.16.9
      */
     public function testNeutralizesShortcodesInDonorName(): void

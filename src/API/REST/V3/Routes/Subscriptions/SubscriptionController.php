@@ -169,7 +169,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
-     * @since TBD Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
+     * @since 4.20.0.2 Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
      * @since 4.8.0
      *
      * @param WP_REST_Request $request Full data about the request.

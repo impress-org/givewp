@@ -7,12 +7,12 @@ use Give\Tests\TestCase;
 /**
  * @covers ::give_encode_shortcode_brackets
  *
- * @since TBD
+ * @since 4.20.0.2
  */
 final class GiveEncodeShortcodeBracketsTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testEncodesBracketsInTextAndAttributeContext(): void
     {
@@ -23,7 +23,7 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testLeavesTextWithNoBracketsUnchanged(): void
     {
@@ -31,7 +31,7 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testIsIdempotent(): void
     {
@@ -45,7 +45,7 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
      * The entities this helper writes must not be the ones core's do_shortcode() unescapes back
      * into literal brackets at the end of its own run.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testEncodedBracketsSurviveDoShortcode(): void
     {
@@ -60,7 +60,7 @@ final class GiveEncodeShortcodeBracketsTest extends TestCase
      * come back as a non-empty string with its brackets encoded, not silently emptied out and
      * not trigger a deprecation notice.
      *
-     * @since TBD
+     * @since 4.20.0.2
      */
     public function testHandlesInvalidUtf8Input(): void
     {
