@@ -412,7 +412,7 @@ final class ManageWebhookEndpointsController
      */
     private function events(): array
     {
-        $posted = isset($_POST['events']) ? array_map('sanitize_text_field', (array)wp_unslash($_POST['events'])) : [];
+        $posted = isset($_POST['events']) ? array_map('sanitize_text_field', (array)wp_unslash($_POST['events'])) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is verified in __invoke() with check_ajax_referer() before this method is called.
 
         return array_values(array_intersect(WebhookTarget::REQUIRED_EVENTS, $posted));
     }
