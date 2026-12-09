@@ -78,9 +78,21 @@ class TestResolveDonationLevelId extends TestCase
     /**
      * @since TBD
      */
-    public function testAmountFieldWithoutLevelsHasNoLevelId(): void
+    public function testFixedAmountPaidHasNoLevelId(): void
     {
-        $this->assertSame('', (new ResolveDonationLevelId())($this->form([]), '50', 'USD', '4'));
+        $form = $this->formWithAmount(Amount::make('amount')->fixedAmountValue(50));
+
+        $this->assertSame('', (new ResolveDonationLevelId())($form, '50', 'USD', '4'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testOtherAmountOnFixedAmountFormIsCustom(): void
+    {
+        $form = $this->formWithAmount(Amount::make('amount')->fixedAmountValue(50));
+
+        $this->assertSame('custom', (new ResolveDonationLevelId())($form, '75', 'USD', ''));
     }
 
     /**
@@ -108,11 +120,19 @@ class TestResolveDonationLevelId extends TestCase
             return ['value' => $price, 'label' => ''];
         }, $prices);
 
+        return $this->formWithAmount(Amount::make('amount')->levels(...$levels));
+    }
+
+    /**
+     * @since TBD
+     */
+    private function formWithAmount(Amount $amount): DonationFormNode
+    {
         $form = $this->getMockBuilder(DonationFormNode::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['getNodeByName'])
             ->getMock();
-        $form->method('getNodeByName')->with('amount')->willReturn(Amount::make('amount')->levels(...$levels));
+        $form->method('getNodeByName')->with('amount')->willReturn($amount);
 
         return $form;
     }

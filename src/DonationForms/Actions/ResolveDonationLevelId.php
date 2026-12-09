@@ -21,8 +21,9 @@ class ResolveDonationLevelId
      * @param float|string $amount The submitted amount, before anything is added to the donation.
      * @param mixed $submittedLevelId
      *
-     * @return mixed The level index, "custom" when no level has that price, or an empty string when
-     *               the amount field has no levels. The submitted value when the form has no amount field.
+     * @return mixed The level index, or "custom" when no level has that price. On a fixed amount form, an
+     *               empty string when the fixed amount was paid and "custom" otherwise. The submitted value
+     *               when the form has no amount field.
      */
     public function __invoke(DonationFormNode $form, $amount, string $currency, $submittedLevelId)
     {
@@ -33,23 +34,17 @@ class ResolveDonationLevelId
         }
 
         $levels = $amountNode->getLevels();
-
-        if (!$levels) {
-            return '';
-        }
-
         $exchangeRate = $this->exchangeRate($form, $currency);
         $paid = $this->minorUnits($amount, $currency);
+
+        if (!$levels) {
+            return $this->isPrice($paid, (float)$amountNode->getFixedAmountValue(), $exchangeRate, $currency) ? '' : 'custom';
+        }
+
         $matches = [];
 
         foreach ($levels as $index => $level) {
-            $price = (float)($level['value'] ?? 0) * ($exchangeRate ?: 1);
-
-            /*
-             * The browser submits a converted price without rounding it, so a converted price may
-             * differ by one minor unit. An unconverted price must match.
-             */
-            if (abs($paid - $this->minorUnits(number_format($price, 8, '.', ''), $currency)) <= ($exchangeRate ? 1 : 0)) {
+            if ($this->isPrice($paid, (float)($level['value'] ?? 0), $exchangeRate, $currency)) {
                 $matches[] = (string)$index;
             }
         }
@@ -59,6 +54,19 @@ class ResolveDonationLevelId
         }
 
         return $matches[0] ?? 'custom';
+    }
+
+    /**
+     * The browser submits a converted price without rounding it, so a converted price may differ by one
+     * minor unit. An unconverted price must match.
+     *
+     * @since TBD
+     */
+    private function isPrice(int $paid, float $price, float $exchangeRate, string $currency): bool
+    {
+        $price *= $exchangeRate ?: 1;
+
+        return abs($paid - $this->minorUnits(number_format($price, 8, '.', ''), $currency)) <= ($exchangeRate ? 1 : 0);
     }
 
     /**
