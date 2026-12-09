@@ -147,8 +147,8 @@ of items 5 and 6 is in this repository.
    - Three entries under `paths.versions`: the version constant, the plugin header and
      `Stable tag` in `readme.txt`.
    - Under `checks.tbd.dirs`, the directories where the prepare step replaces `@since TBD` with
-     the version. By default, pup skips a `tests` directory. To include `tests`, also set
-     `skip_directories` to a value that does not list it, as [core's `.puprc`](.puprc) does.
+     the version: `src`, `includes` and `tests` in Fee Recovery. Keep the `skip_directories` line of
+     Fee Recovery's file. By default, pup skips a `tests` directory, and that line makes pup read it.
 
    With [pup](https://github.com/stellarwp/pup) installed, `pup get-version` then prints the
    add-on's current version. The format of the file is in the
