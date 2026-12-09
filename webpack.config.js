@@ -174,6 +174,12 @@ const alias = {
      */
     '@emotion/react': path.resolve(__dirname, 'node_modules/@emotion/react'),
     '@emotion/cache': path.resolve(__dirname, 'node_modules/@emotion/cache'),
+    /**
+     * Use the build DataViews makes for plugins: it carries the components it was made with, so it does
+     * not depend on the private APIs of the site's WordPress. The import keeps its usual name, because
+     * the dependency extraction plugin would treat `@wordpress/dataviews/wp` as a WordPress script.
+     */
+    '@wordpress/dataviews$': path.resolve(__dirname, 'node_modules/@wordpress/dataviews/build-wp/index.js'),
     ...defaultConfig.resolve.alias,
 };
 
