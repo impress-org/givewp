@@ -793,7 +793,8 @@ test.describe('Donations list row links', () => {
 
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        await visitList(page, admin, DONATIONS_LIST);
+        // The seeded donation is a test one, so ask for test mode whatever the site's mode is.
+        await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
 
         const donation = rowById(page, donationId);
         await expectCell(donation, 'Amount', MONEY);
