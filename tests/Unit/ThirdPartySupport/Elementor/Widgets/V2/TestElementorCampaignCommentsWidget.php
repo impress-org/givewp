@@ -56,7 +56,6 @@ class TestElementorCampaignCommentsWidget extends TestCase
         $widget->method('get_settings_for_display')->willReturn([
             'campaign_id' => '',
             'title' => '',
-            'show_anonymous' => 'yes',
             'show_avatar' => 'yes',
             'show_date' => 'yes',
             'show_name' => 'yes',
@@ -89,7 +88,6 @@ class TestElementorCampaignCommentsWidget extends TestCase
         $widget->method('get_settings_for_display')->willReturn([
             'campaign_id' => '42',
             'title' => '',
-            'show_anonymous' => 'yes',
             'show_avatar' => 'yes',
             'show_date' => 'yes',
             'show_name' => 'yes',
@@ -110,7 +108,6 @@ class TestElementorCampaignCommentsWidget extends TestCase
         $this->assertSame([
             'campaign_id' => 42,
             'title' => '',
-            'show_anonymous' => true,
             'show_avatar' => true,
             'show_date' => true,
             'show_name' => true,

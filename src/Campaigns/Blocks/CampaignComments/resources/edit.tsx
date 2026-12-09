@@ -38,11 +38,6 @@ export default function Edit({attributes, setAttributes, clientId}: BlockEditPro
                             onChange={(value: string) => setAttributes({title: value})}
                         />
                         <ToggleControl
-                            label={__('Show Anonymous', 'give')}
-                            checked={attributes.showAnonymous}
-                            onChange={(value: boolean) => setAttributes({showAnonymous: value})}
-                        />
-                        <ToggleControl
                             label={__('Show Avatar', 'give')}
                             checked={attributes.showAvatar}
                             onChange={(value: boolean) => setAttributes({showAvatar: value})}

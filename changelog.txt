@@ -1,5 +1,12 @@
 == Changelog ==
 
+= [4.20.0.2] 2026-12-08 =
+
+* Security - Improved handling of donation data in public REST responses.
+* Security - Improved handling of donor-supplied text on the donor wall and campaign blocks.
+* Security - Improved handling of tooltip markup and donation form embeds.
+* Fix - Resolved an issue where activating Give with WP-CLI 3 stopped the next WP-CLI command with no output. The onboarding wizard redirect is now left for the first browser visit.
+
 = [4.20.0.1] 2026-12-02 =
 
 * Security - Improved validation of the donor dashboard avatar upload.

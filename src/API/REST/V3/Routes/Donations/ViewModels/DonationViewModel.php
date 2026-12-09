@@ -50,6 +50,7 @@ class DonationViewModel
     }
 
     /**
+     * @since 4.20.0.2 Redact the comment of anonymous donations.
      * @since 4.14.0 Add gatewayTransactionId to the sensitive data excluded list, lastName should return only the first letter when sensitive data is not included
      * @since 4.6.0
      */
@@ -102,7 +103,8 @@ class DonationViewModel
                 'firstName',
                 'lastName',
                 'company',
-                'customFields'
+                'customFields',
+                'comment',
             ];
 
             foreach ($anonymousDataRedacted as $propertyName) {
@@ -112,6 +114,9 @@ class DonationViewModel
                         break;
                     case 'customFields':
                         $data[$propertyName] = [];
+                        break;
+                    case 'comment':
+                        $data[$propertyName] = '';
                         break;
                     default:
                         $data[$propertyName] = __('anonymous', 'give');

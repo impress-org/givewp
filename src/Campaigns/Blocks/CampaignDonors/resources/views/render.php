@@ -103,7 +103,7 @@ $blockInlineStyles = sprintf(
 
                     <div class="givewp-campaign-donors-block__donor-info">
                         <span class="givewp-campaign-donors-block__donor-name"><?php
-                            echo esc_html(!$donor->isAnonymous ? $donor->name : __('Anonymous', 'give')); ?></span>
+                            echo give_encode_shortcode_brackets(esc_html(!$donor->isAnonymous ? $donor->name : __('Anonymous', 'give'))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?></span>
 
                         <?php
                         if ($sortBy === 'top-donors' && $key < 3) : ?>
@@ -135,7 +135,7 @@ $blockInlineStyles = sprintf(
                         <?php
                         if ($attributes['showCompanyName'] && isset($donor->company) && $donor->company) : ?>
                             <span class="givewp-campaign-donors-block__donor-company"><?php
-                                echo esc_html($donor->company); ?></span>
+                                echo give_encode_shortcode_brackets(esc_html($donor->company)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?></span>
                         <?php
                         endif; ?>
                     </div>
