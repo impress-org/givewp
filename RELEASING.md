@@ -131,7 +131,7 @@ different for that add-on. It also links the onboarding guide of the release das
 explains each item.
 
 Where that pull request and the list below differ, follow the list. Fee Recovery was set up before
-item 1 asked for a `@since TBD` scan of the whole repository, so its `.puprc` still scans three
+item 1 asked to scan the root of the repository for `@since TBD`, so its `.puprc` lists only three
 directories.
 
 | Step of a release | Workflow in the add-on | What the workflow runs |
@@ -151,20 +151,29 @@ of items 5 and 6 is in this repository.
    - The `build` and `build_dev` commands.
    - Three entries under `paths.versions`: the version constant, the plugin header and
      `Stable tag` in `readme.txt`.
-   - `checks.tbd`, which says where the prepare step replaces `@since TBD` with the version. Scan
-     the whole repository, so that the main plugin file and the JavaScript sources are covered:
+   - `checks.tbd`, which says where the prepare step replaces `@since TBD` with the version. List
+     the root of the repository and the directories that hold the add-on's code:
 
      ```json
      {
          "checks": {
              "tbd": {
-                 "dirs": ["."],
+                 "dirs": [".", "src", "includes", "tests"],
                  "skip_directories": "bin|build|vendor|node_modules|.git|.github|languages|changelog",
                  "skip_files": ".min.css|.min.js|.map.js|.css|.png|.jpg|.jpeg|.svg|.gif|.ico|.md|.txt|.json|.lock|.xml"
              }
          }
      }
      ```
+
+     `"."` is the root of the repository. With it, pup also reads the files outside the listed
+     directories, such as the main plugin file and the JavaScript sources under `assets/`. Leave
+     out a directory that the add-on does not have, such as `tests`, and add the ones it has, such
+     as `templates`.
+
+     pup reads a listed directory twice, once under `"."` and once by its own entry. So
+     `pup check:tbd` lists a placeholder of that directory twice. `pup replace-tbd` still replaces
+     it once.
 
      With `.md` and `.txt` in `skip_files`, the prepare step leaves `README.md` and `readme.txt`
      alone: both can hold the text `@since TBD`.
