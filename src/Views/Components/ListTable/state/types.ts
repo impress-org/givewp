@@ -56,11 +56,16 @@ export type ListTableFieldRoles = {
  * One config object per screen, kept next to the screen. The server column schema is the base; the
  * defaults here only override it.
  *
- * @since TBD Add `fieldRoles`.
+ * @since TBD Add `fieldRoles` and `titleField`.
  * @since TBD
  */
 export interface ListTableScreen {
     key: ListTableScreenKey;
+    /**
+     * The column that leads each row: first, in bold, and the one that cannot be hidden. Without it, the
+     * donor, title or donor information column does.
+     */
+    titleField?: string;
     /** The card fields of the narrow layout. Without them the column kinds pick the fields. */
     fieldRoles?: ListTableFieldRoles;
     defaults?: {

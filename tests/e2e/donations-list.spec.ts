@@ -784,6 +784,30 @@ test.describe('Donations list money and dates', () => {
     });
 });
 
+test.describe('Donations list row links', () => {
+    expectNoBrowserDialogs();
+
+    test('the amount leads the row and opens the donation, the donor opens the donor', async ({page, admin, requestUtils}) => {
+        // A stored layout can reorder or hide the columns read below.
+        await resetLayout(requestUtils, 'donations');
+
+        const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
+
+        await visitList(page, admin, DONATIONS_LIST);
+
+        const donation = rowById(page, donationId);
+        await expectCell(donation, 'Amount', MONEY);
+        // The first cell after the checkbox is the amount.
+        await expect(donation.locator('td').nth(1).getByRole('link')).toHaveAttribute(
+            'href',
+            new RegExp(`page=give-payment-history&view=view-payment-details&id=${donationId}$`)
+        );
+        await expect(
+            donation.getByRole('link', {name: `${SEEDED_FIRST_NAME} ${SEEDED_LAST_NAME}`})
+        ).toHaveAttribute('href', /page=give-donors&view=overview&id=\d+$/);
+    });
+});
+
 test.describe('Donations list notices', () => {
     expectNoBrowserDialogs();
 
