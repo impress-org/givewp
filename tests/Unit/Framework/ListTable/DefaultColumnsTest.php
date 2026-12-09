@@ -52,9 +52,9 @@ class DefaultColumnsTest extends TestCase
         $this->assertSame(
             [
                 'amount',
+                'id',
                 'donor',
                 'status',
-                'id',
                 'paymentType',
                 'createdAt',
                 'campaign',

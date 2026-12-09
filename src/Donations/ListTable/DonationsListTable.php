@@ -34,7 +34,7 @@ class DonationsListTable extends ListTable
     }
 
     /**
-     * @since TBD Put the Amount first, then the Donor, Status and ID.
+     * @since TBD Put the Amount first, then the ID, Donor and Status.
      * @since 4.19.0 Added Form column
      * @since 4.10.0 Updated columns order
      * @since 4.8.0 Added Subscription Donation Type column
@@ -46,9 +46,9 @@ class DonationsListTable extends ListTable
     {
         return [
             new AmountColumn(),
+            new IdColumn(),
             new DonorColumn(),
             new StatusColumn(),
-            new IdColumn(),
             new PaymentTypeColumn(),
             new CreatedAtColumn(),
             new CampaignColumn(),
