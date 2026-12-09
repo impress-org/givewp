@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Excluded required fields that are hidden by Show Any or Hide All
+  conditional logic from donation form validation, so donors can complete a
+  donation when such a field is hidden.
+timestamp: 2026-12-09T19:21:56.410Z
