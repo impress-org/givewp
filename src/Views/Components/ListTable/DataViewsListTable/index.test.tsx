@@ -1,6 +1,7 @@
 import {readFileSync} from 'fs';
 import {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
+import {speak} from '@wordpress/a11y';
 import type {Field, View} from '@wordpress/dataviews';
 import type {ListTableItem} from '../ListTablePage/types';
 import DataViewsListTable from './index';
@@ -8,6 +9,7 @@ import DataViewsListTable from './index';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock('./styles.scss', () => ({}));
+jest.mock('@wordpress/a11y', () => ({speak: jest.fn()}));
 const fields: Field<ListTableItem>[] = [{id: 'name', label: 'Name', getValue: ({item}) => String(item.name ?? '')}];
 const items = Array.from({length: 30}, (_, index) => ({id: index + 1, name: `Row ${index + 1}`}));
 const view = (page: number): View => ({type: 'table', page, perPage: 30, fields: ['name']});
@@ -286,6 +288,7 @@ describe('DataViewsListTable view controls', () => {
         await act(async () => resetButton()?.click());
 
         expect(onResetLayout).toHaveBeenCalledTimes(1);
+        expect(speak).toHaveBeenCalledWith('The table view is back to its defaults.', 'polite');
     });
 
     it('disables the stock "Reset view" while the layout is the default', async () => {

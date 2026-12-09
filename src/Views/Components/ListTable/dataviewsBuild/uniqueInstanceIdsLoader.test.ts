@@ -1,6 +1,9 @@
-const fs = require('fs');
-const path = require('path');
-const uniqueInstanceIdsLoader = require('./uniqueInstanceIdsLoader');
+import fs from 'fs';
+import path from 'path';
+
+// A webpack loader is plain CommonJS, because webpack runs it without a build step.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const uniqueInstanceIdsLoader: (source: string) => string = require('./uniqueInstanceIdsLoader');
 
 const bundle = path.resolve(process.cwd(), 'node_modules/@wordpress/dataviews/build-wp/index.js');
 

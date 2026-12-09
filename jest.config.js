@@ -26,7 +26,7 @@ module.exports = {
     roots: ['<rootDir>/src'],
     // The Form Builder test predates this config, was never run, and needs the builder's window data.
     testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/FormBuilder/'],
-    setupFiles: ['<rootDir>/jest.setup.js'],
+    setupFiles: ['<rootDir>/jest.setup.ts'],
     // That file is an ES module, so Babel has to transform it.
     transformIgnorePatterns: ['/node_modules/(?!@wordpress/dataviews/build-wp/)'],
     moduleNameMapper: {

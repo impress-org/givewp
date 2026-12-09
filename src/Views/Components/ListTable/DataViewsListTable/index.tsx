@@ -12,6 +12,7 @@ import {
 } from 'react';
 import cx from 'classnames';
 import {__experimentalHStack as HStack, Spinner} from '@wordpress/components';
+import {speak} from '@wordpress/a11y';
 import {DataViews} from '@wordpress/dataviews/wp';
 import {__} from '@wordpress/i18n';
 import type {Action, Field, View} from '@wordpress/dataviews';
@@ -363,6 +364,13 @@ export default function DataViewsListTable({
         [isLoading, changeSelection]
     );
 
+    // The stock "Reset view" only calls `onReset`, and a reset that changes only the density keeps the same
+    // request, so nothing else would tell screen reader users it happened.
+    const resetAndAnnounce = useCallback(() => {
+        onResetLayout?.();
+        speak(__('The table view is back to its defaults.', 'give'), 'polite');
+    }, [onResetLayout]);
+
     // A fast page shows nothing; a slow one gets the visible text after 300 ms, and the words for
     // screen readers after 1 s.
     const isSlow = useDelayedFlag(isLoading, 300);
@@ -419,7 +427,7 @@ export default function DataViewsListTable({
                     config={{perPageSizes}}
                     search={false}
                     // `false` shows "Reset view" disabled, a function enables it.
-                    onReset={onResetLayout && (isDefaultLayout ? false : onResetLayout)}
+                    onReset={onResetLayout && (isDefaultLayout ? false : resetAndAnnounce)}
                     // One layout at a time, so DataViews offers no layout switcher: the window width picks it.
                     defaultLayouts={isNarrow ? {grid: {}} : {table: {}}}
                 >

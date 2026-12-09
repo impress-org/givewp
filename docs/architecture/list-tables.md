@@ -437,7 +437,7 @@ searching and paging stay on the server.
   come from `@wordpress/dataviews`). That build carries its own copy of `@wordpress/components`, so a
   new WordPress release cannot take away a private API it needs. The filter bar still uses the
   WordPress copy, and both copies number their ids from zero, so `ListTable/dataviewsBuild/` marks the
-  ids of the bundled one at build time. Jest maps `/wp` to the regular build.
+  ids of the bundled one at build time. Jest maps `/wp` to `@wordpress/dataviews/build-wp/index.js`.
 - **Stock behavior inside the list.** Toolbar, view options (with "Reset view"), row menu, bulk
   actions, card checkboxes and loading state are DataViews' own. The bulk actions lie over the table
   header (over the first card in the narrow layout), so they are out of sight when you select a row far

@@ -159,7 +159,7 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
             // Without the preview box, the stock checkbox and actions menu sit beside the title. They are
             // always on show: a card needs no hover.
             .dataviews-selection-checkbox {
-                inset-block-start: 1.25rem;
+                inset-block-start: var(--givewp-spacing-5);
                 inset-inline-start: var(--givewp-spacing-4);
                 opacity: 1;
             }
