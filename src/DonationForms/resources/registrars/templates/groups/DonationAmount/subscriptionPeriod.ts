@@ -10,10 +10,11 @@ type periodLabel = {
 };
 
 /**
+ * @since TBD Capitalize the first letter of any script, not the first ASCII character.
  * @since 3.0.0
  */
 const capitalize = (text: string): string => {
-    return text.toLowerCase().replace(/\w/, (firstLetter) => firstLetter.toUpperCase());
+    return text.toLowerCase().replace(/\p{L}/u, (firstLetter) => firstLetter.toUpperCase());
 };
 
 /**

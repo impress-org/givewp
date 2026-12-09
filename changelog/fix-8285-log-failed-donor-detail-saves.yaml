@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where details that failed to save for a new donor, donation or form were not recorded in the GiveWP log
+timestamp: 2026-12-07T17:35:53.000Z

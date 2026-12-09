@@ -69,4 +69,28 @@ class Tests_Donor_Meta extends Give_Unit_Test_Case {
 		$this->assertFalse( $this->_donor->delete_meta( 'key_that_does_not_exist' ) );
 	}
 
+	/**
+	 * @since TBD
+	 */
+	public function test_add_meta_logs_failures_except_for_an_existing_unique_key() {
+		$log_count = \Give\Framework\Database\DB::table( 'give_log' )->count();
+
+		give()->donor_meta->add_meta( $this->_donor_id, 'unique_key', 'first', true );
+		$this->assertFalse( give()->donor_meta->add_meta( $this->_donor_id, 'unique_key', 'second', true ) );
+		$this->assertSame( $log_count, \Give\Framework\Database\DB::table( 'give_log' )->count() );
+
+		$refuse = static function () {
+			return false;
+		};
+		add_filter( 'add_donor_metadata', $refuse );
+
+		try {
+			$this->assertFalse( give()->donor_meta->add_meta( $this->_donor_id, 'refused_key', 'value' ) );
+			$this->assertFalse( give()->donor_meta->add_meta( $this->_donor_id, 'refused_unique_key', 'value', true ) );
+		} finally {
+			remove_filter( 'add_donor_metadata', $refuse );
+		}
+
+		$this->assertSame( $log_count + 2, \Give\Framework\Database\DB::table( 'give_log' )->count() );
+	}
 }

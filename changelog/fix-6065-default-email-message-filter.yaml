@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where customized default email text only showed in the email settings preview and not in emails sent after a donation
+timestamp: 2026-12-07T21:05:13.000Z
