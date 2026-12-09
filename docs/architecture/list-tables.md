@@ -497,11 +497,12 @@ it live in one folder, `ListTable/dataviewsPolyfill/`. Its `README.md` lists eve
 ### Column widths: our layout choice, to match the WordPress Pages screen
 
 What it is: `dataviewsPolyfill/_polyfill.scss` sets `width: 8%` on `col.dataviews-view-table__col-first-data`
-and `width: 0.1%` on `col.dataviews-view-table__col-checkbox`. DataViews leaves the first data column out of
+and `width: 0.1%` on the spacer and checkbox columns (`col-scroll-fade`, `col-checkbox`). DataViews leaves the first data column out of
 its `1%` rule, so that column takes all the free width and the other columns stay at their minimum. The
 native Pages screen shares the free width because it also loads an older stylesheet. Pages is the screen
-users compare with, so we look like it, and long names wrap more on laptop screens. The checkbox rule stops
-the checkbox column from taking a share of the free width.
+users compare with, so we look like it, and long names wrap more on laptop screens. The narrow rule stops
+the spacer and checkbox columns from taking a share of the free width. It repeats a class, because DataViews'
+own `width: 1%` rule on these columns has a longer selector.
 
 Why it can break: it names DataViews classes. The "column widths" test in `DataViewsListTable/index.test.tsx`
 fails when they change.

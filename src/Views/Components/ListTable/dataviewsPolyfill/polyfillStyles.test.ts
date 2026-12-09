@@ -9,14 +9,15 @@ const css = sass
 
 const rules = Object.fromEntries(
     [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [
-        selector.trim().replace(/\s+/g, ' ').replace('.givewp-list-table .dataviews-view-table', ''),
+        selector.trim().replace(/\s+/g, ' ').replaceAll('.givewp-list-table .dataviews-view-table', ''),
         body.trim(),
     ])
 );
 
 describe('DataViews polyfill styles', () => {
     it('shares the free width between the columns', () => {
-        expect(rules[' col.dataviews-view-table__col-first-data']).toBe('width: 8%;');
-        expect(rules[' col.dataviews-view-table__col-checkbox']).toBe('width: 0.1%;');
+        const table = '.dataviews-view-table.dataviews-view-table';
+        expect(rules[`${table} col.dataviews-view-table__col-first-data`]).toBe('width: 8%;');
+        expect(rules[`${table} col.dataviews-view-table__col-scroll-fade, ${table} col.dataviews-view-table__col-checkbox`]).toBe('width: 0.1%;');
     });
 });
