@@ -15,7 +15,7 @@ import {JSONSchemaType} from 'ajv';
 /**
  * Internal Dependencies
  */
-import {Spinner as GiveSpinner} from '@givewp/components';
+import GiveSpinner from '../Spinner';
 import styles from './AdminDetailsPage.module.scss';
 import AdminSection, {AdminSectionField} from './AdminSection';
 import DefaultPrimaryActionButton from './DefaultPrimaryActionButton';

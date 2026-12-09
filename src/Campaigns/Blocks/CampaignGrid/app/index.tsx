@@ -5,7 +5,7 @@ import CampaignCard from '../../shared/components/CampaignCard';
 import {CampaignGridType} from '../types';
 
 import './styles.scss';
-import {Spinner as GiveSpinner} from '@givewp/components';
+import GiveSpinner from '@givewp/components/Spinner';
 
 const getGridSettings = (layout: string) => {
     switch (layout) {
