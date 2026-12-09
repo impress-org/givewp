@@ -166,8 +166,9 @@ of items 5 and 6 is in this repository.
    lines from `readme.txt`. The prepare step writes the entry files to `readme.txt` at release
    time.
 
-   Commit this before item 5. The conversion does not accept a header with no date, and the check
-   of item 6 compares `readme.txt` with the commit right before the conversion.
+   Commit this before item 5. The conversion stops at a header whose date it cannot read, such as
+   `= x.y.z: TBD =`, and the check of item 6 compares `readme.txt` with the commit right before the
+   conversion.
 4. Check that `readme.txt` has LF line endings. `git ls-files --eol readme.txt` shows them. With
    CRLF line endings, the changelogger writes the version header on the `== Changelog ==` line. If
    the file has CRLF line endings, convert it to LF in a commit of its own.
