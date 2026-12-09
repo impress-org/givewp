@@ -3,6 +3,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const RtlCssPlugin = require('rtlcss-webpack-plugin');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
@@ -320,6 +321,13 @@ const plugins = [
             });
         },
     },
+    // DataViews unlocks WordPress's private APIs through its own lock-unlock module. Ours adds what
+    // WordPress 7.2 removed. See src/Views/Components/ListTable/dataviewsPolyfill/README.md.
+    new webpack.NormalModuleReplacementPlugin(/[\\/]lock-unlock(\.m?js)?$/, (resource) => {
+        if (/[\\/]@wordpress[\\/]dataviews[\\/]/.test(resource.context)) {
+            resource.request = srcPath('Views/Components/ListTable/dataviewsPolyfill/lockUnlock.ts');
+        }
+    }),
     // TypeScript type checking
     new ForkTsCheckerWebpackPlugin(),
 ];

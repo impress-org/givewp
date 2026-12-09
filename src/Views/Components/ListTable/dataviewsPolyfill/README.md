@@ -15,5 +15,6 @@ until you do. The removal steps for most entries are in
 | Semibold titles (600) | `_polyfill.scss` | Remove if stock titles are 600. |
 | Row checkboxes always visible | `_polyfill.scss` | Remove if stock shows them without hover. |
 | Footer total ("30 of 464 Items") | `ListTableTotal.tsx`, `__total` in `_polyfill.scss` | Remove with `ListTableFooter` (12.0.1 or later). Check the locale format. |
+| `kebabCase` for action modals on WordPress 7.2 | `lockUnlock.ts`, `kebabCase.ts`, the replacement in `webpack.config.js` | Remove if the new version no longer unlocks `kebabCase` from `@wordpress/components`. |
 | "Reset view" inside View options | `ListTableViewReset/` | Pass the stock `onReset` prop (12 or newer) and delete the folder. |
 | Line on the pinned Actions column, with no delay | `useActionsColumnStuck.ts` | Remove if stock follows scroll and late rows by itself. |
