@@ -34,11 +34,17 @@ name: Deploy to WordPress.org from the release dashboard
 #      release branch. The new run finds both merges done, merges nothing and goes on with the build.
 #
 # Until the GitHub release is published, a retry needs the last commit of master to be the merge of
-# the release branch. The run or a person can have made that merge.
+# the release branch. The run or a person can have made that merge. Between the merge and the retry,
+# push nothing else to master.
 #
-# Between the merge and the retry, push nothing else to master. If something still has to change,
+# If the run stopped at a merge conflict and something still has to change after the merge by hand,
 # commit the change to the release branch. Then merge the release branch into master again, merge
 # master into develop, and push master and develop.
+#
+# If the run failed after the WordPress.org deploy, retry it with the release branch as it is. The
+# deploy step finds the version on WordPress.org, deploys nothing and makes the zip from the code that
+# WordPress.org has. The retry attaches that zip to the GitHub release. A change made now would be in
+# the tag and not in that zip, so release the change as another version.
 #
 # If master received any other commit after the merge, the retry is refused before anything is built.
 # A commit that is not part of this release is then never published under this version. The error
