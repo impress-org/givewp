@@ -8,16 +8,6 @@ import DataViewsListTable from './index';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock('./styles.scss', () => ({}));
-// The installed `Button` does not know `__next40pxDefaultSize` and React warns; the one WordPress ships does.
-jest.mock('@wordpress/components', () => {
-    const {createElement, forwardRef} = jest.requireActual('react');
-    const actual = jest.requireActual('@wordpress/components');
-    const Button = forwardRef(({__next40pxDefaultSize, ...props}: Record<string, unknown>, ref: unknown) =>
-        createElement(actual.Button, {...props, ref})
-    );
-    return {...actual, Button};
-});
-
 const fields: Field<ListTableItem>[] = [{id: 'name', label: 'Name', getValue: ({item}) => String(item.name ?? '')}];
 const items = Array.from({length: 30}, (_, index) => ({id: index + 1, name: `Row ${index + 1}`}));
 const view = (page: number): View => ({type: 'table', page, perPage: 30, fields: ['name']});
@@ -71,58 +61,52 @@ afterEach(() => {
 });
 
 describe('DataViewsListTable total', () => {
-    it('shows the rows on the page out of every row that matches, as the next DataViews does', async () => {
+    it('shows the rows on the page out of every row that matches, in the stock words', async () => {
         await render({page: 1, rows: items, totalItems: 462});
 
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('30 of 462 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('30 of 462 items');
     });
 
     it('counts only the rows on the last page', async () => {
         await render({page: 3, rows: items.slice(0, 12), totalItems: 72});
 
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('12 of 72 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('12 of 72 items');
     });
 
     it('shows only the rows when they are all the rows that match', async () => {
         await render({page: 1, rows: items.slice(0, 12), totalItems: 12});
 
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('12 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('12 items');
     });
 
     it('writes the numbers in the browser language', async () => {
         await render({page: 1, rows: items, totalItems: 1200});
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('30 of 1,200 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('30 of 1,200 items');
 
         jest.spyOn(window.navigator, 'language', 'get').mockReturnValue('de-DE');
         await render({page: 1, rows: items, totalItems: 1200});
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('30 of 1.200 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('30 of 1.200 items');
 
         await render({page: 1, rows: items.slice(0, 1), totalItems: 1});
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('1 Item');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('1 item');
 
         jest.restoreAllMocks();
     });
 
     it('keeps the strings of core, so the existing translations still match', () => {
-        const source = readFileSync('src/Views/Components/ListTable/dataviewsPolyfill/ListTableTotal.tsx', 'utf8');
+        const source = readFileSync('src/Views/Components/ListTable/DataViewsListTable/ListTableTotal.tsx', 'utf8');
+        const stock = readFileSync('node_modules/@wordpress/dataviews/src/utils/get-footer-message.ts', 'utf8');
 
-        expect(source).toContain("_n('%1$d of %2$d Item', '%1$d of %2$d Items', totalItems)");
-        expect(source).toContain("_n('%d Item', '%d Items', rows)");
-    });
-
-    it('is still needed: the stock footer of the pinned DataViews prints the rows on the page, with no total', () => {
-        // When this fails the `@wordpress/dataviews` pin moved. Read `ListTableFooter`: the stock footer may now print
-        // the total itself, and it must still write it in the browser language.
-        const stock = readFileSync('node_modules/@wordpress/dataviews/build-module/components/dataviews-bulk-actions/index.js', 'utf8');
-
-        expect(stock).toContain('_n("%d Item", "%d Items", data.length)');
-        expect(stock).not.toContain('of %2$d Item');
+        ["'%1$s of %2$s item', '%1$s of %2$s items'", "'%s item', '%s items'"].forEach((strings) => {
+            expect(source).toContain(`_n(${strings}, `);
+            expect(stock.replace(/\s+/g, ' ')).toContain(`_n( ${strings}, `);
+        });
     });
 
     it('shows nothing when no row matches', async () => {
         await render({page: 1, rows: [], totalItems: 0});
 
-        expect(container.querySelector('.givewp-list-table__total')).toBeNull();
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')).toBeNull();
     });
 });
 
@@ -180,11 +164,11 @@ describe('DataViewsListTable page loading', () => {
         expect(statusText()).toBe('');
     });
 
-    it('keeps the old rows on screen while the next page loads, marked busy and on the loading class', async () => {
+    it('keeps the old rows on screen while the next page loads, marked busy', async () => {
+        await render({page: 1, rows: items, totalItems: 462});
         await render({page: 2, rows: items, totalItems: 462, isLoading: true});
 
         expect(container.querySelector('.dataviews-view-table')?.getAttribute('aria-busy')).toBe('true');
-        expect(container.querySelector('.givewp-list-table')?.classList.contains('givewp-list-table--loading')).toBe(true);
         expect(container.querySelectorAll('tbody tr').length).toBe(30);
     });
 });
@@ -222,7 +206,9 @@ describe('DataViewsListTable selection while a page loads', () => {
 
     it('ignores a selection change while the next page loads', async () => {
         const onChange = jest.fn();
+        await renderWithSelection(false, onChange);
         await renderWithSelection(true, onChange);
+        expect(rowCheckbox()).not.toBeNull();
         await act(() => rowCheckbox()?.click());
 
         expect(onChange).not.toHaveBeenCalled();
@@ -236,7 +222,7 @@ describe('DataViewsListTable after a failed request', () => {
 
         expect(container.querySelector('.dataviews-pagination')).not.toBeNull();
         expect(container.textContent).toContain('of 16');
-        expect(container.querySelector('.givewp-list-table__total')).toBeNull();
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')).toBeNull();
     });
 
     it('shows no page control when the first request fails', async () => {
@@ -277,18 +263,14 @@ describe('DataViewsListTable page control switch', () => {
 });
 
 describe('DataViewsListTable view controls', () => {
-    // "Reset view" is not in the toolbar: it is added inside the View options popover.
+    const openViewOptions = async () => {
+        await act(async () => container.querySelector<HTMLElement>('button[aria-label="View options"]')?.click());
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    };
+    const resetButton = () => document.querySelector<HTMLButtonElement>('.dataviews-view-config__reset-button');
+
     it('orders the view options, then the more options menu', async () => {
-        await render({
-            page: 1,
-            rows: items,
-            totalItems: 30,
-            layout: {
-                isDefaultLayout: false,
-                onResetLayout: () => undefined,
-                viewMenu: <button aria-label="More view options" />,
-            },
-        });
+        await render({page: 1, rows: items, totalItems: 30, layout: {viewMenu: <button aria-label="More view options" />}});
 
         const labels = Array.from(container.querySelectorAll('.givewp-list-table__view-controls button')).map(
             (button) => button.getAttribute('aria-label') ?? button.textContent
@@ -297,28 +279,37 @@ describe('DataViewsListTable view controls', () => {
         expect(labels).toEqual(['View options', 'More view options']);
     });
 
-    // Fails when a DataViews bump changes the popover markup that `ListTableViewReset` relies on.
-    it('shows Reset view in the heading of the real View options popover', async () => {
+    it('resets the layout with the stock "Reset view" when it is not the default', async () => {
         const onResetLayout = jest.fn();
         await render({page: 1, rows: items, totalItems: 30, layout: {isDefaultLayout: false, onResetLayout}});
-        await act(async () => container.querySelector<HTMLElement>('button[aria-label="View options"]')?.click());
-        await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+        await openViewOptions();
+        await act(async () => resetButton()?.click());
 
-        const reset = document.querySelector<HTMLButtonElement>(
-            '.dataviews-config__popover .dataviews-settings-section__sidebar > .givewp-view-config-reset > button'
-        );
-        expect(reset?.textContent).toBe('Reset view');
-        expect(reset?.parentElement?.parentElement?.querySelector('h2')?.textContent).toBe('Appearance');
-
-        await act(async () => reset?.click());
         expect(onResetLayout).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables the stock "Reset view" while the layout is the default', async () => {
+        const onResetLayout = jest.fn();
+        await render({page: 1, rows: items, totalItems: 30, layout: {isDefaultLayout: true, onResetLayout}});
+        await openViewOptions();
+        await act(async () => resetButton()?.click());
+
+        expect(resetButton()?.getAttribute('aria-disabled')).toBe('true');
+        expect(onResetLayout).not.toHaveBeenCalled();
+    });
+
+    it('has no "Reset view" without a way to reset', async () => {
+        await render({page: 1, rows: items, totalItems: 30});
+        await openViewOptions();
+
+        expect(resetButton()).toBeNull();
     });
 });
 
 describe('DataViewsListTable column widths', () => {
     // When this fails after a DataViews bump, the column classes changed. Rename the selectors of our width
-    // rules in `dataviewsPolyfill/_polyfill.scss` (`col-primary` becomes `col-first-data`) and update this test. See "Column
-    // widths" in docs/architecture/list-tables.md.
+    // rules in `dataviewsPolyfill/_polyfill.scss` and update this test. See "Column widths" in
+    // docs/architecture/list-tables.md.
     it('keeps the column classes that our width rules use', async () => {
         await render({
             page: 1,
@@ -328,7 +319,7 @@ describe('DataViewsListTable column widths', () => {
             layout: {actions: [{id: 'delete', label: 'Delete', supportsBulk: true, callback: () => undefined}]},
         });
 
-        expect(container.querySelector('colgroup col.dataviews-view-table__col-primary')).not.toBeNull();
+        expect(container.querySelector('colgroup col.dataviews-view-table__col-first-data')).not.toBeNull();
         expect(container.querySelector('colgroup col.dataviews-view-table__col-checkbox')).not.toBeNull();
     });
 });
@@ -343,7 +334,7 @@ describe('DataViewsListTable while the total is not known', () => {
         expect(arrows().map((button) => button.getAttribute('aria-label'))).toEqual(['First page', 'Previous page', 'Next page']);
         expect(container.querySelector('.givewp-list-table__page-input, select')).toBeNull();
         expect(container.querySelector('.givewp-list-table__footer')?.textContent).not.toContain(' of ');
-        expect(container.querySelector('.givewp-list-table__total')).toBeNull();
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('');
     });
 
     it('turns Previous off on page 1 and on above it', async () => {
@@ -406,18 +397,24 @@ describe('DataViewsListTable while the total is not known', () => {
         await render({page: 1, rows: items, totalItems: null});
         await render({page: 1, rows: items, totalItems: 462});
 
-        expect(container.querySelector('.givewp-list-table__total')?.textContent).toBe('30 of 462 Items');
+        expect(container.querySelector('.givewp-list-table__footer .dataviews-footer__item-count')?.textContent).toBe('30 of 462 items');
         expect(container.querySelector('.dataviews-pagination')?.textContent).toContain('of 16');
     });
 
-    it('keeps the dim and the loading text working', async () => {
+    it('keeps the loading text working', async () => {
         jest.useFakeTimers();
         await render({page: 2, rows: items, totalItems: null, isLoading: true});
         await act(() => jest.advanceTimersByTime(300));
 
-        expect(container.querySelector('.givewp-list-table--loading')).not.toBeNull();
         expect(container.querySelector('.givewp-list-table__footer .givewp-list-table__loading')).not.toBeNull();
         jest.useRealTimers();
+    });
+
+    it('leaves the page alone when it is past an older total: the rows on screen exist', async () => {
+        const onChangeView = jest.fn();
+        await render({page: 5, rows: items, totalItems: 60, layout: {onChangeView}});
+
+        expect(onChangeView).not.toHaveBeenCalled();
     });
 
     it('keeps Previous after a failed request on a later page', async () => {

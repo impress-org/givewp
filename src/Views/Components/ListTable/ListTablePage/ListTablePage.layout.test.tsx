@@ -121,7 +121,8 @@ const lastTable = (): DataViewsListTableProps => mockTableProps.mock.calls[mockT
 
 async function setNarrow(isNarrow: boolean, pageProps: ListTablePageProps = cardProps) {
     mockNarrow = isNarrow;
-    await act(() => root.render(<ListTablePage {...pageProps} />));
+    // Async, so the state the stock cards set after their first render is inside `act` too.
+    await act(async () => root.render(<ListTablePage {...pageProps} />));
 }
 
 const follows = (first: Element | null, second: Element | null) =>
@@ -221,26 +222,22 @@ describe('ListTablePage search hint', () => {
         expect(follows(row, hintRow)).toBe(true);
     });
 
-    it('keeps the search box, the hint and the view options in place, hidden, while rows are selected', async () => {
+    it('keeps the toolbar and shows the stock bulk actions over the table while rows are selected', async () => {
         mockData = {items: [{id: 1}, {id: 2}], totalItems: 2, totalPages: 1};
         await setNarrow(false, {...withHint, rowActions: cardProps.rowActions});
         await act(async () => lastTable().onChangeSelection(['1']));
 
-        const list = container.querySelector('.givewp-list-table');
         const toolbar = container.querySelector('.givewp-list-table__toolbar');
-        const slot = toolbar?.querySelector('.givewp-list-table__search');
+        const bar = container.querySelector('.dataviews-view-table__bulk-actions-overlay');
 
-        // The bulk actions share the search box's place, so the toolbar keeps its height.
-        expect(list?.classList.contains('givewp-list-table--has-selection')).toBe(true);
-        expect(slot?.querySelector('.givewp-list-table__bulk-actions')).not.toBeNull();
-        expect(slot?.querySelector('.givewp-list-table__search-box .givewp-list-table-search')).not.toBeNull();
-        expect(toolbar?.querySelector('.givewp-list-table__hint .givewp-list-table-search__hint-row')).not.toBeNull();
+        expect(bar?.hasAttribute('hidden')).toBe(false);
+        expect(bar?.textContent).toContain('1 item selected');
+        expect(toolbar?.querySelector('.givewp-list-table-search')).not.toBeNull();
         expect(toolbar?.querySelector('.givewp-list-table__view-controls')).not.toBeNull();
 
         await act(async () => lastTable().onChangeSelection([]));
 
-        expect(list?.classList.contains('givewp-list-table--has-selection')).toBe(false);
-        expect(slot?.querySelector('.givewp-list-table__bulk-actions')).toBeNull();
+        expect(bar?.hasAttribute('hidden')).toBe(true);
     });
 
     it('renders no hint and no description for an empty hint (legacy screens)', async () => {
@@ -298,23 +295,21 @@ describe('ListTablePage narrow layout', () => {
     it('lets each card be selected', async () => {
         await setNarrow(true);
 
-        const checkbox = container.querySelector<HTMLInputElement>(
-            '.dataviews-view-grid__card .givewp-list-table__card-checkbox input'
-        );
+        const cardCheckbox = () =>
+            container.querySelector<HTMLElement>('.dataviews-view-grid__card [role="checkbox"]');
+        const checkbox = cardCheckbox();
+        // The input behind the stock checkbox, which jsdom can click.
+        const input = container.querySelector<HTMLInputElement>('.dataviews-view-grid__card input[type="checkbox"]');
 
         expect(checkbox?.getAttribute('aria-label')).toBe('Select Ada Lovelace');
 
-        await act(async () => checkbox?.click());
+        await act(async () => input?.click());
 
         expect(lastTable().selection).toEqual(['1']);
 
         // The same checkbox element stays in the page, so keyboard focus is not lost (a remount drops it).
-        const after = container.querySelector<HTMLInputElement>(
-            '.dataviews-view-grid__card .givewp-list-table__card-checkbox input'
-        );
-
-        expect(after).toBe(checkbox);
-        expect(after?.checked).toBe(true);
+        expect(cardCheckbox()).toBe(checkbox);
+        expect(checkbox?.getAttribute('aria-checked')).toBe('true');
     });
 
     it('resizing keeps page, sort, filters and selection', async () => {

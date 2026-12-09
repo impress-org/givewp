@@ -203,7 +203,7 @@ test.describe('Donations list', () => {
         await expect(rowById(page, inCampaign)).toHaveCount(0);
 
         await rowById(page, standalone).getByRole('checkbox').check();
-        await expect(selectionBar(page)).toContainText('1 Item selected');
+        await expect(selectionBar(page)).toContainText('1 item selected');
 
         // The action is read, not run: the confirmation lists what it would apply to, then it is cancelled.
         await selectionBar(page).getByRole('button', {name: 'Resend Email Receipts'}).click();
@@ -213,7 +213,7 @@ test.describe('Donations list', () => {
         await expect(dialog).not.toContainText(String(inCampaign));
 
         await dialog.getByRole('button', {name: 'Cancel'}).click();
-        await expect(selectionBar(page)).toContainText('1 Item selected');
+        await expect(selectionBar(page)).toContainText('1 item selected');
     });
 });
 
@@ -336,7 +336,7 @@ test.describe('Donations list behavior', () => {
         await rowById(page, first).getByRole('checkbox').check();
         await rowById(page, second).getByRole('checkbox').check();
 
-        await expect(selectionBar(page)).toContainText('2 Items selected');
+        await expect(selectionBar(page)).toContainText('2 items selected');
         await expect(selectionBar(page).getByRole('button', {name: 'Trash'})).toBeVisible();
         await expect(selectionBar(page).getByRole('button', {name: 'Restore'})).toHaveCount(0);
     });
@@ -483,6 +483,8 @@ test.describe('Donations list view in the address', () => {
     test('keeps the search on reload of the same tab', async ({page, admin}) => {
         await visitDonations(page, admin);
         await search(page, 'Eve');
+        // The address is written just after the request leaves, so wait for it before reloading.
+        await expect(page).toHaveURL(/[?&]give-search=Eve/);
 
         await page.reload();
         await expect(listTable(page).getByRole('searchbox')).toHaveValue('Eve');

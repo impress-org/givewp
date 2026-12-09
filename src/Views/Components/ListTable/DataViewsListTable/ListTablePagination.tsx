@@ -66,7 +66,7 @@ function PageButtons({
     const isFirst = currentPage === 1;
 
     return (
-        <HStack expanded={false} spacing={1}>
+        <HStack expanded={false} spacing={1} className="dataviews-pagination__page-navigation">
             <PageButton
                 label={__('First page', 'give')}
                 icon={toEndIcon(isRTL() ? toEndPath : toStartPath)}
@@ -113,7 +113,7 @@ function PageSelect({currentPage, totalPages, goTo}: PageControlProps) {
     );
 }
 
-/** The number box that replaces the select above `MANY_PAGES`. It commits on Enter or on leaving it. */
+/** The number box that replaces the select above `MANY_PAGES`, as the stock one. It commits on Enter or on leaving it. */
 function PageInput({currentPage, totalPages, goTo}: PageControlProps) {
     const [draft, setDraft] = useState(String(currentPage));
 
@@ -185,10 +185,10 @@ export function ArrowsPagination({
 }
 
 /**
- * The page control for the footer. It keeps the markup, classes and strings (core's text domain) of the
- * stock DataViews control, so it looks and reads the same, and adds what the stock one lacks: "First
- * page" and "Last page" buttons, and a number box in place of the select above `MANY_PAGES`. Like the
- * stock control, it hides itself when there is one page.
+ * The page control for the footer. The stock page select and buttons are not exported and take no extra
+ * button, so this keeps their markup, classes and strings (core's text domain), and adds "First page" and
+ * "Last page". Like the stock control, it uses a number box above `MANY_PAGES` and hides itself when there
+ * is one page.
  *
  * @since TBD
  */

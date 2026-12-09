@@ -111,10 +111,10 @@ export async function applyFilter(
 }
 
 /**
- * The selection bar shown above the table while rows are selected. The footer has a second copy.
+ * The stock bulk actions, shown over the table header while rows are selected.
  */
 export function selectionBar(page: Page): Locator {
-    return listTable(page).locator('.givewp-list-table__bulk-actions .dataviews-bulk-actions-footer__container');
+    return listTable(page).locator('.dataviews-view-table__bulk-actions-overlay .dataviews-bulk-actions');
 }
 
 /**
@@ -350,7 +350,7 @@ export async function expectLastColumnReachable(page: Page, admin: Admin, query:
     await visitList(page, admin, query);
 
     const root = listTable(page);
-    const wrapper = root.locator('.dataviews-wrapper');
+    const wrapper = root.locator('.dataviews-layout__container');
     await expect.poll(() => wrapper.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 
     await wrapper.evaluate((element) => {
