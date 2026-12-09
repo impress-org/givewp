@@ -38,8 +38,8 @@ name: Deploy to WordPress.org from the release dashboard
 # push nothing else to master.
 #
 # If the run stopped at a merge conflict and something still has to change after the merge by hand,
-# commit the change to the release branch. Then merge the release branch into master again, merge
-# master into develop, and push master and develop.
+# commit the change to the release branch and push the release branch. Then merge the release branch
+# into master again, merge master into develop, and push master and develop.
 #
 # If the run failed after the WordPress.org deploy, retry it with the release branch as it is. The
 # deploy step finds the version on WordPress.org, deploys nothing and makes the zip from the code that
