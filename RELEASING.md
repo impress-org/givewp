@@ -252,17 +252,26 @@ pins.
 1. Register the add-on's repository on the dashboard, with **Last released version** set to the
    version of the add-on's last release. The repository's page then shows the three workflows as
    "present".
-2. Run the prepare and the RC build on a throwaway branch cut from `develop`, for example
+2. Run the prepare on a throwaway branch cut from `develop`, for example
    `release/test-onboarding`:
 
    ```bash
    gh workflow run release-prep.yml -f branch=release/test-onboarding -f version=<next version>
-   gh workflow run zip.yml -f ref=release/test-onboarding -f prerelease=rc
    ```
 
-   The first run leaves a `Prepare release/test-onboarding (<next version>)` commit on the branch.
-   The second run has the `-rc-` zip as an artifact. Delete the branch afterwards. GitHub only
-   dispatches a workflow that is on the default branch, so these two runs come after the merge.
+   Wait for the run to finish. It leaves a `Prepare release/test-onboarding (<next version>)`
+   commit on the branch.
+3. Run the RC build on the same branch:
+
+   ```bash
+   gh workflow run zip.yml -f ref=release/test-onboarding -f prerelease=rc -f expected_version=<next version>
+   ```
+
+   The run has the `-rc-` zip as an artifact. With `expected_version`, the build fails when the
+   branch does not hold that version yet. Delete the branch afterwards.
+
+GitHub only dispatches a workflow that is on the default branch, so these two runs come after the
+merge.
 
 The deploy has no staging. The first release of the add-on through the dashboard is its test.
 
