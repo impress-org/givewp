@@ -625,8 +625,8 @@ it; screens do not add their own media queries.
   The stock "Preview size" slider shows in the view options but changes nothing.
 - **Title field.** The column that leads each row, in bold and not hideable, is the donor, title or donor
   information column. A screen can name another in `ListTableScreen.titleField`: Donations leads with the
-  Amount, a link to the donation, and the Donor is a normal link to the donor. The row checkbox label still
-  uses the donor's name (`getItemName()`).
+  Amount, a link to the donation, and the Donor is a normal link to the donor. The row checkbox label comes from
+  the title field, so on Donations it reads "Select $55.00".
 - **Field roles.** A screen picks its card fields in `ListTableScreen.fieldRoles` (`primary`,
   `description`, `secondary`). `resolveFieldRoles()` drops a role whose column is missing (the
   Campaign column on a campaign's Forms tab). A screen with no roles gets them from the column
