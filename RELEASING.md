@@ -130,6 +130,10 @@ add-on that had none of them. Its description has the list below as a checklist 
 different for that add-on. It also links the onboarding guide of the release dashboard, which
 explains each item.
 
+Where that pull request and the list below differ, follow the list. Fee Recovery was set up before
+item 1 asked for a `@since TBD` scan of the whole repository, so its `.puprc` still scans three
+directories.
+
 | Step of a release | Workflow in the add-on | What the workflow runs |
 |---|---|---|
 | prepare | `release-prep.yml` | The [release-prep](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) action of stellarwp/plugin-toolbox |
@@ -142,14 +146,33 @@ of items 5 and 6 is in this repository.
 ### In the add-on's repository
 
 1. Add a `.puprc`. [Fee Recovery's `.puprc`](https://github.com/impress-org/give-fee-recovery/blob/develop/.puprc)
-   is a file to copy from. It has:
+   is a file to copy from, except for `checks.tbd`. It has:
    - `zip_name`: the name of the zip, `give-fee-recovery` for Fee Recovery.
    - The `build` and `build_dev` commands.
    - Three entries under `paths.versions`: the version constant, the plugin header and
      `Stable tag` in `readme.txt`.
-   - Under `checks.tbd.dirs`, the directories where the prepare step replaces `@since TBD` with
-     the version: `src`, `includes` and `tests` in Fee Recovery. Keep the `skip_directories` line of
-     Fee Recovery's file. By default, pup skips a `tests` directory, and that line makes pup read it.
+   - `checks.tbd`, which says where the prepare step replaces `@since TBD` with the version. Scan
+     the whole repository, so that the main plugin file and the JavaScript sources are covered:
+
+     ```json
+     {
+         "checks": {
+             "tbd": {
+                 "dirs": ["."],
+                 "skip_directories": "bin|build|vendor|node_modules|.git|.github|languages|changelog",
+                 "skip_files": ".min.css|.min.js|.map.js|.css|.png|.jpg|.jpeg|.svg|.gif|.ico|.md|.txt|.json|.lock|.xml"
+             }
+         }
+     }
+     ```
+
+     With `.md` and `.txt` in `skip_files`, the prepare step leaves `README.md` and `readme.txt`
+     alone: both can hold the text `@since TBD`.
+
+     The two lists replace pup's defaults, so each one repeats the default entries. The exception
+     is `tests`, a default entry of `skip_directories` that is left out here so that pup scans the
+     tests too. If the repository commits a directory of built files, add that directory to
+     `skip_directories`.
 
    With [pup](https://github.com/stellarwp/pup) installed, `pup get-version` then prints the
    add-on's current version. The format of the file is in the
