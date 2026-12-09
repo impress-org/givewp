@@ -104,8 +104,9 @@ gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f bra
     4. If GitHub deleted the release branch after the push, click **Restore branch** on the pull request of the release branch. The push of `master` marks that pull request as merged, and this repository deletes the head branch of a merged pull request. The deploy is started on the release branch, so the release branch has to exist.
     5. Run the Action again on the release branch, with the same `branch` and `version`, or click **Retry** on the dashboard. The new run finds both merges done, merges nothing and goes on with the build.
 * Running it again after a later failure is safe: the merges find nothing to do, the deploy finds the version on WordPress.org and only rebuilds the zip, and an existing release is kept.
-* If the GitHub release is not published yet, a retry builds the last commit of `master`. That commit has to be the merge of the release branch, made by the run or by hand. So to fix a merge made by hand, commit the fix to the release branch, not to `master`, and repeat the five items above.
-* If `master` received any other commit after that merge, the retry is refused before anything is built. A commit that is not part of this release is then never published under this version. The error message gives the two ways to go on: finish the release by hand at the merge commit, or release another version.
+* Until the GitHub release is published, a retry needs the last commit of `master` to be the merge of the release branch. The run or a person can have made that merge.
+* Between the merge and the retry, push nothing else to `master`. If something still has to change, commit the change to the release branch. Then merge the release branch into `master` again, merge `master` into `develop`, and push `master` and `develop`.
+* If `master` received any other commit after the merge, the retry is refused before anything is built. A commit that is not part of this release is then never published under this version. The error message gives the two ways to go on: finish the release by hand at the merge commit, or release another version.
 * The release it publishes does not start the release Action, so the deploy happens once.
 
 ## Hotfixes

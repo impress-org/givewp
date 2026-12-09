@@ -33,11 +33,14 @@ name: Deploy to WordPress.org from the release dashboard
 #   5. Run this workflow again: click Retry on the dashboard, or start the workflow by hand on the
 #      release branch. The new run finds both merges done, merges nothing and goes on with the build.
 #
-# If the GitHub release is not published yet, a retry builds the last commit of master. That commit
-# has to be the merge of the release branch, made by the run or by hand. So to fix a merge made by
-# hand, commit the fix to the release branch, not to master, and repeat the five items above.
+# Until the GitHub release is published, a retry needs the last commit of master to be the merge of
+# the release branch. The run or a person can have made that merge.
 #
-# If master received any other commit after that merge, the retry is refused before anything is built.
+# Between the merge and the retry, push nothing else to master. If something still has to change,
+# commit the change to the release branch. Then merge the release branch into master again, merge
+# master into develop, and push master and develop.
+#
+# If master received any other commit after the merge, the retry is refused before anything is built.
 # A commit that is not part of this release is then never published under this version. The error
 # message gives the two ways to go on: finish the release by hand at the merge commit, or release
 # another version.
