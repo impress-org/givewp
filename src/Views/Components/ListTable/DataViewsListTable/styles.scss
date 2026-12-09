@@ -3,7 +3,7 @@
 @use '../ListTableSearch/label' as *;
 @use './wp-look';
 @use '../dataviewsPolyfill/polyfill';
-@import '~@wordpress/dataviews/build-style/style.css';
+@import '@wordpress/dataviews/build-style/style.css';
 
 // The inset from both edges of the list for the toolbar. The table, footer, states and cards get the same one
 // from `dataviewsPolyfill/_polyfill.scss`. It also keeps controls off the

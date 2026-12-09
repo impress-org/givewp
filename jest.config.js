@@ -29,6 +29,8 @@ module.exports = {
     moduleNameMapper: {
         // First, so a style imported through an `@givewp/*` alias is stubbed like any other style.
         '\\.(scss|css)$': require.resolve('@wordpress/jest-preset-default/scripts/style-mock.js'),
+        // The plugin build is made for browsers; tests run the regular build of the same version.
+        '^@wordpress/dataviews/wp$': '@wordpress/dataviews',
         '^@givewp/forms/types$': srcPath('DonationForms/resources/types.ts'),
         '^@givewp/forms/propTypes$': srcPath('DonationForms/resources/propTypes.ts'),
         '^@givewp/forms/app(.*)$': srcPath('DonationForms/resources/app$1'),

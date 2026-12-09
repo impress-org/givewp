@@ -433,6 +433,11 @@ parameters (`viewToParameters`). Filters are declared per entity (see [Filters](
 itself is assembled in `ListTable/state/` (see [View state](#view-state)). Sorting, filtering,
 searching and paging stay on the server.
 
+- **The build made for plugins.** `DataViews` is imported from `@wordpress/dataviews/wp` (types still
+  come from `@wordpress/dataviews`). That build carries its own copy of `@wordpress/components`, so a
+  new WordPress release cannot take away a private API it needs. The filter bar still uses the
+  WordPress copy, and both copies number their ids from zero, so `ListTable/dataviewsBuild/` marks the
+  ids of the bundled one at build time. Jest maps `/wp` to the regular build.
 - **Stock behavior inside the list.** Toolbar, view options, row menu, selection bar and loading state
   are DataViews' own, as WordPress core uses them. Loading shows the stock dim and the stock
   first-load spinner; the only extra is a "Loading…" with a small spinner in the footer, and the stock

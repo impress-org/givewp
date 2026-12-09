@@ -13,7 +13,7 @@ import {
 } from 'react';
 import cx from 'classnames';
 import {CheckboxControl, __experimentalHStack as HStack, Spinner} from '@wordpress/components';
-import {DataViews} from '@wordpress/dataviews';
+import {DataViews} from '@wordpress/dataviews/wp';
 import {__, sprintf} from '@wordpress/i18n';
 import type {Action, Field, View} from '@wordpress/dataviews';
 import type {ListTableItem} from '../ListTablePage/types';

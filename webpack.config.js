@@ -174,12 +174,9 @@ const alias = {
      */
     '@emotion/react': path.resolve(__dirname, 'node_modules/@emotion/react'),
     '@emotion/cache': path.resolve(__dirname, 'node_modules/@emotion/cache'),
-    /**
-     * Use the build DataViews makes for plugins: it carries the components it was made with, so it does
-     * not depend on the private APIs of the site's WordPress. The import keeps its usual name, because
-     * the dependency extraction plugin would treat `@wordpress/dataviews/wp` as a WordPress script.
-     */
-    '@wordpress/dataviews$': path.resolve(__dirname, 'node_modules/@wordpress/dataviews/build-wp/index.js'),
+    // Chosen's CSS names its sprites without a path, which the newer CSS loader no longer resolves.
+    'chosen-sprite.png$': path.resolve(__dirname, 'node_modules/chosen-js/chosen-sprite.png'),
+    'chosen-sprite@2x.png$': path.resolve(__dirname, 'node_modules/chosen-js/chosen-sprite@2x.png'),
     ...defaultConfig.resolve.alias,
 };
 
@@ -364,6 +361,11 @@ module.exports = {
     module: {
         ...defaultConfig.module,
         rules: [
+            // Keeps the ids of the DataViews copy of the components apart from the WordPress ones.
+            {
+                test: path.resolve(__dirname, 'node_modules/@wordpress/dataviews/build-wp/index.js'),
+                use: [srcPath('Views/Components/ListTable/dataviewsBuild/uniqueInstanceIdsLoader.js')],
+            },
             /**
              * `import css from './styles.scss?inline'` yields the compiled CSS as a string instead of an
              * extracted file. The external embed script injects its styles this way because the route
