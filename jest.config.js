@@ -26,9 +26,14 @@ module.exports = {
     roots: ['<rootDir>/src'],
     // The Form Builder test predates this config, was never run, and needs the builder's window data.
     testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/FormBuilder/'],
+    setupFiles: ['<rootDir>/jest.setup.ts'],
+    // That file is an ES module, so Babel has to transform it.
+    transformIgnorePatterns: ['/node_modules/(?!@wordpress/dataviews/build-wp/)'],
     moduleNameMapper: {
         // First, so a style imported through an `@givewp/*` alias is stubbed like any other style.
         '\\.(scss|css)$': require.resolve('@wordpress/jest-preset-default/scripts/style-mock.js'),
+        // Tests run the file the list screens ship. Jest ignores package exports here, so name it.
+        '^@wordpress/dataviews/wp$': path.resolve(__dirname, 'node_modules/@wordpress/dataviews/build-wp/index.js'),
         '^@givewp/forms/types$': srcPath('DonationForms/resources/types.ts'),
         '^@givewp/forms/propTypes$': srcPath('DonationForms/resources/propTypes.ts'),
         '^@givewp/forms/app(.*)$': srcPath('DonationForms/resources/app$1'),

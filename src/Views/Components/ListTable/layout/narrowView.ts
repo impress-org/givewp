@@ -1,6 +1,7 @@
 import type {View, ViewGrid} from '@wordpress/dataviews';
 import type {Column} from '../ListTablePage/types';
 import type {ListTableFieldRoles} from '../state/types';
+import {NARROW_LAYOUT_MAX_WIDTH} from './breakpoints';
 
 /**
  * The card fields of a screen, checked against the columns the list really has. A role whose column is
@@ -39,6 +40,9 @@ export function resolveFieldRoles(
  * with the ID as a badge. Trailing fields (the old row actions column) come after the secondary fields.
  * Page, sort, filters and search stay as they are in the wide view.
  *
+ * DataViews fits as many cards per row as its preview size allows, so a preview as wide as the widest
+ * narrow layout gives one card per row.
+ *
  * @since TBD
  */
 export function toNarrowView(
@@ -59,7 +63,7 @@ export function toNarrowView(
         showTitle: true,
         showDescription: true,
         fields: [...roles.secondary, ...trailingFields, ...idField],
-        layout: {badgeFields: idField},
+        layout: {badgeFields: idField, previewSize: NARROW_LAYOUT_MAX_WIDTH},
     };
 }
 

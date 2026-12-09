@@ -40,7 +40,7 @@ class AmountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
+     * @since TBD Link the amount to the donation details, and format it with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
      * @since 2.24.0
      *
      * @inheritDoc
@@ -50,7 +50,8 @@ class AmountColumn extends ModelColumn
     public function getCellValue($model, $locale = ''): string
     {
         return sprintf(
-            '<div class="amount"><span>%s</span></div>',
+            '<div class="amount"><a href="%s">%s</a></div>',
+            esc_url(admin_url("edit.php?post_type=give_forms&page=give-payment-history&id=$model->id")),
             MoneyFormatter::format($model->amount, (string)$locale)
         );
     }

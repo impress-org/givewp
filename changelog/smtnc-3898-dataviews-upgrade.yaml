@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where the Donations, Donors, Donation Forms, Campaigns and Subscriptions lists
+  could stop working after a WordPress update, by upgrading the list component and shipping its own copy.
+timestamp: 2026-12-09T17:00:00.000Z

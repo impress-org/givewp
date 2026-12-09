@@ -42,9 +42,10 @@ export function cellText(value: unknown): string {
 export function columnsToFields(
     columns: Column[],
     columnFilters: ColumnFilterConfig[] = [],
-    data?: ListTableResponse
+    data?: ListTableResponse,
+    preferredTitleField?: string
 ): Field<ListTableItem>[] {
-    const titleField = titleFieldId(columns);
+    const titleField = titleFieldId(columns, preferredTitleField);
     const isTitleHidden = !isTitleColumnVisible(columns, titleField);
 
     return columns.map((column) => {
@@ -75,11 +76,15 @@ export function columnsToFields(
 
 /**
  * The column that names a row. DataViews shows it first and uses it to label the row checkbox.
- * Same order of preference as the old table's checkbox labels.
+ * A screen can name it; otherwise the order of preference is the old table's checkbox labels.
  *
  * @since TBD
  */
-export function titleFieldId(columns: Column[]): string | undefined {
+export function titleFieldId(columns: Column[], preferred?: string): string | undefined {
+    if (preferred && columns.some((column) => column.id === preferred)) {
+        return preferred;
+    }
+
     return NAME_COLUMN_IDS.find((id) => columns.some((column) => column.id === id));
 }
 

@@ -169,7 +169,7 @@ const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(
 
         // Resolved once, before the first render, so the first list request already carries the URL's view.
         const [start] = useState(() => {
-            const defaults = resolveScreenDefaults(screen, columns, titleFieldId(columns), {
+            const defaults = resolveScreenDefaults(screen, columns, titleFieldId(columns, screen?.titleField), {
                 perPage,
                 pinnedField: legacyRowActions ? LEGACY_ROW_ACTIONS_FIELD : undefined,
                 // Declared filters have no defaults: only test mode, on a test site, and a standalone
@@ -352,7 +352,7 @@ const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(
             () =>
                 lockFields(
                     [
-                        ...columnsToFields(columns, columnFilters, data),
+                        ...columnsToFields(columns, columnFilters, data, screen?.titleField),
                         ...(legacyRowActionsField ? [legacyRowActionsField] : []),
                     ],
                     start.defaults

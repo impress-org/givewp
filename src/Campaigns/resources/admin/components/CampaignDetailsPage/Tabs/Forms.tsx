@@ -1,6 +1,6 @@
 import {__} from '@wordpress/i18n';
 import {Notice} from '@wordpress/components';
-import {Spinner} from '@givewp/components';
+import Spinner from '@givewp/components/Spinner';
 import DonationFormsListTable from '../../../../../../DonationForms/V2/resources/components/DonationFormsListTable';
 import {useCampaignEntityRecord} from '@givewp/campaigns/utils';
 import listTableScreen from './listTableScreen';
