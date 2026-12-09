@@ -120,69 +120,158 @@ For urgent fixes that can't wait for the normal release cycle, branch off `maste
 
 ## Adopting this flow in an add-on
 
-An add-on gets the same preparation once it has the same three files as core and its changelog
-history is in the same format. Work on a branch of the add-on, from an add-on checkout next to
-this repository, because the conversion command is in this repository. impress-org/give-recurring#1253
-is an example to follow.
+The NX1 release dashboard releases an add-on through three workflows of the add-on's repository,
+one for each step of a release.
+[impress-org/give-fee-recovery#344](https://github.com/impress-org/give-fee-recovery/pull/344) is the
+example to follow. That pull request adds the three workflows, and the files that they read, to an
+add-on that had none of them. Its description has the list below as a checklist and says what was
+different for that add-on. It also links the onboarding guide of the release dashboard, which
+explains each item.
 
-1. A `.puprc` with `paths.versions` (plugin header, version constant, `Stable tag` in
-   `readme.txt`), `checks.tbd.dirs`, the `build` commands and a `zip_name` (the slug the zip is
-   named after, `give-recurring` for Recurring). The shape is in the
+| Step of a release | Workflow in the add-on | What the workflow runs |
+|---|---|---|
+| prepare | `release-prep.yml` | The [release-prep](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) action of stellarwp/plugin-toolbox |
+| RC build | `zip.yml` | The [zip-name](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/zip-name) and [release-zip](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-zip) actions of stellarwp/plugin-toolbox |
+| deploy | `release.yml` | The shared [`release-dashboard-deploy.yml`](https://github.com/impress-org/givewp-github-actions/blob/master/.github/workflows/release-dashboard-deploy.yml) of impress-org/givewp-github-actions |
+
+Work on a branch of the add-on, with a checkout of this repository at hand: the conversion command
+of items 5 and 6 is in this repository.
+
+### In the add-on's repository
+
+1. Add a `.puprc`. [Fee Recovery's `.puprc`](https://github.com/impress-org/give-fee-recovery/blob/develop/.puprc)
+   is a file to copy from. It has:
+   - `zip_name`: the name of the zip, `give-fee-recovery` for Fee Recovery.
+   - The `build` and `build_dev` commands.
+   - Three entries under `paths.versions`: the version constant, the plugin header and
+     `Stable tag` in `readme.txt`.
+   - Under `checks.tbd.dirs`, the directories where the prepare step replaces `@since TBD` with
+     the version. By default, pup skips a `tests` directory. To include `tests`, also set
+     `skip_directories` to a value that does not list it, as [core's `.puprc`](.puprc) does.
+
+   With [pup](https://github.com/stellarwp/pup) installed, `pup get-version` then prints the
+   add-on's current version. The format of the file is in the
    [release-prep action's README](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep#what-the-repository-needs)
    and the [zip-name action's README](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/zip-name#what-the-repository-needs).
-2. A `changelogger` section in `package.json`: copy core's, with `files` pointing at the
-   add-on's `readme.txt` and `"strategy": "stellarwp-readme"`, and a `changelog/` directory
-   with a `.gitkeep`. If `readme.txt` already lists the changes of an unreleased version under
-   a `= x.y.z: TBD =` header, move each line to a YAML file in `changelog/`
-   (`npx @stellarwp/changelogger add`) and delete the block: the workflow writes those entries
-   at release time.
-3. `.github/workflows/release-prep.yml`, copied from core as it is.
-4. `.github/workflows/zip.yml`, copied from core with the POT path changed to the add-on's
-   (`languages/give-recurring.pot`). Keep the file name: the packaging bot looks for `zip.yml`
-   first and only falls back to `generate-zip.yml` when there is none, so adding the file switches
-   the bot over and deleting it switches it back; `generate-zip.yml` can stay during the
-   transition.
-5. The changelog history converted. The changelogger writes entries as
-   `= [2.20.3] 2026-10-14 =` and `* Fix - …`; an add-on's history is in Give's earlier form,
-   `= 2.20.3: October 14th, 2026 =` and `* Fix: …`, so convert it once, or the file carries both
-   formats from the next release on. From the add-on's root:
+2. Add a `changelogger` section to `package.json`. Copy core's, with `files` pointing at the
+   add-on's `readme.txt` and `"strategy": "stellarwp-readme"`. Add a `changelog/` directory with an
+   empty `.gitkeep`. The changelogger deletes every entry file when it writes a release, so the
+   `.gitkeep` keeps the directory in the repository.
+3. Give every change that waits for a release an entry file in `changelog/`, with
+   `npx @stellarwp/changelogger add`. That covers the pull requests that were merged with no
+   entry. It also covers the lines that `readme.txt` lists under a `= x.y.z: TBD =` header or an
+   `Unreleased` header. Move each of those lines to an entry file, then delete the header and its
+   lines from `readme.txt`. The prepare step writes the entry files to `readme.txt` at release
+   time.
+4. Check that `readme.txt` has LF line endings. `git ls-files --eol readme.txt` shows them. With
+   CRLF line endings, the changelogger writes the version header on the `== Changelog ==` line. If
+   the file has CRLF line endings, convert it to LF in a commit of its own.
+5. Convert the changelog history of `readme.txt`. The changelogger writes entries as
+   `= [2.20.3] 2026-10-14 =` and `* Fix - …`. An add-on's history is in Give's earlier format,
+   `= 2.20.3: October 14th, 2026 =` and `* Fix: …`. Without the conversion, `readme.txt` has both
+   formats from the next release on. Run this in the add-on, where `<givewp>` is the path of the
+   checkout of this repository:
 
    ```bash
-   node ../give/bin/convert-changelog-format.js readme.txt
+   node <givewp>/bin/convert-changelog-format.js readme.txt
    ```
 
-   It rewrites the changelog section, checks the result against the original before writing,
-   and prints both counts, for example
+   The command rewrites only the Changelog section, and compares the result with the original
+   before it writes. It prints what it converted and what it compared, for example
    `116 header(s) and 369 bullet(s) converted; verified against the original: 126 version(s) and 372 entries match`.
-   When something does not verify, nothing is written and the problems are listed. Commit the
-   conversion on its own, so the reviewer can skim it.
-6. The same check, with the original taken from git, to quote in the pull request:
+   The first two numbers are lower when the command left some lines as they are, for example a
+   header with no date.
+
+   When the result does not match the original, the command writes nothing and lists the problems.
+   Commit `readme.txt` alone, so the reviewer can skim that commit.
+6. Right after that commit, compare the committed `readme.txt` with the one before the commit, and
+   quote the output in the add-on's pull request. The reviewer can run the same two commands:
 
    ```bash
    git show HEAD~1:readme.txt > /tmp/readme-before.txt
-   node ../give/bin/convert-changelog-format.js --verify /tmp/readme-before.txt readme.txt
+   node <givewp>/bin/convert-changelog-format.js --verify /tmp/readme-before.txt readme.txt
    ```
 
-7. The workflows can only be dispatched once they are on the add-on's default branch. After
-   the merge, run each once on a throwaway branch
-   (`gh workflow run release-prep.yml -f branch=<branch> -f version=<next>`, then
-   `gh workflow run zip.yml -f ref=<branch> -f prerelease=rc`) and check the
-   `Prepare <branch> (<version>)` commit and the `-rc-` zip on the run.
+7. Use `@since TBD` in the docblocks of new code. The prepare step replaces `TBD` with the version.
+   If the add-on has `@unreleased` tags, replace them with `@since TBD`. Then remove the package
+   that handled them, with `composer remove --dev kjohnson/since-unreleased`, and delete its
+   `unreleased` script from `composer.json`.
+8. Add `.puprc` and `/changelog` to `.distignore`, so the zip does not ship them.
+9. Add `.github/workflows/release-prep.yml`, copied from
+   [Fee Recovery's](https://github.com/impress-org/give-fee-recovery/blob/develop/.github/workflows/release-prep.yml)
+   as it is.
+10. Add `.github/workflows/zip.yml`, copied from
+    [Fee Recovery's](https://github.com/impress-org/give-fee-recovery/blob/develop/.github/workflows/zip.yml).
+    Change the POT path, the list of files that the POT file leaves out, and the Node and PHP
+    versions to the add-on's. Keep the file name. The packaging bot looks for `zip.yml` first, and
+    uses `generate-zip.yml` only when there is no `zip.yml`. So once `zip.yml` exists, the bot
+    uses `zip.yml`, and `generate-zip.yml` can stay in the repository.
+11. Rename the add-on's current `release.yml` to `deploy-on-github-release.yml`. This workflow runs
+    on the `release` event, so it keeps deploying a release that is published by hand on GitHub.
+    Give it the `permissions` and the `deploy-givewp-com` concurrency group of
+    [Fee Recovery's file](https://github.com/impress-org/give-fee-recovery/blob/develop/.github/workflows/deploy-on-github-release.yml).
+12. Add a new `release.yml`, copied from
+    [Fee Recovery's](https://github.com/impress-org/give-fee-recovery/blob/develop/.github/workflows/release.yml).
+    Change `plugin_slug` and `zip_name` to the values that `deploy-on-github-release.yml` passes.
+    The new `release.yml` calls the shared deploy workflow of the table above. That workflow
+    merges, builds, deploys to GiveWP.com, publishes the GitHub release with the zip attached,
+    pushes the translations and announces on Slack. The dashboard dispatches `release.yml` for the
+    deploy by default, so the dashboard needs no setting for it.
+13. Check the slug of the add-on's product in Herald. The deploy also publishes the zip to Herald,
+    as a version of that product, and finds the product by `plugin_slug`. Herald's Products page
+    shows the slug under the product's name. If the product has another slug there, pass that slug
+    as `herald_slug` in `release.yml`, as
+    [impress-org/give-recurring#1263](https://github.com/impress-org/give-recurring/pull/1263) does.
+    With a slug that Herald does not have, the deploy stops at the Herald step, after it wrote to
+    GiveWP.com. [impress-org/givewp-github-actions#28](https://github.com/impress-org/givewp-github-actions/pull/28)
+    lists the add-ons whose product has another slug.
+14. Say in the add-on's `README.md` how to add a changelog entry, and that new code uses
+    `@since TBD`.
 
-For the deploy step, an add-on does not copy core's `release-dashboard-deploy.yml`: its deploy
-goes to GiveWP.com through the shared `givewp-release.yml` in impress-org/givewp-github-actions,
-and that repository has a second reusable workflow next to it,
-[`release-dashboard-deploy.yml`](https://github.com/impress-org/givewp-github-actions/blob/master/.github/workflows/release-dashboard-deploy.yml),
-with the same steps for a release the dashboard deploys (merge, build, deploy, publish the release
-with the zip attached, translations, Slack). The add-on adds a thin caller of it, also named
-`release-dashboard-deploy.yml`, with `workflow_dispatch` inputs `branch` and `version` and
-`secrets: inherit`; impress-org/give-recurring#1256 is the one to copy, with `plugin_slug` and
-`zip_name` changed. Its `release.yml` keeps running on the `release` event for a release
-published by hand, and gets the same `concurrency` group as the caller. Once the caller is on
-the add-on's default branch, point the dashboard's deploy step at it: Releases → Repositories →
-the add-on → Release Actions → Change on "Release — Deploy", pick `release-dashboard-deploy.yml`.
-Until then the dashboard dispatches `release.yml`, and GitHub refuses it: the file has no
-`workflow_dispatch` trigger.
+The copied workflows pin each stellarwp/plugin-toolbox action to a full commit SHA. Keep those
+pins.
+
+### On GitHub
+
+* Check that the add-on's repository has the `EDD_PRODUCT_ID` secret. The shared deploy workflow
+  needs it.
+* Check that the add-on's repository has a `master` branch. The review pull request of a release
+  targets `master`, and the deploy merges into it. The shared deploy workflow passes
+  `base-branch: master` and has no input to change the name.
+* Turn off "Automatically delete head branches". With that setting on, GitHub deletes the release
+  branch when the deploy merges it into `master`. A retry after a failed deploy then needs the
+  release branch restored first.
+
+### After the add-on's pull request is merged
+
+1. Register the add-on's repository on the dashboard, with **Last released version** set to the
+   version of the add-on's last release. The repository's page then shows the three workflows as
+   "present".
+2. Run the prepare and the RC build on a throwaway branch cut from `develop`, for example
+   `release/test-onboarding`:
+
+   ```bash
+   gh workflow run release-prep.yml -f branch=release/test-onboarding -f version=<next version>
+   gh workflow run zip.yml -f ref=release/test-onboarding -f prerelease=rc
+   ```
+
+   The first run leaves a `Prepare release/test-onboarding (<next version>)` commit on the branch.
+   The second run has the `-rc-` zip as an artifact. Delete the branch afterwards. GitHub only
+   dispatches a workflow that is on the default branch, so these two runs come after the merge.
+
+The deploy has no staging. The first release of the add-on through the dashboard is its test.
+
+### The first release
+
+* Cut the release branch, `release/<name>`, after the add-on's pull request is merged, so the three
+  workflows are on the branch.
+* After the prepare, check the commit `Prepare release/<name> (<version>)`. The version is in the
+  three places of `paths.versions`, `readme.txt` has the header of the new version, and no
+  `@since TBD` is left in the code.
+* If the deploy is on a later day than the prepare, change the date in that `readme.txt` header on
+  the release branch before the deploy.
+* After the deploy, the version is on GiveWP.com, the GitHub release has the zip, and the review
+  pull request shows as merged.
 
 ## Notes
 
