@@ -126,13 +126,16 @@ test.describe('V3 donation levels', () => {
                     'eval',
                     `give_update_option('enable_event_tickets', 'enabled');
                     give(\\Give\\Framework\\Migrations\\MigrationsRunner::class)->run();
-                    $event = \\Give\\EventTickets\\Models\\Event::factory()->create([
+                    $event = \\Give\\EventTickets\\Models\\Event::create([
+                        'title' => 'Gala',
+                        'description' => '',
                         'startDateTime' => new DateTime('+30 days'),
                         'endDateTime' => new DateTime('+31 days'),
                     ]);
-                    \\Give\\EventTickets\\Models\\EventTicketType::factory()->create([
+                    \\Give\\EventTickets\\Models\\EventTicketType::create([
                         'eventId' => $event->id,
                         'title' => 'Standard',
+                        'description' => '',
                         'price' => new \\Give\\Framework\\Support\\ValueObjects\\Money(2000, 'USD'),
                         'capacity' => 100,
                     ]);
