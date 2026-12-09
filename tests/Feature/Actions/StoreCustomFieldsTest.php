@@ -101,6 +101,37 @@ class StoreCustomFieldsTest extends TestCase
     }
 
     /**
+     * An accepted consent reaches the listener as boolean true after sanitization.
+     *
+     * @since TBD
+     *
+     * @return void
+     * @throws Exception
+     */
+    public function testShouldStoreAcceptedConsentAsOneInDonorMeta(): void
+    {
+        $storedValue = $this->storeOverExistingDonorMeta('', true);
+
+        $this->assertSame('1', $storedValue);
+    }
+
+    /**
+     * An unchecked checkbox or consent reaches the listener as boolean false, which is not a blank value, so it
+     * replaces the saved donor meta with an empty string.
+     *
+     * @since TBD
+     *
+     * @return void
+     * @throws Exception
+     */
+    public function testShouldOverwriteExistingDonorMetaWithFalseWhenCheckboxIsUnchecked(): void
+    {
+        $storedValue = $this->storeOverExistingDonorMeta('1', false);
+
+        $this->assertSame('', $storedValue);
+    }
+
+    /**
      * @since 4.20.0
      *
      * @return array<string, array{0: mixed}>

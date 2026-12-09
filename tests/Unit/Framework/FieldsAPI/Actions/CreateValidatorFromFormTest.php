@@ -38,4 +38,43 @@ class CreateValidatorFromFormTest extends TestCase
 
         self::assertTrue($validator->passes());
     }
+
+    /**
+     * @since TBD
+     *
+     * @dataProvider hiddenRequiredFieldProvider
+     */
+    public function testShouldNotRequireAFieldHiddenByVisibilityConditions(string $boolean, array $values, bool $passes)
+    {
+        $form = new Form('Test Form');
+        $section = new Section('Test Section');
+
+        $section->append(give_field('text', 'optIn')->label('Opt in'));
+        $section->append(
+            give_field('text', 'termsField')
+                ->label('Terms')
+                ->required()
+                ->showIf('optIn', '=', 'on', $boolean)
+        );
+
+        $form->append($section);
+
+        $validator = (new CreateValidatorFromForm())($form, $values);
+
+        self::assertSame($passes, $validator->passes());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function hiddenRequiredFieldProvider(): array
+    {
+        return [
+            'and: hidden, field omitted' => ['and', ['optIn' => ''], true],
+            'or: hidden, field omitted' => ['or', ['optIn' => ''], true],
+            'and: visible, field omitted' => ['and', ['optIn' => 'on'], false],
+            'or: visible, field omitted' => ['or', ['optIn' => 'on'], false],
+            'or: visible, field filled' => ['or', ['optIn' => 'on', 'termsField' => 'yes'], true],
+        ];
+    }
 }

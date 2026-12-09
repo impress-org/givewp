@@ -3,9 +3,9 @@
 namespace Give\Framework\FieldsAPI\Concerns;
 
 use Give\Framework\Exceptions\Primitives\InvalidArgumentException;
+use Give\VendorOverrides\FieldConditions\VisibilityConditionSet;
 use Give\Vendors\StellarWP\FieldConditions\Contracts\Condition;
 use Give\Vendors\StellarWP\FieldConditions\FieldCondition;
-use Give\Vendors\StellarWP\FieldConditions\SimpleConditionSet;
 use Give\Vendors\StellarWP\Validation\Concerns\HasValidationRules;
 use Give\Vendors\StellarWP\Validation\Rules\ExcludeUnless;
 
@@ -19,19 +19,21 @@ trait HasVisibilityConditions
     /**
      * The node is visible by default. These are the conditions for it to remain visible.
      *
+     * @since TBD use VisibilityConditionSet
      * @since 2.27.3 update to use SimpleConditionSet
      * @since 2.13.0
      *
-     * @var SimpleConditionSet
+     * @var VisibilityConditionSet
      */
     protected $visibilityConditions;
 
     /**
+     * @since TBD use VisibilityConditionSet
      * @since 2.27.3
      */
     public function __construct()
     {
-        $this->visibilityConditions = new SimpleConditionSet();
+        $this->visibilityConditions = new VisibilityConditionSet();
     }
 
     /**
