@@ -801,7 +801,7 @@ test.describe('Donations list row links', () => {
         // The first cell after the checkbox is the amount.
         await expect(donation.locator('td').nth(1).getByRole('link')).toHaveAttribute(
             'href',
-            new RegExp(`page=give-payment-history&view=view-payment-details&id=${donationId}$`)
+            new RegExp(`page=give-payment-history&id=${donationId}$`)
         );
         await expect(
             donation.getByRole('link', {name: `${SEEDED_FIRST_NAME} ${SEEDED_LAST_NAME}`})

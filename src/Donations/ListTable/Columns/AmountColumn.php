@@ -51,7 +51,7 @@ class AmountColumn extends ModelColumn
     {
         return sprintf(
             '<div class="amount"><a href="%s">%s</a></div>',
-            esc_url(admin_url("edit.php?post_type=give_forms&page=give-payment-history&view=view-payment-details&id=$model->id")),
+            esc_url(admin_url("edit.php?post_type=give_forms&page=give-payment-history&id=$model->id")),
             MoneyFormatter::format($model->amount, (string)$locale)
         );
     }
