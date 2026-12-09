@@ -119,7 +119,7 @@ For urgent fixes that can't wait for the normal release cycle, branch off `maste
 * Confirm automatic updates work from the previous version.
 * Monitor the [support forums](https://wordpress.org/support/plugin/give) and error tracking for new issues over the next 24–48 hours.
 
-## Adopting this flow in an add-on
+## Setting up an add-on for the release dashboard
 
 The NX1 release dashboard releases an add-on through three workflows of the add-on's repository,
 one for each step of a release.
