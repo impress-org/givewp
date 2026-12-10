@@ -1,4 +1,4 @@
-import {Spinner} from '@givewp/components';
+import Spinner from '@givewp/components/Spinner';
 import {HeaderText} from '../Header';
 import PercentChangePill
     from '@givewp/campaigns/admin/components/CampaignDetailsPage/Components/CampaignStats/PercentChangePill';

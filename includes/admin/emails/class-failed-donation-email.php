@@ -139,6 +139,7 @@ if ( ! class_exists( 'Give_Failed_Donation_Email' ) ) :
 
 
 		/**
+		 * @since 4.21.0 Fall back to the unfiltered default message so the default message filter runs once.
 		 * @since 4.14.0
 		 *
 		 * @param int $form_id
@@ -150,7 +151,7 @@ if ( ! class_exists( 'Give_Failed_Donation_Email' ) ) :
 				$this,
 				Give_Email_Setting_Field::get_prefix( $this, $form_id ) . 'email_message',
 				$form_id,
-				$this->config['default_email_message']
+				$this->unfiltered_default_email_message
 			);
 
 			/**

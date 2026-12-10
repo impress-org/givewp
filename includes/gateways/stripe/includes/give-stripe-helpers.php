@@ -1240,13 +1240,15 @@ function give_stripe_get_default_mandate_acceptance_text( $method = 'sepa' ) {
 /**
  * This function is used to get mandate acceptance text which is saved in admin.
  *
- * @param string $method Type of Direct Debit method.
- *
+ * @since 4.21.0 Pass the payment method and form ID to the give_stripe_get_mandate_acceptance_text filter.
  * @since 2.6.1
+ *
+ * @param string $method  Type of Direct Debit method.
+ * @param int    $form_id Donation form ID, or 0 when the form is unknown.
  *
  * @return string
  */
-function give_stripe_get_mandate_acceptance_text( $method = 'sepa' ) {
+function give_stripe_get_mandate_acceptance_text( $method = 'sepa', $form_id = 0 ) {
 
 	$default_text = give_stripe_get_default_mandate_acceptance_text();
 	$text         = give_get_option( 'stripe_mandate_acceptance_text', $default_text );
@@ -1256,7 +1258,17 @@ function give_stripe_get_mandate_acceptance_text( $method = 'sepa' ) {
 		$text         = give_get_option( 'stripe_becs_mandate_acceptance_text', $default_text );
 	}
 
-	return apply_filters( 'give_stripe_get_mandate_acceptance_text', $text );
+	/**
+	 * Filters the mandate acceptance text shown under the SEPA and BECS fields.
+	 *
+	 * @since 4.21.0 Added the $method and $form_id parameters.
+	 * @since 2.6.1
+	 *
+	 * @param string $text    Mandate acceptance text.
+	 * @param string $method  Type of Direct Debit method, sepa or becs.
+	 * @param int    $form_id Donation form ID, or 0 when the form is unknown.
+	 */
+	return apply_filters( 'give_stripe_get_mandate_acceptance_text', $text, $method, (int) $form_id );
 }
 
 /**

@@ -29,6 +29,7 @@ class Table
     /**
      * Check if the given table exists
      *
+     * @since 4.21.0 Escape the LIKE wildcards in the table name, so `_` matches only itself.
      * @since 4.19.1 Remove the quotes around the %s placeholder.
      * @since  2.9.0
      * @access public
@@ -41,7 +42,7 @@ class Table
     {
         global $wpdb;
 
-        return (bool)$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tableName)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checks whether a table exists with SHOW TABLES; WordPress has no function for it.
+        return (bool)$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($tableName))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checks whether a table exists with SHOW TABLES; WordPress has no function for it.
     }
 
     /**

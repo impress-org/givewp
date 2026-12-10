@@ -73,6 +73,17 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 */
 		protected $recipient_email = '';
 
+		/**
+		 * Default email message before the default message filter runs.
+		 *
+		 * Emails that apply the default message filter to the final message in
+		 * get_email_message() fall back to this, so the filter runs only once.
+		 *
+		 * @since 4.21.0
+		 * @var string
+		 */
+		protected $unfiltered_default_email_message = '';
+
 
 		/**
 		 * Setup email notification.
@@ -120,6 +131,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 * Setup action and filters.
 		 *
 		 * @access  public
+		 * @since   4.21.0 Apply the default subject, message and header filters on every request, not only in wp-admin.
 		 * @since   2.0
 		 *
 		 * @param array $config
@@ -168,6 +180,47 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 			 */
 			$this->config = apply_filters( 'give_email_api_notification_config', $this->config, $this );
 
+			/*
+			 * The default content filters run on every request, not only in
+			 * wp-admin, so emails sent from the front end and REST requests use
+			 * the same filtered defaults as the settings editor and preview.
+			 */
+
+			/**
+			 * Filter the default email subject.
+			 *
+			 * @since 2.0
+			 */
+			$this->config['default_email_subject'] = apply_filters(
+				"give_{$this->config['id']}_get_default_email_subject",
+				$this->config['default_email_subject'],
+				$this
+			);
+
+			$this->unfiltered_default_email_message = $this->config['default_email_message'];
+
+			/**
+			 * Filter the default email message.
+			 *
+			 * @since 2.0
+			 */
+			$this->config['default_email_message'] = apply_filters(
+				"give_{$this->config['id']}_get_default_email_message",
+				$this->config['default_email_message'],
+				$this
+			);
+
+			/**
+			 * Filter the default email header.
+			 *
+			 * @since 2.1.3
+			 */
+			$this->config['default_email_header'] = apply_filters(
+				"give_{$this->config['id']}_get_default_email_header",
+				$this->config['default_email_header'],
+				$this
+			);
+
 			// Setup filters.
 			$this->setup_filters();
 		}
@@ -176,6 +229,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Setup filters.
 		 *
+		 * @since  4.21.0 Move the default subject, message and header filters to load() so they also run outside wp-admin.
 		 * @since  2.0
 		 * @access public
 		 */
@@ -218,39 +272,6 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 					3
 				);
 			}
-
-			/**
-			 * Filter the default email subject.
-			 *
-			 * @since 2.0
-			 */
-			$this->config['default_email_subject'] = apply_filters(
-				"give_{$this->config['id']}_get_default_email_subject",
-				$this->config['default_email_subject'],
-				$this
-			);
-
-			/**
-			 * Filter the default email message.
-			 *
-			 * @since 2.0
-			 */
-			$this->config['default_email_message'] = apply_filters(
-				"give_{$this->config['id']}_get_default_email_message",
-				$this->config['default_email_message'],
-				$this
-			);
-
-			/**
-			 * Filter the default email header.
-			 *
-			 * @since 2.1.3
-			 */
-			$this->config['default_email_header'] = apply_filters(
-				"give_{$this->config['id']}_get_default_email_header",
-				$this->config['default_email_header'],
-				$this
-			);
 		}
 
 		/**

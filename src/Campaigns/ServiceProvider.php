@@ -13,7 +13,6 @@ use Give\Campaigns\Actions\CreateDefaultCampaignForm;
 use Give\Campaigns\Actions\FormInheritsCampaignGoal;
 use Give\Campaigns\Actions\LoadCampaignAdminOptions;
 use Give\Campaigns\Actions\PreventDeleteDefaultForm;
-use Give\Campaigns\Actions\ReplaceGiveFormsCptLabels;
 use Give\Campaigns\Actions\UnarchiveCampaignFormAsPublishStatus;
 use Give\Campaigns\ListTable\Routes\DeleteCampaignListTable;
 use Give\Campaigns\ListTable\Routes\GetCampaignsListTable;
@@ -30,8 +29,8 @@ use Give\Campaigns\Migrations\Tables\CreateCampaignFormsTable;
 use Give\Campaigns\Migrations\Tables\CreateCampaignsTable;
 use Give\Campaigns\Models\Campaign;
 use Give\Campaigns\Repositories\CampaignRepository;
+use Give\Campaigns\Repositories\TestModeStatsCache;
 use Give\Campaigns\ValueObjects\CampaignPageMetaKeys;
-use Give\DonationForms\V2\DonationFormsAdminPage;
 use Give\Donations\Models\Donation;
 use Give\Framework\Migrations\MigrationsRegister;
 use Give\Helpers\Hooks;
@@ -61,7 +60,7 @@ class ServiceProvider implements ServiceProviderInterface
     public function boot(): void
     {
         $this->registerMenus();
-        $this->replaceGiveFormsCptLabels();
+        $this->registerAdminBarItems();
         $this->registerActions();
         $this->setupCampaignPages();
         $this->registerMigrations();
@@ -175,11 +174,12 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.0 Renamed from replaceGiveFormsCptLabels(). Donation forms keep their own labels, and campaigns get their own item in the admin bar's "New" menu.
      * @since 4.0.0
      */
-    private function replaceGiveFormsCptLabels()
+    private function registerAdminBarItems()
     {
-        Hooks::addFilter('give_forms_labels', ReplaceGiveFormsCptLabels::class);
+        Hooks::addAction('admin_bar_menu', Actions\AddAdminBarNewContentItems::class, '__invoke', 80);
     }
 
     /**
@@ -194,14 +194,11 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.0 The "Forms" tab data is localized by LoadCampaignDetailsAssets.
      * @since 4.0.0
      */
     private function setupCampaignForms()
     {
-        if (CampaignsAdminPage::isShowingDetailsPage()) {
-            Hooks::addAction('admin_enqueue_scripts', DonationFormsAdminPage::class, 'loadScripts');
-        }
-
         Hooks::addAction('save_post_give_forms', AddCampaignFormFromRequest::class, 'optionBasedFormEditor', 10, 3);
         Hooks::addAction('givewp_donation_form_created', AddCampaignFormFromRequest::class, 'visualFormBuilder');
         Hooks::addAction('givewp_campaign_created', CreateDefaultCampaignForm::class);
@@ -253,6 +250,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.0 Refresh the cache when a donation leaves the complete statuses.
      * @since 4.14.0 dispatch cache campaign data action when donation is deleted
      * @since 4.13.1 added givewp_campaigns_merged hook
      * @since 4.8.0
@@ -264,7 +262,7 @@ class ServiceProvider implements ServiceProviderInterface
         });
 
         Hooks::addAction('give_insert_payment', CacheCampaignData::class, '__invoke', 11, 1);
-        Hooks::addAction('give_update_payment_status', CacheCampaignData::class, '__invoke', 11, 1);
+        Hooks::addAction('give_update_payment_status', CacheCampaignData::class, '__invoke', 11, 3);
 
         add_action('givewp_donation_deleted', function (Donation $donation) {
             give(CacheCampaignData::class)->dispatch($donation->campaignId);
@@ -277,5 +275,40 @@ class ServiceProvider implements ServiceProviderInterface
         add_action('givewp_campaigns_merged', function (Campaign $campaign) {
             give(CacheCampaignData::class)->dispatch($campaign->id);
         });
+
+        $this->clearTestModeStatsOnChanges();
+    }
+
+    /**
+     * The test mode stats cache is dropped, not refreshed, when a donation or subscription changes. It is
+     * cleared whatever the current mode: a test donation can change while the site is live.
+     *
+     * @since 4.21.0
+     */
+    private function clearTestModeStatsOnChanges(): void
+    {
+        $hooks = [
+            'give_insert_payment',
+            'give_update_payment_status',
+            'give_updated_edited_donation',
+            'give_payment_deleted',
+            'give_recurring_add_subscription_payment',
+            'givewp_donation_created',
+            'givewp_donation_updated',
+            'givewp_donation_deleted',
+            'givewp_donation_trashed',
+            'givewp_donation_untrashed',
+            'givewp_subscription_created',
+            'givewp_subscription_updated',
+            'givewp_subscription_deleted',
+            'give_subscription_inserted',
+            'give_subscription_updated',
+            'give_subscription_deleted',
+            'givewp_campaigns_merged',
+        ];
+
+        foreach ($hooks as $hook) {
+            add_action($hook, [TestModeStatsCache::class, 'clear']);
+        }
     }
 }

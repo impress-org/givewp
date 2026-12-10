@@ -13,11 +13,23 @@ on:
     pull_request:
     push:
         branches: [ develop, master ]
+    # A manual run: the branch to check, and the branch whose baseline it is compared with. There is
+    # no pull request to comment on, so the result is in the run's summary.
     workflow_dispatch:
+        inputs:
+            head-ref:
+                description: Branch to check
+                required: true
+            base-ref:
+                description: Branch to compare with
+                required: true
+                default: develop
 
-# A new push to a pull request cancels the run still going for the older commit.
+# A new push to a pull request cancels the run still going for the older commit. A manual run has a
+# group of its own (the run id), so it never cancels another: group names ignore case, and two
+# branches can differ only by case.
 concurrency:
-    group: plugin-check-${{ github.event.pull_request.number || github.ref }}
+    group: plugin-check-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
     cancel-in-progress: true
 
 permissions:
@@ -43,3 +55,6 @@ jobs:
             # Checking the Give plugin needs about 540 MB. WP-CLI 3 allows 256M by default, and the check
             # then stops with an empty results file.
             memory-limit: 1G
+            # Empty for a pull request or a push, so those behave as before.
+            head-ref: ${{ inputs.head-ref }}
+            base-ref: ${{ inputs.base-ref }}

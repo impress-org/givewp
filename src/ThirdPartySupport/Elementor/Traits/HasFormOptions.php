@@ -3,7 +3,10 @@
 namespace Give\ThirdPartySupport\Elementor\Traits;
 
 use Exception;
+use Give\Campaigns\ValueObjects\CampaignType;
 use Give\Framework\Database\DB;
+use Give\Framework\QueryBuilder\QueryBuilder;
+use Give\Framework\QueryBuilder\WhereQueryBuilder;
 use Give\Log\Log;
 
 /**
@@ -16,24 +19,26 @@ trait HasFormOptions
     /**
      * Get form options with campaigns
      *
+     * @since 4.21.0 List published forms without a campaign in a "No campaign" group.
      * @since 4.7.0
      */
     public function getFormOptionsWithCampaigns(): array
     {
         $campaignsWithForms = $this->getCampaignsWithForms();
 
-        if (empty($campaignsWithForms)) {
-            return [];
-        }
-
 		$campaignOptions = [];
 		$formOptionsGroup = [];
 		$campaignGroups = [];
+        $formsWithoutCampaign = [];
 
         // Group forms by campaign
         foreach ($campaignsWithForms as $item) {
-            // Skip items without campaign association
-            if (empty($item->campaign_id) || empty($item->campaign_title)) {
+            if (empty($item->campaign_id)) {
+                $formsWithoutCampaign[$item->id] = $item->title;
+                continue;
+            }
+
+            if (empty($item->campaign_title)) {
                 continue;
             }
 
@@ -76,6 +81,14 @@ trait HasFormOptions
 
 		$formOptionsGroup = array_values($campaignGroups);
 
+        // Forms without a campaign go last, since the Donation Form widget defaults to the first group's first form
+        if (!empty($formsWithoutCampaign)) {
+            $formOptionsGroup[] = [
+                'label' => __('No campaign', 'give'),
+                'options' => $formsWithoutCampaign,
+            ];
+        }
+
         return $formOptionsGroup;
     }
 
@@ -100,8 +113,9 @@ trait HasFormOptions
     }
 
     /**
-     * Query campaigns with forms
+     * Query published forms with their campaign, if they have one
      *
+     * @since 4.21.0 Include forms without a campaign, and forms whose campaign no longer exists.
      * @since 4.19.1 Send caught exceptions to the GiveWP log.
      * @since 4.7.0
      */
@@ -116,10 +130,24 @@ trait HasFormOptions
 					['campaigns.id', 'campaign_id'],
 					['campaigns.form_id', 'default_form_id']
                 )
-                ->innerJoin('give_campaign_forms', 'forms.ID', 'campaign_forms.form_id', 'campaign_forms')
-				->innerJoin('give_campaigns', 'campaign_forms.campaign_id', 'campaigns.id', 'campaigns')
+                ->leftJoin('give_campaign_forms', 'forms.ID', 'campaign_forms.form_id', 'campaign_forms')
+				->leftJoin('give_campaigns', 'campaign_forms.campaign_id', 'campaigns.id', 'campaigns')
 				->where('forms.post_status', 'publish')
 				->where('forms.post_type', 'give_forms')
+                /*
+                 * Peer-to-Peer campaigns link their form through the campaign's own form_id, not give_campaign_forms,
+                 * so a form with no campaign link is left out when a Peer-to-Peer campaign uses it.
+                 */
+                ->where(function (WhereQueryBuilder $builder) {
+                    $builder
+                        ->whereIsNotNull('campaigns.id')
+                        ->orWhereNotIn('forms.ID', function (QueryBuilder $builder) {
+                            $builder
+                                ->from('give_campaigns')
+                                ->select('form_id')
+                                ->where('campaign_type', CampaignType::CORE, '!=');
+                        });
+                })
 				->orderByRaw('CASE WHEN forms.ID = campaigns.form_id THEN 0 ELSE 1 END')
 				->orderBy('forms.post_title', 'ASC');
 

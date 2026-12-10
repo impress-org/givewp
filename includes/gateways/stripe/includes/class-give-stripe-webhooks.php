@@ -11,11 +11,7 @@
  */
 
 use Give\Log\Log;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\ChargeRefunded;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\CheckoutSessionCompleted;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentPaymentFailed;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentSucceeded;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
+use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeWebhookHandler;
 use Stripe\Event;
 
 // Exit if accessed directly.
@@ -57,6 +53,7 @@ if (!class_exists('Give_Stripe_Webhooks')) {
         /**
          * Listen for Stripe events.
          *
+         * @since 4.21.0 Return HTTP 503 for retryable event fetch failures.
          * @since 4.19.1 Escape output.
          * @since 2.21.3 fetching event detail in this function can cause of 400 HTTP response for Stripe webhook because
          *             stripe app setup with correct account in event listener class.
@@ -94,32 +91,14 @@ if (!class_exists('Give_Stripe_Webhooks')) {
                 exit();
             }
 
-            try {
-                $processed_event = $this->process($event);
-
-                $message = $processed_event ?
-                    sprintf(
-                    /* translators: 1. Processing result. */
-                        __('Processed event: %s', 'give'),
-                        $processed_event
-                    ) :
-                    __('Something went wrong with processing the payment gateway event.', 'give');
-            } catch (\Exception $e) {
-                $message = sprintf(
-                    'Unable to process %1$s event on %2$s. Error: %3$s',
-                    $event->type,
-                    home_url(),
-                    $e->getMessage()
-                );
-            }
-
-            status_header(200);
+            $message = give(StripeWebhookHandler::class)->respondToEvent($event, [$this, 'process']);
             exit(esc_html($message));
         }
 
         /**
          * Process Stripe Webhooks.
          *
+         * @since 4.21.0 Delegate event dispatch to the webhook handler.
          * @since  2.5.0
          * @access public
          *
@@ -128,22 +107,7 @@ if (!class_exists('Give_Stripe_Webhooks')) {
          */
         public function process(Event $event)
         {
-            $eventListeners = [
-                'checkout.session.completed' => CheckoutSessionCompleted::class,
-                'payment_intent.succeeded' => PaymentIntentSucceeded::class,
-                'payment_intent.payment_failed' => PaymentIntentPaymentFailed::class,
-                'charge.refunded' => ChargeRefunded::class
-            ];
-
-            if (array_key_exists($event->type, $eventListeners)) {
-                /* @var StripeEventListener $stripeEvent */
-                $stripeEvent = give($eventListeners[$event->type]);
-                $stripeEvent($event);
-            }
-
-            do_action('give_stripe_event_' . $event->type, $event);
-
-            return $event->type;
+            return give(StripeWebhookHandler::class)->process($event);
         }
     }
 }
