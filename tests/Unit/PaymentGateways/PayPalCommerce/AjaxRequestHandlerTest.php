@@ -6,7 +6,15 @@ use Give\DonationForms\Models\DonationForm;
 use Give\Donations\ValueObjects\DonationType;
 use Give\PaymentGateways\Gateways\TestGateway\TestGateway;
 use Give\PaymentGateways\PayPalCommerce\AjaxRequestHandler;
+use Give\PaymentGateways\PayPalCommerce\Models\MerchantDetail;
+use Give\PaymentGateways\PayPalCommerce\Models\WebhookConfig;
+use Give\PaymentGateways\PayPalCommerce\RefreshToken;
+use Give\PaymentGateways\PayPalCommerce\Repositories\MerchantDetails;
+use Give\PaymentGateways\PayPalCommerce\Repositories\PayPalAuth;
+use Give\PaymentGateways\PayPalCommerce\Repositories\Settings;
+use Give\PaymentGateways\PayPalCommerce\Repositories\Webhooks;
 use Give\PaymentGateways\PayPalCommerce\Repositories\PayPalOrder;
+use Give\PaymentGateways\PayPalCommerce\Repositories\PreviousWebhooks;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give_Helper_Form;
@@ -24,6 +32,7 @@ use WPDieException;
  */
 class AjaxRequestHandlerTest extends TestCase
 {
+    use ConnectsPayPalAccount;
     use RefreshDatabase;
 
     /**
@@ -73,6 +82,93 @@ class AjaxRequestHandlerTest extends TestCase
         give_clear_errors();
 
         parent::tearDown();
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testDisconnectKeepingEventsRemembersTheWebhook(): void
+    {
+        $previous = $this->createMock(PreviousWebhooks::class);
+        $previous->expects($this->once())->method('add')->with('WH-1', 'merchant@example.org');
+        $previous->expects($this->never())->method('remove');
+        $webhooks = $this->webhooksWithStoredConfig($previous);
+        $webhooks->expects($this->never())->method('deleteWebhook');
+
+        $this->disconnect($webhooks, 'true');
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testDisconnectWithoutEventsDropsOnlyThisWebhook(): void
+    {
+        $previous = $this->createMock(PreviousWebhooks::class);
+        $previous->expects($this->once())->method('remove')->with('WH-1');
+        $previous->expects($this->never())->method('add');
+        $webhooks = $this->webhooksWithStoredConfig($previous);
+        $webhooks->expects($this->once())->method('deleteWebhook');
+
+        $this->disconnect($webhooks, 'false');
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testTheWebhookIsDroppedEvenWhenPayPalRefusesTheDelete(): void
+    {
+        $previous = $this->createMock(PreviousWebhooks::class);
+        $previous->expects($this->once())->method('remove')->with('WH-1');
+        $webhooks = $this->webhooksWithStoredConfig($previous);
+        $webhooks->method('deleteWebhook')->willThrowException(new \Exception('already deleted'));
+
+        $this->disconnect($webhooks, 'false');
+    }
+
+    /**
+     * @since TBD
+     *
+     * @return Webhooks|MockObject
+     */
+    private function webhooksWithStoredConfig(PreviousWebhooks $previous)
+    {
+        $webhooks = $this->createMock(Webhooks::class);
+        $webhooks->method('getWebhookConfig')->willReturn(new WebhookConfig('WH-1', 'https://example.org', []));
+        $webhooks->method('previous')->willReturn($previous);
+
+        return $webhooks;
+    }
+
+    /**
+     * Built directly, because the container already holds a shared AjaxRequestHandler.
+     *
+     * @since TBD
+     */
+    private function disconnect(Webhooks $webhooks, string $keepWebhooks): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        $this->connectPayPalAccount();
+        $_POST = ['mode' => 'sandbox', 'keep-webhooks' => $keepWebhooks];
+        $_REQUEST['_ajax_nonce'] = wp_create_nonce('give_paypal_commerce_disconnect_account');
+
+        $handler = new AjaxRequestHandler(
+            $webhooks,
+            give(MerchantDetail::class),
+            clone give(MerchantDetails::class),
+            clone give(RefreshToken::class),
+            clone give(Settings::class),
+            give(PayPalAuth::class)
+        );
+
+        ob_start();
+        try {
+            $handler->removePayPalAccount();
+        } catch (WPDieException $exception) {
+            // wp_send_json_* ends the request.
+        } finally {
+            ob_end_clean();
+            unset($_REQUEST['_ajax_nonce']);
+        }
     }
 
     /**
