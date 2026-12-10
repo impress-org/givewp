@@ -8,14 +8,14 @@ namespace Give\Framework\ListTable\Layouts;
  * Records are user options, so WordPress prefixes each key with the site's table prefix and a
  * multisite network keeps a separate record on each site.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableLayoutStore
 {
     public const OPTION_PREFIX = 'give_list_table_layout_';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function get(int $userId, string $screen): ?array
     {
@@ -27,7 +27,7 @@ class ListTableLayoutStore
     /**
      * Replaces the whole record.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function save(int $userId, string $screen, array $layout): void
     {
@@ -35,7 +35,7 @@ class ListTableLayoutStore
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function delete(int $userId, string $screen): void
     {
@@ -45,7 +45,7 @@ class ListTableLayoutStore
     /**
      * The records for the given screens, keyed by screen. Screens without a record are left out.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string[] $screens
      *
@@ -67,7 +67,7 @@ class ListTableLayoutStore
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function optionName(string $screen): string
     {

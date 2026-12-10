@@ -6,7 +6,7 @@ namespace Give\Framework\ListTable\Views;
  * The goal cell of a list table: a progress ring next to the raised amount. Once the goal is met, a
  * check replaces the ring and "Goal achieved" replaces the percentage.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class GoalProgress
 {
@@ -15,13 +15,13 @@ class GoalProgress
      * and passes 3:1 on the row backgrounds. The track is lighter on purpose: it only decorates, and the
      * percentage is written beside the ring.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private const RING_COLOR = '#19661c';
     private const TRACK_COLOR = '#c3c4c7';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int|string $id Record id, used to label the progress ring.
      * @param int|float $percentage How much of the goal is reached; the ring shows 0–100.
@@ -67,7 +67,7 @@ class GoalProgress
      * half the stroke width at each end, so the arc is drawn that much shorter: a goal at 99% still
      * shows a gap, and any progress above 0 shows at least a dot. At 0 there is no arc.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function ringImage($ringPercentage): string
     {
@@ -93,7 +93,7 @@ class GoalProgress
     /**
      * Both lines are rendered; the achieved modifier picks the one shown.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function status($ringPercentage): string
     {
@@ -115,7 +115,7 @@ class GoalProgress
      * The filter used to set the opacity of the old "Achieved" icon. Any value above 0 still shows
      * the goal as achieved.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function isAchieved($percentage): bool
     {

@@ -28,7 +28,7 @@ class ListDonations extends Endpoint
      * A request that skips the total reads forward from the start, unless its page begins at this many
      * rows or more: only then does it count first, to read the page from the other end when it can.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private const DEEP_PAGE_OFFSET = 10000;
 
@@ -51,7 +51,7 @@ class ListDonations extends Endpoint
      * The number of donations that match the request, counted live for this request. Only an exact
      * count may choose which rows a page returns; a cached one may be outdated. Null when not counted.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var int|null
      */
@@ -92,7 +92,7 @@ class ListDonations extends Endpoint
     /**
      * @inheritDoc
      *
-     * @since TBD Accept a comma list of campaign IDs and a list of form IDs (at most 50 each), and add the donationType parameter, the withCount parameter and the count route.
+     * @since 4.21.0 Accept a comma list of campaign IDs and a list of form IDs (at most 50 each), and add the donationType parameter, the withCount parameter and the count route.
      * @since 4.19.0 Add formId parameter and accept "none" for campaignId
      * @since 4.12.0 Add format parameter to start and end dates, replacing custom validation callback
      * @since 3.4.0
@@ -229,7 +229,7 @@ class ListDonations extends Endpoint
     }
 
     /**
-     * @since TBD Skip the total when the request sends withCount=false, and count live before reading a deep page from the other end, correct a cached or counted total with what the page read found, and mark the donation counters dirty when a live count proves them wrong.
+     * @since 4.21.0 Skip the total when the request sends withCount=false, and count live before reading a deep page from the other end, correct a cached or counted total with what the page read found, and mark the donation counters dirty when a live count proves them wrong.
      * @since 2.24.0 Change this to use the new ListTable class
      * @since      2.20.0
      *
@@ -283,7 +283,7 @@ class ListDonations extends Endpoint
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -298,7 +298,7 @@ class ListDonations extends Endpoint
     /**
      * Whether the page begins so deep that reading it forward would walk a long way.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function isDeepPage(): bool
     {
@@ -308,7 +308,7 @@ class ListDonations extends Endpoint
     /**
      * Whether rows follow the requested page, once the total is known.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function hasNextPage(int $total): bool
     {
@@ -322,7 +322,7 @@ class ListDonations extends Endpoint
      * whether rows were added. A class that extends this endpoint may count differently, so it
      * always reads forward.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function needsLiveCount(int $estimatedTotal): bool
     {
@@ -340,7 +340,7 @@ class ListDonations extends Endpoint
      * Counts the matching donations against the database, past the kept total, and keeps the
      * count for choosing the page's rows.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function countLive(): int
     {
@@ -359,7 +359,7 @@ class ListDonations extends Endpoint
      * A live count that differs from the donation counters proves them wrong, unless a write changed
      * the counters while it ran: then the two cannot be compared, and nothing is marked.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function checkCountersAgainstLiveCount(?int $countedTotal, int $liveTotal): void
     {
@@ -378,7 +378,7 @@ class ListDonations extends Endpoint
      * always reaches the last rows. A total from the donation counters that the page contradicts
      * marks them dirty.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function correctTotal(int $total): int
     {
@@ -399,7 +399,7 @@ class ListDonations extends Endpoint
     /**
      * The total bounded by what the forward page read found.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function boundTotal(int $total): int
     {
@@ -418,7 +418,7 @@ class ListDonations extends Endpoint
     }
 
     /**
-     * @since TBD Skip the query past the last match, and read a page past the middle from the other end when the list is sorted by ID only, both only with a live count; read one row more forward to see whether another page follows.
+     * @since 4.21.0 Skip the query past the last match, and read a page past the middle from the other end when the list is sorted by ID only, both only with a live count; read one row more forward to see whether another page follows.
      * @since 4.18.0 Select the page of IDs first, then hydrate, so deep pages do not join every row
      * @since 2.24.0 Replace Query Builder with Donations model
      * @since 2.21.0
@@ -492,7 +492,7 @@ class ListDonations extends Endpoint
      * filters. IDs are unique, so when the list is sorted by ID alone a page past the middle is the
      * same rows read from the other end with a short offset. The caller re-sorts the rows it hydrates.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string[] $sortColumns
      *
@@ -532,7 +532,7 @@ class ListDonations extends Endpoint
     }
 
     /**
-     * @since TBD Read the donation counters, or count from the test-mode meta rows, when only post columns and the mode filter apply, and keep the total for a short time for display (60 seconds by default).
+     * @since 4.21.0 Read the donation counters, or count from the test-mode meta rows, when only post columns and the mode filter apply, and keep the total for a short time for display (60 seconds by default).
      * @since 4.18.0 Drop the GROUP BY on mode, which made count() return the size of one mode group
      * @since 2.24.0 Replace Query Builder with Donations model
      * @since 2.21.0
@@ -565,7 +565,7 @@ class ListDonations extends Endpoint
      * Whether the request filters only on post columns (status and dates) besides the mode. A class
      * that extends this endpoint may add conditions in getWhereConditions(), so it never qualifies.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function isFilteredByPostColumnsOnly(): bool
     {
@@ -593,7 +593,7 @@ class ListDonations extends Endpoint
      * matching donation minus the test-mode ones, which is what the list's NOT IN condition selects.
      * Without a date range the donation counters answer when they can be used.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function countByMode(): int
     {
@@ -625,7 +625,7 @@ class ListDonations extends Endpoint
      * The total from the donation counters, for a request with no date range that does not count
      * live. Null when the counters cannot be used. Only for display: rows are never chosen by it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function countFromCounters(): ?int
     {
@@ -643,7 +643,7 @@ class ListDonations extends Endpoint
     /**
      * Counts the test-mode donations that match the post conditions, starting from their mode meta rows.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getTestModeCountQuery(): QueryBuilder
     {
@@ -665,7 +665,7 @@ class ListDonations extends Endpoint
     /**
      * Adds the conditions on post columns: the post type, the status and the date range.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $prefix table alias with a trailing dot, or an empty string
      */
@@ -727,7 +727,7 @@ class ListDonations extends Endpoint
      * Subquery for donation IDs that belong to a subscription, by the same rule as the stats tiles
      * that link to this filter. It reads only the recurring rows of the (meta_key, meta_value) index.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function donationIdsWithSubscription(): Closure
     {
@@ -737,7 +737,7 @@ class ListDonations extends Endpoint
     }
 
     /**
-     * @since TBD Accept several campaign and form IDs, filter by donationType, and share the post column conditions with the mode count.
+     * @since 4.21.0 Accept several campaign and form IDs, filter by donationType, and share the post column conditions with the mode count.
      * @since 4.19.0 Filter by formId, and by campaignId "none" for donations that have no campaign.
      * @since 4.18.0 Match name and email searches by prefix through indexed subqueries, and filter test mode the same way instead of HAVING
      * @since 4.12.0 Updated status filtering to accept multiple comma-separated values

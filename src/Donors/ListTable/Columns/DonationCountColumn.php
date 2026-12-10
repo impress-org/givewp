@@ -40,7 +40,7 @@ class DonationCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Write the count in the browser's language.
+     * @since 4.21.0 Write the count in the browser's language.
      * @since 4.12.0 Remove link from donation count column
      * @since 2.24.0
      *
@@ -61,7 +61,7 @@ class DonationCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -71,7 +71,7 @@ class DonationCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

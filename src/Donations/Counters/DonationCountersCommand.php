@@ -9,7 +9,7 @@ use WP_CLI;
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
@@ -22,7 +22,7 @@ class DonationCountersCommand
      *
      *     wp give donation-counters rebuild
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function rebuild(): void
     {
@@ -52,7 +52,7 @@ class DonationCountersCommand
      * default: table
      * ---
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function status(array $args, array $assocArgs): void
     {
@@ -90,7 +90,7 @@ class DonationCountersCommand
      *
      *     wp give donation-counters verify
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function verify(): void
     {

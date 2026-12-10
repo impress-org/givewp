@@ -13,7 +13,7 @@ interface SkeletonProps {
  * The one placeholder block for content that is still loading. It is hidden from assistive
  * technology: the component that uses it says "Loading" in text where that matters.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function Skeleton({inlineSize = '100%', blockSize = '1em', className}: SkeletonProps) {
     return <span className={cx('givewp-skeleton', className)} aria-hidden="true" style={{inlineSize, blockSize}} />;

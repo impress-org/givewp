@@ -28,7 +28,7 @@ class StatusColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Read the label from the status vocabulary.
+     * @since 4.21.0 Read the label from the status vocabulary.
      * @since 4.0.0
      *
      * @param Campaign $model
@@ -43,7 +43,7 @@ class StatusColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */

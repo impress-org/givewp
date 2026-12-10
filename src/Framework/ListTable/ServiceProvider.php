@@ -14,12 +14,12 @@ use Give\Helpers\Hooks;
 use Give\ServiceProviders\ServiceProvider as ServiceProviderInterface;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class ServiceProvider implements ServiceProviderInterface
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function register()
     {
@@ -32,7 +32,7 @@ class ServiceProvider implements ServiceProviderInterface
     /**
      * Registers before the list screens enqueue their scripts, which happens at the default priority.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function boot()
     {

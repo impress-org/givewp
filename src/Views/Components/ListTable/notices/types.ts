@@ -3,7 +3,7 @@ import type {RecommendedProductData} from '@givewp/promotions/hooks/useRecommend
 /**
  * A notice above a list table. Product or onboarding content only, never record data.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableNotice = {
     /** A stable key, for example `campaign-list` or `default-form`. */
@@ -21,7 +21,7 @@ export type ListTableNotice = {
 /**
  * The recommendations a screen offers. Dismissals are stored per site, as before.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableRecommendations = {
     /** In the screen's order. */

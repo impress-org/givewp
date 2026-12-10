@@ -70,7 +70,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * Get the Export Data
 	 *
 	 * @access public
-	 * @since TBD Limit the option, user meta and Action Scheduler deletes to GiveWP names, keep license and version options, and skip the event tables when they do not exist.
+	 * @since 4.21.0 Limit the option, user meta and Action Scheduler deletes to GiveWP names, keep license and version options, and skip the event tables when they do not exist.
 	 * @since 4.19.1 Document why the reset queries are safe, and clear the cache of the deleted options only.
 	 * @since 4.10.0 Added deletion logic for campaigns, campaign pages, subscriptions, events, logs, revenue, usermeta, etc.
 	 * @since  1.5
@@ -279,7 +279,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	 * Build the WHERE clause that selects the options a reset deletes: the options of GiveWP and its add-ons,
 	 * without the essential options, the license options and the version options.
 	 *
-	 * @since TBD
+	 * @since 4.21.0
 	 *
 	 * @param string[] $essential_options Names of the options to keep.
 	 *
@@ -308,7 +308,7 @@ class Give_Tools_Reset_Stats extends Give_Batch_Export {
 	/**
 	 * Build the query that deletes the user meta of GiveWP and its add-ons.
 	 *
-	 * @since TBD
+	 * @since 4.21.0
 	 *
 	 * @return string
 	 */

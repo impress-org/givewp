@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Formatting\CountFormatter;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class CountFormatterTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFollowsTheBrowserLocale(): void
     {
@@ -21,7 +21,7 @@ class CountFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWithoutALocaleItIsWordPressOwnFormat(): void
     {

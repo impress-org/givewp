@@ -133,6 +133,11 @@ class DonateControllerData
      */
     public $comment;
     /**
+     * Worked out by the server from the submitted amount. The level id the browser submits is only
+     * used to tell two levels with the same price apart.
+     *
+     * @since 4.21.0 Worked out from the submitted amount.
+     *
      * @var string|null
      */
     public $levelId;

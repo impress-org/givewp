@@ -2,6 +2,7 @@
 
 namespace Give\DonationForms\DataTransferObjects;
 
+use Give\DonationForms\Actions\ResolveDonationLevelId;
 use Give\DonationForms\Exceptions\DonationFormFieldErrorsException;
 use Give\DonationForms\Exceptions\DonationFormForbidden;
 use Give\DonationForms\Models\DonationForm;
@@ -65,6 +66,8 @@ class DonateFormRouteData implements Arrayable
      * compares the request against the individual fields,
      * their types and validation rules.
      *
+     * @since 4.21.0 Work out the level id from the submitted amount instead of trusting the submitted one, before
+     *            givewp_donation_form_fields_validated fires.
      * @since 3.22.0 added givewp_donation_form_fields_validated action
      * @since 3.14.0 Added form status validation
      * @since 3.0.0
@@ -83,13 +86,24 @@ class DonateFormRouteData implements Arrayable
             throw new DonationFormForbidden();
         }
 
-        $validator = (new CreateValidatorFromForm())($form->schema(), $request);
+        $schema = $form->schema();
+        $validator = (new CreateValidatorFromForm())($schema, $request);
 
         if ($validator->fails()) {
             $this->throwDonationFormFieldErrorsException($validator->errors());
         }
 
         $validatedValues = $validator->validated();
+
+        /* A form without an amount field has no amount or currency to work a level out from. */
+        if (isset($validatedValues['amount'], $validatedValues['currency'])) {
+            $validatedValues['levelId'] = (new ResolveDonationLevelId())(
+                $schema,
+                $validatedValues['amount'],
+                $validatedValues['currency'],
+                $validatedValues['levelId'] ?? null
+            );
+        }
 
         /**
          * @since 4.16.0 added $isFinalSubmission (true here: the final donation submission)

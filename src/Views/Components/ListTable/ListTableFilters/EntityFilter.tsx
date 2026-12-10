@@ -13,14 +13,14 @@ import type {ListTableScreenKey} from '../state/types';
 /**
  * The value of the exclusive "No campaign" choice.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export {NONE_VALUE} from '../filters/filterKinds';
 
 const noneOption = (): FilterOption => ({value: NONE_VALUE, label: __('No campaign', 'give')});
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface EntityFilterProps {
     declaration: EntityFilterDeclaration;
@@ -74,7 +74,7 @@ function EntityFilterPopover({
  * One entity filter (campaign, form, donor) in the bar: the chip, with names for the chosen ids,
  * and the searchable option list in its popover.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function EntityFilter({
     declaration,

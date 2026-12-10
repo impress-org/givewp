@@ -27,7 +27,7 @@ class TemplateHandler
     }
 
     /**
-     * @since TBD Return early unless the request is a single form page, so templates chosen for other routes are kept.
+     * @since 4.21.0 Return early unless the request is a single form page, so templates chosen for other routes are kept.
      * @since 3.20.0 Add earlier return for archive pages
      * @since 3.0.0
      */

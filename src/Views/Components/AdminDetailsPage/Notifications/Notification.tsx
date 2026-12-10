@@ -48,7 +48,7 @@ const Notice = ({notification, onDismiss}: { notification: Notification, onDismi
 };
 
 /**
- * @since TBD Announce notifications to assistive technology and label the dismiss control.
+ * @since 4.21.0 Announce notifications to assistive technology and label the dismiss control.
  */
 export default ({notification}: { notification: Notification }) => {
 

@@ -4,7 +4,7 @@ import {useDebounce} from '@wordpress/compose';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface ListTableSearchProps {
     /** Visible label of the box. */
@@ -24,7 +24,7 @@ const DEBOUNCE_MS = 300;
  * follows the view when the term changes from outside (for example a reset). Its hint is a separate
  * piece (`SearchHint`), placed under the toolbar row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTableSearch({label, describedBy, value, onChange}: ListTableSearchProps) {
     const [text, setText] = useState(value);

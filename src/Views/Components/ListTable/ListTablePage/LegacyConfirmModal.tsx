@@ -9,7 +9,7 @@ import type {ReportOutcome} from './types';
 /**
  * A confirm request from a legacy row action, through `ShowConfirmModalContext`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LegacyConfirmRequest = {
     label: string;
@@ -20,7 +20,7 @@ export type LegacyConfirmRequest = {
 };
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface LegacyConfirmModalProps {
     request: LegacyConfirmRequest;
@@ -33,7 +33,7 @@ export interface LegacyConfirmModalProps {
  * The confirm modal legacy row actions open with `ShowConfirmModalContext`. The action reports its
  * own result (through `setUpdateErrors`); a thrown error is reported here.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function LegacyConfirmModal({request, onClose, report, refresh}: LegacyConfirmModalProps) {
     const [isBusy, setIsBusy] = useState(false);

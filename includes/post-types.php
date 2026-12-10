@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Registers and sets up the Donation Forms (give_forms) custom post type
  *
- * @since TBD Use the Give "G" as the menu icon.
+ * @since 4.21.0 Use the Give "G" as the menu icon.
  * @since 4.0.0 updated menu_name to GiveWP
  * @since 1.0
  *

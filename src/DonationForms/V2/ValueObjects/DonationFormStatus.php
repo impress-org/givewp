@@ -6,7 +6,7 @@ use Give\Framework\ListTable\StatusVocabulary;
 use Give\Framework\Support\ValueObjects\Enum;
 
 /**
- * @since TBD Add vocabulary().
+ * @since 4.21.0 Add vocabulary().
  * @since 2.24.0
  *
  * @method static DonationFormStatus PENDING()
@@ -59,7 +59,7 @@ class DonationFormStatus extends Enum
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public static function vocabulary(): StatusVocabulary
     {

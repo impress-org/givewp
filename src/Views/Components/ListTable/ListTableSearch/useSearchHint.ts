@@ -3,7 +3,7 @@ import type {SearchHintProps} from './SearchHint';
 import {shortHint} from './shortHint';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface SearchHintParts {
     /** The id that describes the search input. None when there is no hint. */
@@ -17,7 +17,7 @@ export interface SearchHintParts {
  * row, the hint under it. Both share the ids made here, so the input stays described by the hint.
  * A long hint shows only its first sentence, so the input is described by the full rule instead.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useSearchHint(hint: string): SearchHintParts {
     const hintId = useId();

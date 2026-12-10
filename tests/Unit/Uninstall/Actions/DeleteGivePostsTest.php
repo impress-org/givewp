@@ -12,14 +12,14 @@ use RuntimeException;
 use WPDieException;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 final class DeleteGivePostsTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShouldDeleteCampaignDefaultFormsAndOtherForms(): void
     {
@@ -33,7 +33,7 @@ final class DeleteGivePostsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShouldOnlyDeletePostsOfTheGivenTypes(): void
     {
@@ -47,7 +47,7 @@ final class DeleteGivePostsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShouldKeepProtectingDefaultFormsOnceDone(): void
     {
@@ -69,7 +69,7 @@ final class DeleteGivePostsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShouldRemoveTheProtectionBypassWhenDeletingThrows(): void
     {

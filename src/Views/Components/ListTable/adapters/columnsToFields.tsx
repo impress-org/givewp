@@ -8,7 +8,7 @@ import type {Column, ColumnFilterConfig, ListTableItem, ListTableResponse} from 
  * DataViews toggles row selection when a row is clicked. A link or button inside a
  * server-rendered cell must do its own job without also selecting the row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function keepInteractiveClicksInCell(event: MouseEvent<HTMLElement>) {
     if (!(event.target as HTMLElement).closest('a, button, input, select, textarea')) {
@@ -22,7 +22,7 @@ export function keepInteractiveClicksInCell(event: MouseEvent<HTMLElement>) {
  * Plain text of a server-rendered cell, for places that need text rather than markup (for
  * example the row checkbox label DataViews builds from the title field).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function cellText(value: unknown): string {
     if (typeof value !== 'string') {
@@ -37,7 +37,7 @@ export function cellText(value: unknown): string {
  * Cells stay server-rendered HTML through InterweaveSSR, unless the screen passes a column filter
  * that renders the column itself.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function columnsToFields(
     columns: Column[],
@@ -78,7 +78,7 @@ export function columnsToFields(
  * The column that names a row. DataViews shows it first and uses it to label the row checkbox.
  * A screen can name it; otherwise the order of preference is the old table's checkbox labels.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function titleFieldId(columns: Column[], preferred?: string): string | undefined {
     if (preferred && columns.some((column) => column.id === preferred)) {
@@ -92,7 +92,7 @@ export function titleFieldId(columns: Column[], preferred?: string): string | un
  * Whether the title column starts visible. A hidden one stays the title field, so the row checkbox
  * keeps its label, but DataViews does not show its leading column.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function isTitleColumnVisible(columns: Column[], titleField?: string): boolean {
     return columns.find((column) => column.id === titleField)?.visible !== false;

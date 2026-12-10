@@ -29,7 +29,7 @@ function DialogBox(props: HTMLAttributes<HTMLDivElement>) {
 }
 
 /**
- * @since TBD Move focus into the dialog when it opens, keep Tab inside it, and return it on close.
+ * @since 4.21.0 Move focus into the dialog when it opens, keep Tab inside it, and return it on close.
  */
 export default function Modal({
     title,

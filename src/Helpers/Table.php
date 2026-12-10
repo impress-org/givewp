@@ -29,7 +29,7 @@ class Table
     /**
      * Check if the given table exists
      *
-     * @since TBD Escape the LIKE wildcards in the table name, so `_` matches only itself.
+     * @since 4.21.0 Escape the LIKE wildcards in the table name, so `_` matches only itself.
      * @since 4.19.1 Remove the quotes around the %s placeholder.
      * @since  2.9.0
      * @access public

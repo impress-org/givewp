@@ -12,7 +12,7 @@ const ERROR_NOTICE_ID = 'givewp-list-table-action-error';
  * hides by itself for what changed, and an error notice that stays until dismissed for what failed.
  * Running another action removes the previous error notice.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableActionNotices(singleName: string, pluralName: string) {
     const {addSnackbarNotice, addNotice, dismissNotification} = useDispatch('givewp/admin-details-page-notifications');

@@ -5,7 +5,7 @@
  * WordPress. A DataViews row checkbox and a filter checkbox of ours then get the same id, so
  * clicking a filter label selects the table rows instead. This marks the ids of the bundled copy.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const BUNDLED_ID = 'const id = createId(object);';
 const MARKED_ID = 'const id = `dv${createId(object)}`;';

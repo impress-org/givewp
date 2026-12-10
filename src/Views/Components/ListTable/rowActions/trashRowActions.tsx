@@ -4,7 +4,7 @@ import type {ListTableItem, ListTableParameters, ListTableRowAction} from '../Li
 import {idsOf} from '../adapters/idsOf';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type TrashRowActionsArgs = {
     api: ListTableApi;
@@ -26,7 +26,7 @@ export type TrashRowActionsArgs = {
  * `/delete` actions: "Edit" inline (or "Restore" in the trash view), "Trash" (or "Delete
  * permanently" in the trash view) in the row menu. All but "Edit" also run on a selection.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function trashRowActions({api, isTrashView, editHref, text}: TrashRowActionsArgs): ListTableRowAction[] {
     const inTrash = (data, parameters: ListTableParameters) => isTrashView(parameters);

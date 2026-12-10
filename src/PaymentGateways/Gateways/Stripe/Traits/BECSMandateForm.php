@@ -10,7 +10,7 @@ trait BECSMandateForm
     use FormFieldMarkup;
 
     /**
-     * @since TBD Pass the form ID to the mandate acceptance text.
+     * @since 4.21.0 Pass the form ID to the mandate acceptance text.
      * @since 4.19.1 Escape output.
      */
     public function getMandateFormHTML( $form_id, $args ) {

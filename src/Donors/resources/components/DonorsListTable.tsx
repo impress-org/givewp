@@ -42,7 +42,7 @@ interface DonorsRecommendations {
 }
 
 /**
- * @since TBD Type the config.
+ * @since 4.21.0 Type the config.
  * @since 2.27.1
  */
 const RecommendationConfig: DonorsRecommendations = {
@@ -60,7 +60,7 @@ const RecommendationConfig: DonorsRecommendations = {
 /**
  * The recommendation data the notice area shows. Fee recovery is the only option.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const recommendations: ListTableRecommendations = {
     options: [RecommendationConfig.feeRecovery],
@@ -84,7 +84,7 @@ const recommendations: ListTableRecommendations = {
  * then this config must use those same keys: "donorsCount", "oneTimeDonorsCount", "subscribersCount".
  * Missing or mismatched keys will result in empty/undefined values in the UI.
  *
- * @since TBD Map each tile to the list filter it toggles.
+ * @since 4.21.0 Map each tile to the list filter it toggles.
  * @since 4.11.0
  */
 const statsConfig: Record<string, StatConfig> = {
@@ -104,11 +104,11 @@ const statsConfig: Record<string, StatConfig> = {
 };
 
 /**
- * @since TBD Offer "Switch to Legacy View" in the list's view menu, not in the header.
- * @since TBD Pass the recommendation as data for the notice area.
- * @since TBD Name one record "donor", as the result count says it.
- * @since TBD Use the shared filter declarations in place of the "Filter by" settings.
- * @since TBD Pass the actions as data and the screen config.
+ * @since 4.21.0 Offer "Switch to Legacy View" in the list's view menu, not in the header.
+ * @since 4.21.0 Pass the recommendation as data for the notice area.
+ * @since 4.21.0 Name one record "donor", as the result count says it.
+ * @since 4.21.0 Use the shared filter declarations in place of the "Filter by" settings.
+ * @since 4.21.0 Pass the actions as data and the screen config.
  */
 export default function DonorsListTable() {
     return (

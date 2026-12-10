@@ -12,12 +12,12 @@ use Give\Tests\TestCase;
  * Locks the default order and visibility of the columns on the list screens. The client uses the
  * order of the schema as the default field order, and add-ons find columns by id.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class DefaultColumnsTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormsListOrdersAndShowsColumns(): void
     {
@@ -31,7 +31,7 @@ class DefaultColumnsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignsListShowsDonorsAfterDonations(): void
     {
@@ -43,7 +43,7 @@ class DefaultColumnsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsListOrdersAndShowsColumns(): void
     {
@@ -71,7 +71,7 @@ class DefaultColumnsTest extends TestCase
      * An add-on that adds a column after Status keeps working, and its column starts hidden, also
      * when the add-on sets the visibility itself, as older code had to.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAddOnColumnAfterStatusFollowsStatus(): void
     {
@@ -110,7 +110,7 @@ class DefaultColumnsTest extends TestCase
      * An add-on that adds a column next to another one and sets no visibility gets the same default as
      * addColumn(): hidden. Before, building the column list failed with a TypeError.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAColumnAddedBeforeOrAfterAnotherStartsWithADefaultVisibility(): void
     {
@@ -163,7 +163,7 @@ class DefaultColumnsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAVisibilityTheAddOnSetBeforeAddingTheColumnIsKept(): void
     {
@@ -198,7 +198,7 @@ class DefaultColumnsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function hiddenIds(array $columns): array
     {

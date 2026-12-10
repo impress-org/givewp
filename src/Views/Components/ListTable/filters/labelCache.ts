@@ -12,7 +12,7 @@ const keyOf = (source: FilterEntitySource, value: string) => `${source}:${value}
  * Keeps the labels of options that were loaded, so a chip can name an id that is not in the list.
  * Tells every subscriber when a label is new or changed.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function rememberLabels(source: FilterEntitySource, options: FilterOption[]): void {
     let changed = false;
@@ -33,7 +33,7 @@ export function rememberLabels(source: FilterEntitySource, options: FilterOption
 /**
  * Calls the listener each time a label is added or changed. Returns a function that stops it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function subscribeToLabels(listener: () => void): () => void {
     listeners.add(listener);
@@ -46,14 +46,14 @@ export function subscribeToLabels(listener: () => void): () => void {
 /**
  * A number that changes each time the labels of a source change.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function labelsVersion(source: FilterEntitySource): number {
     return versions.get(source) ?? 0;
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export function knownLabel(source: FilterEntitySource, value: string): string | undefined {
     return labels.get(keyOf(source, value));
@@ -62,7 +62,7 @@ export function knownLabel(source: FilterEntitySource, value: string): string | 
 /**
  * Marks ids as asked for. Returns the ones that were not asked for before and have no label.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function claimUnknownValues(source: FilterEntitySource, values: string[]): string[] {
     const claimed = Array.from(new Set(values)).filter((value) => {
@@ -78,7 +78,7 @@ export function claimUnknownValues(source: FilterEntitySource, values: string[])
 /**
  * Lets ids be asked for again, after a failed request.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function releaseValues(source: FilterEntitySource, values: string[]): void {
     values.forEach((value) => requested.delete(keyOf(source, value)));
@@ -87,7 +87,7 @@ export function releaseValues(source: FilterEntitySource, values: string[]): voi
 /**
  * Empties the cache. For tests.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function resetLabelCache(): void {
     labels.clear();

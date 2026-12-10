@@ -7,12 +7,12 @@ use Give\Framework\Support\ValueObjects\Money;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class MoneyFormatterTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -24,7 +24,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormatsWithTheSiteCurrencySettings(): void
     {
@@ -32,7 +32,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFollowsCommaDecimalSettingsWithoutMisreadingTheStoredDecimal(): void
     {
@@ -45,7 +45,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testUsesTheAmountsOwnCurrency(): void
     {
@@ -54,7 +54,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testZeroDecimalCurrencyHasNoDecimals(): void
     {
@@ -62,7 +62,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testIgnoresTheAutoFormatSetting(): void
     {
@@ -72,7 +72,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFromDecimalUsesTheSiteCurrency(): void
     {
@@ -82,7 +82,7 @@ class MoneyFormatterTest extends TestCase
     /**
      * A float total, like a SUM() from the database, reads the same as its decimal string.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFromDecimalAcceptsFloats(): void
     {
@@ -93,7 +93,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNegativeAmountsKeepTheirSign(): void
     {
@@ -104,7 +104,7 @@ class MoneyFormatterTest extends TestCase
     /**
      * With "." as the thousands separator and no decimals, the text "12.50" must not be read as 1250.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAlreadyCleanDecimalsAreNotSanitizedAgain(): void
     {
@@ -128,7 +128,7 @@ class MoneyFormatterTest extends TestCase
      * On PHP 7.4, casting a float to a string follows LC_NUMERIC, so a comma locale writes "12,5".
      * The formatter must not depend on that.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFromDecimalWithFloatIgnoresTheNumericLocale(): void
     {
@@ -147,7 +147,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testMissingAmountIsTheDash(): void
     {
@@ -158,7 +158,7 @@ class MoneyFormatterTest extends TestCase
     /**
      * A currency code that none of the currency sets know must not fail the response, and the sign stays in front.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAnUnknownCurrencyDoesNotThrowAndKeepsTheSign(): void
     {
@@ -173,7 +173,7 @@ class MoneyFormatterTest extends TestCase
     /**
      * A float revenue total becomes a plain decimal string in the raw value, with the decimals of the currency.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRawFromDecimalAcceptsAFloat(): void
     {
@@ -182,7 +182,7 @@ class MoneyFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFollowsTheBrowserLocaleOnlyWhenAutoFormatIsOn(): void
     {
@@ -200,7 +200,7 @@ class MoneyFormatterTest extends TestCase
     /**
      * The locale comes from the request, so a value PHP rejects must not break the response.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testALocalePhpRejectsFallsBackToTheSiteSettings(): void
     {

@@ -40,7 +40,7 @@ class AmountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Link the amount to the donation details, and format it with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
+     * @since 4.21.0 Link the amount to the donation details, and format it with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
      * @since 2.24.0
      *
      * @inheritDoc
@@ -57,7 +57,7 @@ class AmountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -67,7 +67,7 @@ class AmountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

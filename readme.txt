@@ -5,7 +5,7 @@ Tags: donation, donate, recurring donations, fundraising, crowdfunding
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.20.0.2
+Stable tag: 4.21.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -273,6 +273,51 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Use almost any payment gateway integration with GiveWP through our add-ons or by creating your own add-on.
 
 == Changelog ==
+= [4.21.0] 2026-12-10 =
+
+* Enhancement - Developers can now change the SEPA and BECS mandate acceptance text for each donation form.
+* Enhancement - Redesigned the Campaigns, Donation Forms, Donations, Donors, Subscriptions and Event Tickets lists on the WordPress list table, with new filters and date ranges, clickable stat tiles, card layout on phones, and views that keep your filters in the address and remember your columns.
+* Enhancement - The Donations, Donors and Subscriptions screens load faster on very large sites.
+* Enhancement - The list endpoints accept several statuses, campaigns and forms, plus start and end dates, and a new route loads filter options.
+* Fix - Corrected published v3 donation forms showing "The form is not published" or returning a 404 on sites with a persistent object cache.
+* Fix - Corrected the default donation amount in the form templates so it is no longer converted when only one currency is offered, and so the default amount level stays selected.
+* Fix - Corrected the donation form template replacing the page template of non-form requests, such as Peer-to-Peer campaign routes, when a donation form was the first post in the request
+* Fix - Corrected the stored file path of files uploaded through Form Field Manager File Upload fields and the donor dashboard avatar upload, which duplicated the sub-site directory in attachment URLs on multisite and prevented image sizes from being generated.
+* Fix - Fixed an error when sorting the Event Tickets list by start date.
+* Fix - Fixed the donor dashboard showing the login screen again, or failing to load donor data, on sites with page caching.
+* Fix - Limited the database tables dropped on uninstall and on multisite site deletion to those whose names start with the GiveWP prefix, so tables of other plugins such as Givebutter are left in place.
+* Fix - Prevented donors and WP users from being created during a subscription import in dry run.
+* Fix - Resolved an issue where a redirect requested from a page with an embedded donation form, such as the site icon request, caused a fatal error.
+* Fix - Resolved an issue where a returning donor's profile was saved again on every donation through a form without a phone field.
+* Fix - Resolved an issue where a Stripe donation could stay in processing when GiveWP briefly could not reach Stripe
+* Fix - Resolved an issue where activating Give with WP-CLI 3 stopped the next WP-CLI command with no output. The onboarding wizard redirect is now left for the first browser visit.
+* Fix - Resolved an issue where an error being logged could stop a donation from completing
+* Fix - Resolved an issue where customized default email text only showed in the email settings preview and not in emails sent after a donation
+* Fix - Resolved an issue where details that failed to save for a new donor, donation or form were not recorded in the GiveWP log
+* Fix - Resolved an issue where developers could not change the default offline donation email without also changing the offline donation instructions
+* Fix - Resolved an issue where donation receipt messages in languages such as Russian showed character codes instead of text.
+* Fix - Resolved an issue where donations exported from a site that shows dates as day/month/year were imported with the wrong date
+* Fix - Resolved an issue where duplicating a form in a campaign made the draft copy the campaign's default form, which replaced the campaign page's Donate button with a notice that the form is not published
+* Fix - Resolved an issue where forms without a campaign could not be selected in the Elementor Donation Form and Donor Wall widgets
+* Fix - Resolved an issue where new sites sent the offline donation instructions as the offline donation email instead of the email's own default text
+* Fix - Resolved an issue where the admin bar's New > Campaign link opened the form editor instead of creating a campaign
+* Fix - Resolved an issue where the campaign picker for assigning or moving a form on the Forms list stopped at the first 30 campaigns
+* Fix - Resolved an issue where the date range picker on the Reports and Logs pages showed its placeholders and weekday names in English on sites in other languages.
+* Fix - Resolved an issue where the donation frequency in the Donation Summary was capitalized on the wrong letter, or not at all, in some languages
+* Fix - Resolved an issue where the donation history page hid page links for donors whose donations were mostly not completed.
+* Fix - Resolved an issue where the Donations, Donors, Donation Forms, Campaigns and Subscriptions lists could stop working after a WordPress update, by upgrading the list component and shipping its own copy.
+* Fix - Resolved an issue where the Donor Dashboard Verify Email and Reset Password buttons did nothing when the browser autofilled the email address.
+* Fix - Resolved an issue where the Multi Form Goal progress bar caused a fatal error when none of its forms were published.
+* Fix - Resolved an issue where the recovered fee on a donation could show a much larger amount after the donation was completed, on sites whose currency uses a period as the thousands separator.
+* Fix - Resolved PHP 8.1 and later deprecation notices raised by the donation receipt classes.
+* Fix - Restored the loading of GiveWP during uninstall by correcting the include path in uninstall.php.
+* Fix - Restored the Remove Data on Uninstall setting on sites with campaigns, where the uninstall stopped at a campaign's default form and left the GiveWP tables, options and plugin files behind.
+* Fix - Restricted Reset Stats to GiveWP data, so it no longer deletes the options, user meta and Action Scheduler data of other plugins, or the license and version options of add-ons.
+* Fix - Searching the Donors and Campaigns lists now respects the other filters, such as status, campaign and date. The words a search matches have not changed.
+* Security - Donations on multi-level forms are now always recorded with the level that matches the amount donated.
+* Tweak - Corrected the documentation link below the Webhook URL on the Stripe Webhooks settings tab so it opens the Stripe gateway webhooks section instead of the general webhooks page.
+* Tweak - Passed the form ID to the give_chosen_gateway filter so add-ons can choose a fallback gateway that is enabled for that form
+
 = [4.20.0.2] 2026-12-08 =
 
 * Security - Improved handling of donation data in public REST responses.

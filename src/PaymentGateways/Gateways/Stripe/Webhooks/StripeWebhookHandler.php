@@ -12,7 +12,7 @@ use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentSucceed
 use Stripe\Event;
 
 /**
- * @since TBD
+ * @since 4.21.0
  * @internal
  */
 final class StripeWebhookHandler
@@ -20,7 +20,7 @@ final class StripeWebhookHandler
     /**
      * Send the HTTP status and return the message for a parsed Stripe event.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function respondToEvent(Event $event, callable $process): string
     {
@@ -61,7 +61,7 @@ final class StripeWebhookHandler
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      * @return string
      * @throws \Give\Framework\Exceptions\Primitives\Exception
      */

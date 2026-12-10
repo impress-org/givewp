@@ -3,7 +3,7 @@ import type {FilterOption} from '../filters/types';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface OptionsFilterControlProps {
     /** Names the group of options for assistive technology. */
@@ -21,7 +21,7 @@ export interface OptionsFilterControlProps {
  * The popover content of an option-set filter: a checkbox list, or radio buttons when only one
  * option can be chosen.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function OptionsFilterControl({label, options, value, multiple, onChange}: OptionsFilterControlProps) {
     if (!multiple) {

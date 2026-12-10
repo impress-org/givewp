@@ -26,17 +26,17 @@ import './styles.scss';
 /**
  * How the list is laid out: a table, or one card per record at 782 px and below.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableLayoutMode = 'wide' | 'narrow';
 
 /**
- * @since TBD Add the `viewMenu` slot.
- * @since TBD Add `layoutMode`.
- * @since TBD Add `highlighted` and `onHighlightEnd`.
- * @since TBD Drop `search` and `searchLabel`: the search box and the filter bar are always Give's.
- * @since TBD Add the `searchBox`, `searchHint` and `filterBar` slots.
- * @since TBD
+ * @since 4.21.0 Add the `viewMenu` slot.
+ * @since 4.21.0 Add `layoutMode`.
+ * @since 4.21.0 Add `highlighted` and `onHighlightEnd`.
+ * @since 4.21.0 Drop `search` and `searchLabel`: the search box and the filter bar are always Give's.
+ * @since 4.21.0 Add the `searchBox`, `searchHint` and `filterBar` slots.
+ * @since 4.21.0
  */
 export interface DataViewsListTableProps {
     view: View;
@@ -147,7 +147,7 @@ function FooterBar({children}: {children: ReactNode}) {
  * Give's footer in place of the stock one, which cannot show an unknown total, the loading text, the page
  * control after a failed request, or "First page" and "Last page".
  *
- * @since TBD Use the stock footer markup, with the total always on show: the selection is counted in the stock bulk actions.
+ * @since 4.21.0 Use the stock footer markup, with the total always on show: the selection is counted in the stock bulk actions.
  */
 function ListTableFooter({
     data,
@@ -215,12 +215,12 @@ function ListTableFooter({
  * The stock DataViews parts, with Give's search box and filter bar in place of the stock ones. They share one
  * toolbar row with the view options, with the search hint under it, and Give's footer closes the list.
  *
- * @since TBD Render the `viewMenu` slot after the view options, in both layouts.
- * @since TBD In the narrow layout, put the view options on their own row under the filters, with no layout switcher.
- * @since TBD Always render the `searchBox` and `filterBar` slots; no stock search or filter row.
- * @since TBD Put the search box, the filter bar and the view options in one row, with the search hint under it. The bulk actions and "Reset view" are the stock ones.
- * @since TBD Render the `searchBox` and `filterBar` slots in place of the stock search and filters.
- * @since TBD
+ * @since 4.21.0 Render the `viewMenu` slot after the view options, in both layouts.
+ * @since 4.21.0 In the narrow layout, put the view options on their own row under the filters, with no layout switcher.
+ * @since 4.21.0 Always render the `searchBox` and `filterBar` slots; no stock search or filter row.
+ * @since 4.21.0 Put the search box, the filter bar and the view options in one row, with the search hint under it. The bulk actions and "Reset view" are the stock ones.
+ * @since 4.21.0 Render the `searchBox` and `filterBar` slots in place of the stock search and filters.
+ * @since 4.21.0
  */
 function ListTableLayout({
     data,
@@ -296,12 +296,12 @@ function ListTableLayout({
  * Renders the stock DataViews table for an admin list screen. No data fetching and no
  * Give-specific behavior inside the DataViews area.
  *
- * @since TBD Accept a `null` total and `hasNextPage`: the footer then shows only the arrows. DataViews 22 draws the bulk actions, the card checkboxes, "Reset view" and the loading dim.
- * @since TBD Add the `viewMenu` slot.
- * @since TBD Add `layoutMode`: the cards at 782 px and below, the table above.
- * @since TBD Drop `search` and `searchLabel`; DataViews' own search is always off.
- * @since TBD Accept the `searchBox`, `searchHint` and `filterBar` slots.
- * @since TBD
+ * @since 4.21.0 Accept a `null` total and `hasNextPage`: the footer then shows only the arrows. DataViews 22 draws the bulk actions, the card checkboxes, "Reset view" and the loading dim.
+ * @since 4.21.0 Add the `viewMenu` slot.
+ * @since 4.21.0 Add `layoutMode`: the cards at 782 px and below, the table above.
+ * @since 4.21.0 Drop `search` and `searchLabel`; DataViews' own search is always off.
+ * @since 4.21.0 Accept the `searchBox`, `searchHint` and `filterBar` slots.
+ * @since 4.21.0
  */
 export default function DataViewsListTable({
     view,

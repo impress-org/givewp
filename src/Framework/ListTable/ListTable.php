@@ -67,7 +67,7 @@ abstract class ListTable implements Arrayable
     /**
      * Get table definitions
      *
-     * @since TBD Add the status vocabulary when the table has one.
+     * @since 4.21.0 Add the status vocabulary when the table has one.
      * @since 2.24.0
      *
      * @return array
@@ -92,7 +92,7 @@ abstract class ListTable implements Arrayable
      * The statuses of the table's entity, for the status badge and the Status filter. Null when the
      * entity has no status.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     protected function statuses(): ?StatusVocabulary
     {
@@ -102,7 +102,7 @@ abstract class ListTable implements Arrayable
     /**
      * Set table items
      *
-     * @since TBD Add the "rawValues" key to rows that have raw values.
+     * @since 4.21.0 Add the "rawValues" key to rows that have raw values.
      * @since 2.24.0
      *
      * @param array $items
@@ -180,7 +180,7 @@ abstract class ListTable implements Arrayable
      * Safely retrieves the cell value for a column. If an exception is thrown, it will be logged and the cell value
      * will be a human-readable error message. This is to prevent fatal errors from breaking the entire table.
      *
-     * @since TBD Read the raw value in the same try, so a throwing column has neither.
+     * @since 4.21.0 Read the raw value in the same try, so a throwing column has neither.
      * @since 4.19.0 Catch Throwable so a TypeError from a third-party cell filter costs one cell, not the request.
      * @since 2.24.1
      *

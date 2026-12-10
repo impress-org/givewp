@@ -13,14 +13,14 @@ use Give\Helpers\Language;
  * packages it uses are dependencies of each list screen's own script. Its CSS stays in each
  * screen's own stylesheet.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class RegisterListTableAssets
 {
     public const HANDLE = 'givewp-list-table';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __invoke()
     {

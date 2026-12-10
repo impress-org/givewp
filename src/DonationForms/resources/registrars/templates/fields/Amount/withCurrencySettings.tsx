@@ -28,7 +28,7 @@ export function getAmountLevelsWithCurrencySettings(
 /**
  * Convert the default amount to the selected currency, matching how the amount levels are displayed.
  *
- * @since TBD Do not convert the default amount when only one currency is offered, matching the level display.
+ * @since 4.21.0 Do not convert the default amount when only one currency is offered, matching the level display.
  * @since 3.0.0
  */
 export function getDefaultAmountWithCurrencySettings(

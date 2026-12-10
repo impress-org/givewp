@@ -46,8 +46,8 @@ const assignableCampaigns: AsyncSelectEntity = {
  * not archived and never the current one. The server refuses to move or remove a campaign's
  * default form and explains why.
  *
- * @since TBD Load the next page of campaigns when the picker's menu is scrolled to the end.
- * @since TBD Export it: the list engine opens it from the row menu.
+ * @since 4.21.0 Load the next page of campaigns when the picker's menu is scrolled to the end.
+ * @since 4.21.0 Export it: the list engine opens it from the row menu.
  * @since 4.19.0
  */
 export default function AssignCampaignModal({

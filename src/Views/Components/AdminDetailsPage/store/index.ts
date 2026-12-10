@@ -37,7 +37,7 @@ export const store = createReduxStore(STORE_NAME, {
  * Two bundles can load this store on one page (the campaign details page and its "Forms" tab), and
  * registering a store name twice is an error in `@wordpress/data`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 if (!select(STORE_NAME)) {
     register(store);

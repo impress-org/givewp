@@ -2,7 +2,7 @@ import type {ActionOutcome, ListActionContext} from '../ListTablePage/types';
 import {normalizeActionResult} from '../adapters/normalizeActionResult';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type RunListActionArgs = {
     /** Calls the endpoint. Its reply, or the error it throws, is counted by `normalizeActionResult`. */
@@ -23,7 +23,7 @@ export type RunListActionArgs = {
  * failed, clears the selection when everything succeeded, reloads the list, and points out the new
  * records when the action makes some.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export async function runListAction(
     {run, ids, label, successMessage, highlightsResult, onDone}: RunListActionArgs,

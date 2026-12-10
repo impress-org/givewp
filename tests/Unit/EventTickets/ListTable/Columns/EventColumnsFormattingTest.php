@@ -19,7 +19,7 @@ use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\TestTraits\SwitchesNumberSeparators;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class EventColumnsFormattingTest extends TestCase
 {
@@ -27,7 +27,7 @@ class EventColumnsFormattingTest extends TestCase
     use SwitchesNumberSeparators;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -52,7 +52,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -68,7 +68,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSalesAmountFollowsTheBrowserLocaleWhenAutoFormatIsOn(): void
     {
@@ -88,7 +88,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSalesAmountRawValueAddsNoQuery(): void
     {
@@ -105,7 +105,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDateNoLongerUsesAFixedPattern(): void
     {
@@ -122,7 +122,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSalesCountIsACount(): void
     {
@@ -134,7 +134,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSalesCountFollowsTheLocaleAndKeepsTheRawNumber(): void
     {
@@ -159,7 +159,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSalesReadThePageDataWithoutQuerying(): void
     {
@@ -197,7 +197,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testPageDataGivesTheSameValuesAsTheSingleEventQueries(): void
     {
@@ -217,7 +217,7 @@ class EventColumnsFormattingTest extends TestCase
     /**
      * An event with two ticket types: 2 of 10 sold at $10.00, and 1 of 4 sold at $25.00.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function createEventWithSales(): Event
     {
@@ -248,7 +248,7 @@ class EventColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTitleCellEscapesTheTitle(): void
     {

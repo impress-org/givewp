@@ -33,7 +33,7 @@ class ListSubscriptions extends Endpoint
     /**
      * @inheritDoc
      *
-     * @since TBD Accept a list of campaign IDs, and add the withCount parameter and the count route.
+     * @since 4.21.0 Accept a list of campaign IDs, and add the withCount parameter and the count route.
      * @since 4.12.0 Add format parameter to start and end dates, replacing custom validation callback
      */
     public function registerRoute()
@@ -151,7 +151,7 @@ class ListSubscriptions extends Endpoint
     }
 
     /**
-     * @since TBD Skip the total when the request sends withCount=false.
+     * @since 4.21.0 Skip the total when the request sends withCount=false.
      * @since 2.24.0
      *
      * @param WP_REST_Request $request
@@ -182,7 +182,7 @@ class ListSubscriptions extends Endpoint
     /**
      * The total and page count, or only whether another page follows when the request skips the total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaging(bool $hasNextPage): array
     {
@@ -197,7 +197,7 @@ class ListSubscriptions extends Endpoint
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -207,7 +207,7 @@ class ListSubscriptions extends Endpoint
     }
 
     /**
-     * @since TBD Read one more row when the request skips the total.
+     * @since 4.21.0 Read one more row when the request skips the total.
      * @since 4.12.0 add sort by donor name
      * @since 2.24.0
      *
@@ -265,7 +265,7 @@ class ListSubscriptions extends Endpoint
     }
 
     /**
-     * @since TBD Accept several campaign IDs.
+     * @since 4.21.0 Accept several campaign IDs.
      * @since 4.18.0 Filter payment mode in WHERE instead of HAVING so the database can use indexes
      * @since 4.12.0 Add "status" where condition
      * @since 4.11.0 fix search by donor name or email

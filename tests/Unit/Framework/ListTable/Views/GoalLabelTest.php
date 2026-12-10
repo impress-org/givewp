@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Views\GoalLabel;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class GoalLabelTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider labels
      */
@@ -21,7 +21,7 @@ class GoalLabelTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function labels(): array
     {

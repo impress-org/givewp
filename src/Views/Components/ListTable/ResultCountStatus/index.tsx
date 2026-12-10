@@ -14,8 +14,8 @@ const SETTLE_DELAY = 300;
 const NO_BREAK_SPACE = '\u00A0';
 
 /**
- * @since TBD Add `isValidating`.
- * @since TBD
+ * @since 4.21.0 Add `isValidating`.
+ * @since 4.21.0
  */
 export interface ResultCountStatusProps {
     /** Changes when the admin changes what the list asks for: filters, search, sort or page. */
@@ -54,9 +54,9 @@ function resultMessage(totalItems: number, singleName: string, pluralName: strin
  * nothing while the list loads, and it adds no request. A cached result is announced only once its
  * request has finished, so the count it says is the fresh one.
  *
- * @since TBD Keep only the page load's own request silent, set when the component mounts.
- * @since TBD Wait for a cached result to finish revalidating.
- * @since TBD
+ * @since 4.21.0 Keep only the page load's own request silent, set when the component mounts.
+ * @since 4.21.0 Wait for a cached result to finish revalidating.
+ * @since 4.21.0
  */
 export default function ResultCountStatus({
     requestKey,

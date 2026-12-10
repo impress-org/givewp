@@ -39,7 +39,7 @@ function errorMessage(error: unknown): string | undefined {
  * `{errors, successes}` lists (Forms `duplicate` puts `false` in `successes` for a failure), a thrown
  * error, or nothing at all (a custom flow that reports by itself).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function normalizeActionResult(result: unknown, ids: Array<string | number>): ActionOutcome {
     if (result === undefined || result === null) {

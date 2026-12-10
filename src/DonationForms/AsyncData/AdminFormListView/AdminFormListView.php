@@ -51,7 +51,7 @@ class AdminFormListView
     }
 
     /**
-     * @since TBD Format the revenue with the shared money formatter.
+     * @since 4.21.0 Format the revenue with the shared money formatter.
      * @since 3.16.0
      */
     public function maybeSetRevenueColumnAsync($revenueCachedValue, $formId)

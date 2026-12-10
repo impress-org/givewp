@@ -12,7 +12,7 @@ interface NoticeProps {
 }
 
 /**
- * @since TBD Render through the shared Balloon in the stock WordPress look.
+ * @since 4.21.0 Render through the shared Balloon in the stock WordPress look.
  */
 export default ({title, description, type, linkHref, linkText, handleDismiss}: NoticeProps) => (
     <Balloon

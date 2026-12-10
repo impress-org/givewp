@@ -39,7 +39,7 @@ class DonationRevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared money formatter; $locale is kept for add-on filters and no longer used.
+     * @since 4.21.0 Format with the shared money formatter; $locale is kept for add-on filters and no longer used.
      * @since 4.3.0 use DonationFormDataRepository
      * @since 3.16.0 Add filter to change the cell value content
      * @since 2.24.0
@@ -66,7 +66,7 @@ class DonationRevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -76,7 +76,7 @@ class DonationRevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

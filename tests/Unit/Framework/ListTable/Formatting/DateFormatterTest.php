@@ -9,12 +9,12 @@ use Give\Framework\ListTable\Formatting\DateFormatter;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class DateFormatterTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -26,7 +26,7 @@ class DateFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDateTimeUsesTheSiteFormatsAndTimezone(): void
     {
@@ -42,7 +42,7 @@ class DateFormatterTest extends TestCase
     /**
      * A model date built in UTC while the site is in Sao Paulo shows Sao Paulo wall time.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testConvertsAUtcDateToTheSiteTimezone(): void
     {
@@ -57,7 +57,7 @@ class DateFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testUtcOffsetTimezoneStillConverts(): void
     {
@@ -76,7 +76,7 @@ class DateFormatterTest extends TestCase
      * The word between the date and the time goes through translation, so a site in another
      * language does not show the English "at".
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheDateTimeSeparatorIsTranslatable(): void
     {
@@ -105,7 +105,7 @@ class DateFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDateOnlyUsesTheDateFormat(): void
     {
@@ -118,7 +118,7 @@ class DateFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNullOrZeroDateIsTheDash(): void
     {
@@ -129,7 +129,7 @@ class DateFormatterTest extends TestCase
     /**
      * A real date before 1970 is a date, not a missing one. Only the zero date counts as missing.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testADateBefore1970IsWrittenOutAndTheZeroDateIsMissing(): void
     {

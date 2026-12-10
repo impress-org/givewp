@@ -49,7 +49,7 @@ class ListDonorsStats extends Endpoint
     }
 
     /**
-     * @since TBD Add formatted values.
+     * @since 4.21.0 Add formatted values.
      * @since 4.11.0
      */
     public function handleRequest(WP_REST_Request $request): WP_REST_Response

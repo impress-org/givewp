@@ -5,7 +5,7 @@ import styles from './styles.module.scss';
 /**
  * The status pill beside the campaign name on the campaign details page.
  *
- * @since TBD Moved out of the page, with its own styles instead of the list table ones.
+ * @since 4.21.0 Moved out of the page, with its own styles instead of the list table ones.
  */
 export default function StatusBadge({status}: {status: string}) {
     const statusMap = {

@@ -2,14 +2,14 @@ import {useEffect, useMemo, useRef} from 'react';
 import useListTableQuery from './useListTableQuery';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type StatsStatus = 'loading' | 'ready' | 'refreshing' | 'error';
 
 /**
  * The numbers of a stats endpoint, and the display text the server made for each one.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableStats = {
     values: Record<string, number>;
@@ -25,7 +25,7 @@ type StatsResponse = Record<string, unknown> & {formatted?: Record<string, strin
  * - data and a request running: `refreshing`
  * - otherwise: `ready`
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function statsStatus({
     hasData,
@@ -68,7 +68,7 @@ function toStats(response: StatsResponse): ListTableStats {
 /**
  * Loads the stats of a list screen. Pass `null` as the endpoint to load nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableStats(endpoint: string | null, testMode: boolean) {
     const {data, error, isValidating, refresh} = useListTableQuery<StatsResponse>(endpoint, {testMode});

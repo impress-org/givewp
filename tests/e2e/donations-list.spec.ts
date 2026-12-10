@@ -952,7 +952,9 @@ test.describe('Donations list on narrow screens', () => {
         const tops: number[] = [];
 
         for (const part of parts) {
-            if ((await part.count()) > 0) {
+            // The notice area is always in the page and is hidden while it has nothing to show, for
+            // example when every recommendation is dismissed because its add-on is active.
+            if (await part.first().isVisible()) {
                 tops.push(await topOf(part.first()));
             }
         }

@@ -3,7 +3,7 @@ import useListTableQuery from './useListTableQuery';
 import type {ListTableParameters, ListTableResponse} from '../ListTablePage/types';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableTotals = {totalItems: number; totalPages: number};
 
@@ -13,7 +13,7 @@ type CountResponse = {totalItems?: number | string; totalPages?: number};
  * The request that counts the matching records: the same parameters as the rows, without the page and the
  * sort, so changing page or sort does not count again.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function countParameters(parameters: ListTableParameters): ListTableParameters {
     const {page, sortColumn, sortDirection, ...rest} = parameters;
@@ -45,7 +45,7 @@ function toTotals(response: {totalItems?: number | string; totalPages?: number} 
  *
  * `hasNextPage` comes from the rows response; until the first one it is `true`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableTotals({
     apiRoot,

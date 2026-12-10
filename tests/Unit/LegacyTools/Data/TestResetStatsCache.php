@@ -23,7 +23,7 @@ final class TestResetStatsCache extends TestCase
     private $settingsSnapshot;
 
     /**
-     * @since TBD Snapshot the settings cache.
+     * @since 4.21.0 Snapshot the settings cache.
      * @since 4.19.1
      */
     public function setUp(): void
@@ -42,7 +42,7 @@ final class TestResetStatsCache extends TestCase
      * these tests seeded, and reloading it only overwrites keys still in the database. Put the
      * snapshot back so the next test in this process reads the restored options.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -53,7 +53,7 @@ final class TestResetStatsCache extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function settingsProperty(): \ReflectionProperty
     {
@@ -82,7 +82,7 @@ final class TestResetStatsCache extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDeletesGiveOptionsAndUserMetaAndKeepsOtherPluginsLicensesAndVersions(): void
     {
@@ -126,7 +126,7 @@ final class TestResetStatsCache extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDoesNotQueryTheEventTablesWhenTheyDoNotExist(): void
     {
@@ -156,7 +156,7 @@ final class TestResetStatsCache extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDeletesTheActionsOfTheDeletedActionSchedulerGroups(): void
     {

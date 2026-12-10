@@ -33,7 +33,7 @@ class RevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared money formatter.
+     * @since 4.21.0 Format with the shared money formatter.
      * @since 4.0.0
      *
      * @param Campaign $model
@@ -61,7 +61,7 @@ class RevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -71,7 +71,7 @@ class RevenueColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

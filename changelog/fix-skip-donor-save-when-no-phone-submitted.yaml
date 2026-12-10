@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where a returning donor's profile was saved again on every donation through a form without a phone field.
-timestamp: 2026-08-30T00:00:00.000Z

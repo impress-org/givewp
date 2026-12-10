@@ -200,7 +200,7 @@ class DonationController extends WP_REST_Controller
     private const REDACTED_SAFE_SORT_KEYS = ['id', 'createdAt', 'updatedAt', 'status', 'amount', 'feeAmountRecovered'];
 
     /**
-     * @since TBD Count the donations with the request's filters and only the meta those filters read.
+     * @since 4.21.0 Count the donations with the request's filters and only the meta those filters read.
      * @since 4.20.0.2 Exclude anonymous donations from a donorId-filtered result in redact mode, and restrict the available sort keys to a safe allow-list for the same callers.
      * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
      * @since 4.6.0
@@ -281,7 +281,7 @@ class DonationController extends WP_REST_Controller
      * Adds the request's filters to a donations query and returns the meta keys they read. The
      * conditions name the attach-meta aliases, so the query must attach those keys.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return DonationMetaKeys[]
      */
@@ -331,7 +331,7 @@ class DonationController extends WP_REST_Controller
      * The number of donations that match the request's filters. The model query joins every
      * donation meta key; a count joins only the keys the filters read. The count is live.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function countDonations(WP_REST_Request $request, DonationAnonymousMode $anonymousMode): int
     {
