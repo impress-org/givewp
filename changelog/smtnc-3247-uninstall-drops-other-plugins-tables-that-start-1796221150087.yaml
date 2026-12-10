@@ -1,6 +1,0 @@
-significance: patch
-type: fix
-entry: Restricted Reset Stats to GiveWP data, so it no longer deletes the options,
-  user meta and Action Scheduler data of other plugins, or the license and version
-  options of add-ons.
-timestamp: 2026-12-02T14:19:10.086Z

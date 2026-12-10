@@ -1,4 +1,0 @@
-significance: patch
-type: security
-entry: Donations on multi-level forms are now always recorded with the level that matches the amount donated.
-timestamp: 2026-12-08T22:00:00.000Z
