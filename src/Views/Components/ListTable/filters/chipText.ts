@@ -5,14 +5,14 @@ import type {BarFilterDeclaration, FilterValue} from './types';
 /**
  * The most labels a chip lists. With more, it shows how many are selected.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const MAX_CHIP_LABELS = 3;
 
 /**
  * The label of an entity the client has no name for (yet): "Donor #123".
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function fallbackLabel(declaration: BarFilterDeclaration, id: string): string {
     /* translators: 1: filter name such as "Donor", 2: record id. */
@@ -53,10 +53,10 @@ function dateText(value: string, formatDate: (ymd: string) => string): string {
  * the visible words, and then lists the labels when the chip shows only a count. When every label is a numbered fallback such as
  * "Donor #123", the filter name is not repeated in front of it.
  *
- * @since TBD Tell a numbered fallback by its whole label, so a translation may put the id first.
- * @since TBD Leave out the filter name when every label is a numbered fallback.
- * @since TBD Add the accessible name, which starts with the chip text.
- * @since TBD
+ * @since 4.21.0 Tell a numbered fallback by its whole label, so a translation may put the id first.
+ * @since 4.21.0 Leave out the filter name when every label is a numbered fallback.
+ * @since 4.21.0 Add the accessible name, which starts with the chip text.
+ * @since 4.21.0
  */
 export function filterChipText(
     declaration: BarFilterDeclaration,

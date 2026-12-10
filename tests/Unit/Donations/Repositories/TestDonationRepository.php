@@ -417,7 +417,7 @@ final class TestDonationRepository extends TestCase
      * Currencies that use a period as the thousands separator would read a two-decimal fee such
      * as 4000.00 as 400000, so the fee is stored in the database amount format.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testUpdateShouldKeepTheFeeAmountForPeriodThousandsSeparatorCurrencies(): void
     {

@@ -14,14 +14,14 @@ use Give\Tests\TestTraits\RefreshDatabase;
 /**
  * Covers the progress bar model when the configured forms do not match any form.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ProgressBarModelTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -32,7 +32,7 @@ class ProgressBarModelTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -42,7 +42,7 @@ class ProgressBarModelTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTotalAndCountAreZeroWhenNoFormsMatch()
     {

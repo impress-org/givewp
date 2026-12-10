@@ -14,26 +14,26 @@ namespace Give\Donations\Counters;
  * Temporary: a stopgap until the donation lists read their counts from the give_donations table
  * (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
 final class DonationTotals
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const TRANSIENT_PREFIX = 'give_donation_total_';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const DEFAULT_TTL = 60;
 
     /**
      * Returns the total for the key.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string   $key      what the total depends on, usually the SQL that computes it
      * @param callable $compute  computes the total
@@ -71,7 +71,7 @@ final class DonationTotals
     /**
      * Seconds a computed total is kept. 0 keeps none, so every request computes it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function ttl(): int
     {
@@ -81,7 +81,7 @@ final class DonationTotals
          * Temporary stopgap, do not rely on it: it goes away when the donation lists read their
          * counts from the give_donations table (SOFT-5015).
          *
-         * @since TBD
+         * @since 4.21.0
          *
          * @internal
          *
@@ -91,7 +91,7 @@ final class DonationTotals
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private static function transientName(string $key): string
     {

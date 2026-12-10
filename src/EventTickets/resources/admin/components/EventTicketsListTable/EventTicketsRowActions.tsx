@@ -12,7 +12,7 @@ const salesCount = (item: ListTableItem) => parseInt(String(item.salesCount ?? '
  * Event actions: "Edit" inline, "Delete" in the row menu and the selection bar. An event with ticket
  * sales cannot be deleted; trying explains why in an error notice.
  *
- * @since TBD Declare the row actions as data for the list engine; report errors on the page.
+ * @since 4.21.0 Declare the row actions as data for the list engine; report errors on the page.
  */
 export const eventTicketsRowActions: ListTableRowAction[] = [
     {

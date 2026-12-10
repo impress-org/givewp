@@ -17,12 +17,12 @@ use WP_REST_Server;
  * The layout feature only adds to the server contract: the column schema and the list routes stay
  * as they were, and the layout route and the filter options route are the only new routes.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class AdditiveContractTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -33,7 +33,7 @@ class AdditiveContractTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheLayoutAndFilterOptionsRoutesAreTheOnlyNewRoutes(): void
     {
@@ -66,7 +66,7 @@ class AdditiveContractTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheListRoutesAreStillRegistered(): void
     {
@@ -78,7 +78,7 @@ class AdditiveContractTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheColumnSchemaKeepsItsKeys(): void
     {
@@ -106,7 +106,7 @@ class AdditiveContractTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string[] $routes
      *
@@ -120,7 +120,7 @@ class AdditiveContractTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */

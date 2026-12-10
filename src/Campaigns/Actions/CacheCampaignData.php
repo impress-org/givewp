@@ -21,7 +21,7 @@ use Give\Donations\ValueObjects\DonationStatus;
 class CacheCampaignData
 {
     /**
-     * @since TBD Refresh the cache also when the donation leaves the complete statuses.
+     * @since 4.21.0 Refresh the cache also when the donation leaves the complete statuses.
      * @since 4.13.1 added dispatch method
      * @since 4.8.0
      */

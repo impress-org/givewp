@@ -2,7 +2,7 @@
 /**
  * This template is used to display the donation history of the current user.
  *
- * @since TBD Count every donation listed, not only completed ones, for the page links.
+ * @since 4.21.0 Count every donation listed, not only completed ones, for the page links.
  * @since 4.19.1 Escape output. Add translators comments. Unslash and sanitize the request URI.
  */
 

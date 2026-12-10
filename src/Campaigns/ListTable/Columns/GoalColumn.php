@@ -35,9 +35,9 @@ class GoalColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Show a labeled dash when the campaign has no goal.
-     * @since TBD Format the amounts with the shared money formatter.
-     * @since TBD Show the goal target with its type, not the current amount, beside a progress ring, and a check with "Goal achieved" once the goal is met or the givewp_list_table_goal_progress_achieved_opacity filter returns a value above 0.
+     * @since 4.21.0 Show a labeled dash when the campaign has no goal.
+     * @since 4.21.0 Format the amounts with the shared money formatter.
+     * @since 4.21.0 Show the goal target with its type, not the current amount, beside a progress ring, and a check with "Goal achieved" once the goal is met or the givewp_list_table_goal_progress_achieved_opacity filter returns a value above 0.
      * @since 4.0.0
      *
      * @param Campaign $model
@@ -65,7 +65,7 @@ class GoalColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */

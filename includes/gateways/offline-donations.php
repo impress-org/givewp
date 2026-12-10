@@ -129,7 +129,7 @@ function give_get_default_offline_donation_content() {
  *
  * Gets the default offline donation email content
  *
- * @since TBD Add the give_default_offline_donation_email_content filter.
+ * @since 4.21.0 Add the give_default_offline_donation_email_content filter.
  * @since 2.14.0 Remove unnecessary sprintf
  *
  * @return string
@@ -157,7 +157,7 @@ function give_get_default_offline_donation_email_content() {
 	/**
 	 * Filters the default offline donation email content, without changing the offline donation instructions.
 	 *
-	 * @since TBD
+	 * @since 4.21.0
 	 *
 	 * @param string $default_text
 	 */

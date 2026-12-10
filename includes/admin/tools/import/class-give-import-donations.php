@@ -898,7 +898,7 @@ if ( ! class_exists( 'Give_Import_Donations' ) ) {
 		 *
 		 * Print the html of the file upload from which CSV will be uploaded.
 		 *
-		 * @since TBD Say which date format donation dates are read in.
+		 * @since 4.21.0 Say which date format donation dates are read in.
 		 * @since 4.19.1 Escape translated output.
 		 * @since 1.8.14
 		 * @return void

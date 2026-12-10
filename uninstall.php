@@ -4,8 +4,8 @@
  * Uninstall Give
  *
  * @package     Give
- * @since       TBD Delete the posts with DeleteGivePosts, so a campaign's default form no longer stops the uninstall.
- * @since       TBD Escape the underscore in the table name pattern so tables of other plugins are not dropped.
+ * @since       4.21.0 Delete the posts with DeleteGivePosts, so a campaign's default form no longer stops the uninstall.
+ * @since       4.21.0 Escape the underscore in the table name pattern so tables of other plugins are not dropped.
  * @since       4.20.0 Use give_ names for the loop variables.
  * @since       4.19.1 Delete only the options that start with a GiveWP prefix, prepare SQL with placeholders, and skip DROP TABLE when there are no tables.
  * @since       1.0

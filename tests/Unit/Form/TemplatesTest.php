@@ -10,7 +10,7 @@ use Give_Helper_Form;
 class TemplatesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGetTemplateReturnsNullWhenTemplateIdIsEmpty(): void
     {
@@ -21,7 +21,7 @@ class TemplatesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGetTemplateReturnsNullWhenTemplateIdIsNotRegistered(): void
     {
@@ -32,7 +32,7 @@ class TemplatesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGetTemplateReturnsNullWhenTemplateIdIsNotAString(): void
     {
@@ -43,7 +43,7 @@ class TemplatesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGetTemplateReturnsRegisteredTemplate(): void
     {

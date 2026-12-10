@@ -70,7 +70,7 @@ class Tests_Donor_Meta extends Give_Unit_Test_Case {
 	}
 
 	/**
-	 * @since TBD
+	 * @since 4.21.0
 	 */
 	public function test_add_meta_logs_failures_except_for_an_existing_unique_key() {
 		$log_count = \Give\Framework\Database\DB::table( 'give_log' )->count();

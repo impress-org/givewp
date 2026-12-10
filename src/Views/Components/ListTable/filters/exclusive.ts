@@ -2,7 +2,7 @@
  * The new selection of a list with exclusive values (Trash, "No campaign"). An exclusive value that
  * was just added stays alone. Any other value that is added drops an exclusive one.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function applyExclusiveValues(previous: string[], next: string[], exclusive: string[]): string[] {
     const addedExclusive = next.find((value) => exclusive.includes(value) && !previous.includes(value));

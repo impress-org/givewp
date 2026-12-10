@@ -66,7 +66,7 @@ class DonateFormRouteData implements Arrayable
      * compares the request against the individual fields,
      * their types and validation rules.
      *
-     * @since TBD Work out the level id from the submitted amount instead of trusting the submitted one, before
+     * @since 4.21.0 Work out the level id from the submitted amount instead of trusting the submitted one, before
      *            givewp_donation_form_fields_validated fires.
      * @since 3.22.0 added givewp_donation_form_fields_validated action
      * @since 3.14.0 Added form status validation

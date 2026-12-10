@@ -18,7 +18,7 @@ use Stripe\Exception\ApiConnectionException;
 use Stripe\Stripe;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 final class StripeWebhookResponseTest extends TestCase
 {
@@ -30,7 +30,7 @@ final class StripeWebhookResponseTest extends TestCase
     private const INTENT_ID = 'pi_webhook_fetch';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider fetchFailureProvider
      */
@@ -74,7 +74,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public static function fetchFailureProvider(): array
     {
@@ -96,7 +96,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testIgnoredEventsAreAcknowledgedWithoutFetchingFromStripe(): void
     {
@@ -106,7 +106,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRedeliveredPaymentIntentCompletesTheDonationOnce(): void
     {
@@ -153,7 +153,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaymentState(int $donationId, int $subscriptionId): array
     {
@@ -171,7 +171,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function eventBody(string $type = 'payment_intent.succeeded'): array
     {
@@ -188,7 +188,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function responseStatus(Event $event): int
     {

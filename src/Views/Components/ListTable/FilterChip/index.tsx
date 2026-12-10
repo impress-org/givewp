@@ -5,9 +5,9 @@ import {chevronDown, closeSmall, Icon} from '@wordpress/icons';
 import './styles.scss';
 
 /**
- * @since TBD Drop `fullText`: the tooltip shows `accessibleName`.
- * @since TBD Add `accessibleName`; `fullText` is now only the tooltip.
- * @since TBD
+ * @since 4.21.0 Drop `fullText`: the tooltip shows `accessibleName`.
+ * @since 4.21.0 Add `accessibleName`; `fullText` is now only the tooltip.
+ * @since 4.21.0
  */
 export interface FilterChipProps {
     /** Short text on the chip, like "Status: 2". */
@@ -34,7 +34,7 @@ export interface FilterChipProps {
  * A filter chip: a button that opens a popover with the filter control, and an optional button that
  * removes or resets the filter. Escape closes the popover and puts focus back on the chip.
  *
- * @since TBD Name the chip and its remove button by `accessibleName`, which is also the tooltip. A chip without a value shows a caret after its text.
+ * @since 4.21.0 Name the chip and its remove button by `accessibleName`, which is also the tooltip. A chip without a value shows a caret after its text.
  */
 export default function FilterChip({
     text,

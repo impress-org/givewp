@@ -9,7 +9,7 @@ import type {ListTableActionDialogProps} from '@givewp/components/ListTable/List
 const label = __('Edit author or status', 'give');
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type BulkEditDonationFormsDialogProps = ListTableActionDialogProps & {
     authors: Array<{id: number | string; name: string}>;
@@ -21,7 +21,7 @@ export type BulkEditDonationFormsDialogProps = ListTableActionDialogProps & {
  * Changes the author or the status of the selected donation forms. Empty choices keep the current
  * value; with both empty nothing is sent.
  *
- * @since TBD Controlled fields in place of reading the old confirm dialog's markup.
+ * @since 4.21.0 Controlled fields in place of reading the old confirm dialog's markup.
  */
 export default function BulkEditDonationFormsDialog({
     items,

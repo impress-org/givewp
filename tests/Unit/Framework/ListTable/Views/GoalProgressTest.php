@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Views\GoalProgress;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class GoalProgressTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShowsTheGoalAsAchievedPast100(): void
     {
@@ -23,7 +23,7 @@ class GoalProgressTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShowsTheRingAndPercentageBelowTheGoal(): void
     {
@@ -38,7 +38,7 @@ class GoalProgressTest extends TestCase
     /**
      * A calm track as wide as the arc. The track only decorates: the percentage is written beside the ring.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDrawsALightTrackAsWideAsTheGreenArc(): void
     {
@@ -49,7 +49,7 @@ class GoalProgressTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLeavesTheRingEmptyAt0(): void
     {
@@ -61,7 +61,7 @@ class GoalProgressTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShowsADotForSmallProgress(): void
     {
@@ -72,7 +72,7 @@ class GoalProgressTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShowsTheGoalAsAchievedWhenTheFilterReturnsAValueAbove0(): void
     {
@@ -91,7 +91,7 @@ class GoalProgressTest extends TestCase
     /**
      * The current amount is in the Revenue, Donations or Donors column, so the cell names only the target.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testShowsTheTargetOnTheFirstLine(): void
     {

@@ -7,7 +7,7 @@ import DonationAmountCurrency from './DonationAmountCurrency';
 import DonationAmountLevels from './DonationAmountLevels';
 
 /**
- * @since TBD Match the default level by its raw value so the selected level is not reset to custom.
+ * @since 4.21.0 Match the default level by its raw value so the selected level is not reset to custom.
  * @since 3.22.0 updated default custom amount value to respect level amounts
  * @since 3.12.0 Update default level when having distinct default currency
  * @since 3.0.0

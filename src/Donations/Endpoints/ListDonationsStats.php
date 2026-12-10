@@ -61,7 +61,7 @@ class ListDonationsStats extends Endpoint
     }
 
     /**
-     * @since TBD Add formatted values.
+     * @since 4.21.0 Add formatted values.
      * @since 4.10.0
      */
     public function handleRequest(WP_REST_Request $request): WP_REST_Response
@@ -86,7 +86,7 @@ class ListDonationsStats extends Endpoint
      * The donation counters answer when they can be used (built, not dirty, enabled); they are
      * updated on every write, so they are exact between recounts.
      *
-     * @since TBD Read the donation counters when they can be used; otherwise count from the indexes instead of joining the meta of every donation, count a donation without a subscription row as one-time, and keep the computed value for a short time.
+     * @since 4.21.0 Read the donation counters when they can be used; otherwise count from the indexes instead of joining the meta of every donation, count a donation without a subscription row as one-time, and keep the computed value for a short time.
      * @since 4.10.0
      */
     public function getDonationStatistics(): array
@@ -133,7 +133,7 @@ class ListDonationsStats extends Endpoint
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private static function toStatistics(int $total, int $recurring): array
     {
@@ -147,7 +147,7 @@ class ListDonationsStats extends Endpoint
     /**
      * Counts every donation that is not in the trash, from the posts' type and status index.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getAllCountQuery(): QueryBuilder
     {
@@ -157,7 +157,7 @@ class ListDonationsStats extends Endpoint
     /**
      * Counts the test-mode donations, starting from their mode meta rows.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getTestModeCountQuery(): QueryBuilder
     {
@@ -180,7 +180,7 @@ class ListDonationsStats extends Endpoint
      * database, which starts from whichever set of rows is smaller (few test donations on a live
      * site, few recurring ones on a test site).
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getRecurringCountQuery(bool $testModeOnly): QueryBuilder
     {
@@ -209,7 +209,7 @@ class ListDonationsStats extends Endpoint
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $prefix table alias with a trailing dot, or an empty string
      */

@@ -27,7 +27,7 @@ const SUBSCRIPTION_STATUSES = [
  * Subscription actions: "Edit" inline ("Restore" in the trash view); "Trash", "Set status" (or
  * "Delete permanently" in the trash view) in the row menu. All but "Edit" also run on a selection.
  *
- * @since TBD Declare the actions as data for the list engine; one "Set status" replaces the "Set To …" bulk actions.
+ * @since 4.21.0 Declare the actions as data for the list engine; one "Set status" replaces the "Set To …" bulk actions.
  */
 export const subscriptionsRowActions: ListTableRowAction[] = [
     ...trashRowActions({

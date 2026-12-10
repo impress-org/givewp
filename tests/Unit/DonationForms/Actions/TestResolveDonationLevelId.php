@@ -11,12 +11,12 @@ use Give\Tests\TestCase;
 /**
  * @covers \Give\DonationForms\Actions\ResolveDonationLevelId
  *
- * @since TBD
+ * @since 4.21.0
  */
 class TestResolveDonationLevelId extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider levelIdProvider
      *
@@ -36,7 +36,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function levelIdProvider(): array
     {
@@ -64,7 +64,7 @@ class TestResolveDonationLevelId extends TestCase
     /**
      * The form shows unconverted prices when it offers a single currency, whatever rate that currency has.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSingleCurrencyIsNotConverted(): void
     {
@@ -76,7 +76,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFixedAmountPaidHasNoLevelId(): void
     {
@@ -86,7 +86,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testOtherAmountOnFixedAmountFormIsCustom(): void
     {
@@ -96,7 +96,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormWithoutAmountFieldKeepsSubmittedValue(): void
     {
@@ -110,7 +110,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param float[] $prices
      */
@@ -124,7 +124,7 @@ class TestResolveDonationLevelId extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function formWithAmount(Amount $amount): DonationFormNode
     {

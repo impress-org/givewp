@@ -11,7 +11,7 @@ import type {ListTableRecommendations} from '../notices/types';
  * the next load. If the dismissal cannot be saved, the same recommendation shows again. A user who
  * cannot dismiss (`canDismiss: false`) gets no dismiss function, so the button is not shown.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useDailyRecommendation(config?: ListTableRecommendations): {
     recommendation: RecommendedProductData | null;

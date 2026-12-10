@@ -26,7 +26,7 @@ class TestListSubscriptions extends TestCase
     /**
      * Start each test without subscriptions or donations left by earlier tests.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -100,7 +100,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersByTwoCampaigns()
     {
@@ -118,7 +118,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSingleCampaignIdKeepsItsResult()
     {
@@ -134,7 +134,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersByCreatedDateRange()
     {
@@ -152,7 +152,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiftyCampaignIdsAreAccepted()
     {
@@ -165,7 +165,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider invalidParamsProvider
      */
@@ -182,7 +182,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function invalidParamsProvider(): array
     {
@@ -194,7 +194,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function createSubscriptionInCampaign(int $campaignId): Subscription
     {
@@ -205,7 +205,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function listSubscriptions(array $params): WP_REST_Response
     {
@@ -223,7 +223,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertSameIds(array $expected, WP_REST_Response $response)
     {
@@ -246,7 +246,7 @@ class TestListSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD Include the raw values of each column.
+     * @since 4.21.0 Include the raw values of each column.
      *
      * @param string $sortDirection
      *

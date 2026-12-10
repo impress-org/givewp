@@ -8,7 +8,7 @@ use Give\Tests\TestCase;
 /**
  * The lock hands out one owner at a time, also when an expired lock is taken over by several requests.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class TestDonationTotalsLock extends TestCase
 {
@@ -20,7 +20,7 @@ class TestDonationTotalsLock extends TestCase
     private $filters = [];
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -30,7 +30,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -45,7 +45,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testOnlyOneRequestHoldsTheLock(): void
     {
@@ -61,7 +61,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testARequestThatOutlivedItsLockDoesNotReleaseTheNewHoldersLock(): void
     {
@@ -80,7 +80,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testReleasingALockThisInstanceDoesNotHoldChangesNothing(): void
     {
@@ -93,7 +93,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testALockThatIsAlreadyExpiredWhenTheWriteReturnsIsNotReportedAsTaken(): void
     {
@@ -105,7 +105,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAnExpiredLockIsTakenOverOnce(): void
     {
@@ -117,7 +117,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheLockLosesATakeoverAnotherRequestWonBetweenItsReadAndItsUpdate(): void
     {
@@ -133,7 +133,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheLockIsInsertedAgainWhenItWasReleasedAfterTheFirstInsertFailed(): void
     {
@@ -152,7 +152,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function setLockedAtKeepingToken(int $time): void
     {
@@ -166,7 +166,7 @@ class TestDonationTotalsLock extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function setLockedAt(int $time): void
     {
@@ -185,7 +185,7 @@ class TestDonationTotalsLock extends TestCase
      * Runs the callback once, just before the nth statement that starts with the prefix and names a
      * lock row.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function onceBefore(string $prefix, callable $callback, int $nth = 1): void
     {

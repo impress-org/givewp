@@ -14,12 +14,12 @@ use Give\Subscriptions\ListTable\Columns\CampaignColumn;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class SubscriptionColumnsFormattingTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -43,7 +43,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -59,7 +59,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAmountFollowsTheBrowserLocaleWhenAutoFormatIsOn(): void
     {
@@ -74,7 +74,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAmountFollowsSiteSettingsWhenAutoFormatIsOff(): void
     {
@@ -85,7 +85,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRenewalDateUsesTheSharedDateShape(): void
     {
@@ -100,7 +100,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRenewalDateWithoutADateIsTheDash(): void
     {
@@ -112,7 +112,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStatusColumnIsAStatusKind(): void
     {
@@ -120,7 +120,7 @@ class SubscriptionColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignCellEscapesTheTitle(): void
     {

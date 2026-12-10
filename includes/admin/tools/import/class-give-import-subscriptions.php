@@ -205,7 +205,7 @@ if (!class_exists('Give_Import_Subscriptions')) {
         /**
          * Show success notice
          *
-         * @since TBD Say that subscriptions would be created, not created, in the dry run report.
+         * @since 4.21.0 Say that subscriptions would be created, not created, in the dry run report.
          * @since 4.19.1 Escape output. Add translators comments. Check that the total and success values are set.
          * @since 4.11.0
          */
@@ -993,7 +993,7 @@ if (!class_exists('Give_Import_Subscriptions')) {
          * @param array $import_setting
          * @return bool|int|string
          *
-         * @since TBD Do not create donors or WP users when dry run is enabled.
+         * @since 4.21.0 Do not create donors or WP users when dry run is enabled.
          * @since 4.19.1 Add translators comments.
          */
         public function import_row($raw_key, $row_data, $main_key = [], $import_setting = [])

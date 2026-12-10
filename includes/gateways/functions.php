@@ -237,7 +237,7 @@ function give_send_to_gateway( $gateway, $payment_data ) {
  * Determines the currently selected donation payment gateway.
  *
  * @access public
- * @since  TBD Pass the form ID to the give_chosen_gateway filter.
+ * @since  4.21.0 Pass the form ID to the give_chosen_gateway filter.
  * @since  4.19.1 Unslash and sanitize the requested form ID and payment mode.
  * @since  1.0
  *
@@ -277,7 +277,7 @@ function give_get_chosen_gateway( $form_id ) {
 	/**
 	 * Filters the currently selected donation payment gateway.
 	 *
-	 * @since TBD Add $form_id param.
+	 * @since 4.21.0 Add $form_id param.
 	 *
 	 * @param string $enabled_gateway The slug of the chosen gateway.
 	 * @param int    $form_id         The ID of the form.

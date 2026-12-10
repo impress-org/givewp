@@ -29,7 +29,7 @@ const chunk = <T>(items: T[], size: number): T[][] =>
  * component renders again whenever the source gets a new label, whoever asked for it. A failed
  * request is tried again twice, after a short wait, while the same ids stay selected.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useFilterOptionLabels(
     source: FilterEntitySource,

@@ -12,29 +12,29 @@ use Give\Framework\QueryBuilder\WhereQueryBuilder;
  * Each query reads the id and the label column and nothing else, so no other field can be returned.
  * A page is one query that asks for one row more than the page size, to tell if there is a next page.
  *
- * @since TBD
+ * @since 4.21.0
  */
 abstract class AbstractFilterOptionSource implements FilterOptionSource
 {
     /**
      * A query on the source table, limited to the records the filter may list.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     abstract protected function query(): QueryBuilder;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     abstract protected function idColumn(): string;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     abstract protected function labelColumn(): string;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function optionLabel(string $label, object $row): string
     {
@@ -42,7 +42,7 @@ abstract class AbstractFilterOptionSource implements FilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function search(string $search, int $page): array
     {
@@ -79,7 +79,7 @@ abstract class AbstractFilterOptionSource implements FilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function labels(array $ids): array
     {
@@ -101,7 +101,7 @@ abstract class AbstractFilterOptionSource implements FilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function selectColumns(QueryBuilder $query): QueryBuilder
     {
@@ -109,7 +109,7 @@ abstract class AbstractFilterOptionSource implements FilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param object[] $rows
      *

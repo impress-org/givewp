@@ -14,7 +14,7 @@ use Give\Subscriptions\Models\Subscription;
 class DispatchDonateControllerDonationCreatedListeners
 {
     /**
-     * @since TBD Stop matching the level to the donation total; the level is worked out from the submitted amount before the donation is created.
+     * @since 4.21.0 Stop matching the level to the donation total; the level is worked out from the submitted amount before the donation is created.
      * @since 3.0.0
      * @throws NameCollisionException|Exception
      */

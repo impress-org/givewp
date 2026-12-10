@@ -9,7 +9,7 @@ import {NARROW_LAYOUT_MAX_WIDTH} from './breakpoints';
  * shows twice. Without roles, the column kinds pick them: the title field first, the first money column
  * under it, then the first status and the first date column.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function resolveFieldRoles(
     roles: ListTableFieldRoles | undefined,
@@ -43,7 +43,7 @@ export function resolveFieldRoles(
  * DataViews fits as many cards per row as its preview size allows, so a preview as wide as the widest
  * narrow layout gives one card per row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function toNarrowView(
     view: View,
@@ -72,7 +72,7 @@ export function toNarrowView(
  * sort, filters, search) comes from the narrow view; the columns, the title and the density stay as
  * the wide view has them, so the card layout is never kept or stored.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function fromNarrowView<V extends View>(next: View, wide: V): V {
     return {

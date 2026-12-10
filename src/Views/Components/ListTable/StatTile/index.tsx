@@ -87,7 +87,7 @@ function Value({state, value, upgrade}: Pick<StatTileProps, 'state' | 'value' | 
  * is a toggle button (label, then value); without it, plain text. A background refresh keeps the old
  * value on screen, dimmed, and announces nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function StatTile({
     label,

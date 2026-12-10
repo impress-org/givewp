@@ -8,14 +8,14 @@ import type {ListTableView} from '../state/types';
  * `correction` replaces it, `history` (back and forward) writes nothing, and `reset` behaves like a
  * user change. `load` is the first view.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ViewChangeOrigin = 'load' | 'user' | 'history' | 'correction' | 'reset';
 
 /**
  * The origins of a view set as it is, not through DataViews.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ReplaceOrigin = Extract<ViewChangeOrigin, 'correction' | 'history' | 'reset'>;
 
@@ -28,9 +28,9 @@ const queryOf = (view: View) => JSON.stringify([view.search, view.filters, view.
  * Owns the list view (page, page size, sort, search, filters, columns) for the life of the page, and
  * where its last change came from.
  *
- * @since TBD Remove `hasActiveFilters` and `clearFilters`; Reset restores the screen defaults.
- * @since TBD Add `restoreDefaultFilters`.
- * @since TBD
+ * @since 4.21.0 Remove `hasActiveFilters` and `clearFilters`; Reset restores the screen defaults.
+ * @since 4.21.0 Add `restoreDefaultFilters`.
+ * @since 4.21.0
  */
 export default function useListTableView(initialView: ListTableView | (() => ListTableView)) {
     const [state, setState] = useState<{view: ListTableView; origin: ViewChangeOrigin}>(() => ({
@@ -60,7 +60,7 @@ export default function useListTableView(initialView: ListTableView | (() => Lis
      * Clears the search term and puts the filters back to the screen's defaults (test mode on a test
      * site). Locked filters, sort and page size stay.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     const restoreDefaultFilters = useCallback((defaultFilters: Filter[]) => {
         setState((previous) => ({view: withDefaultFilters(previous.view, defaultFilters), origin: 'user'}));

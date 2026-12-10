@@ -12,7 +12,7 @@ class TemplateHandlerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @since TBD Navigate to the form page so the request is a single form request.
+     * @since 4.21.0 Navigate to the form page so the request is a single form request.
      */
     public function testNextGenFormsShouldUseNextGenFormTemplate()
     {
@@ -32,7 +32,7 @@ class TemplateHandlerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNextGenFormsShouldNotOverrideTemplateOnNonFormRequests()
     {

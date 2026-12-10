@@ -6,7 +6,7 @@ import {insertNumbers} from '../formatNumber';
  * items". The stock footer count is not exported, so this uses its class and its strings (core's text
  * domain). The numbers go in after the translation, in the browser's language.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTableTotal({rows, totalItems}: {rows: number; totalItems: number}) {
     const message =

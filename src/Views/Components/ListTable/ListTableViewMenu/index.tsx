@@ -3,7 +3,7 @@ import {DropdownMenu, MenuGroup, MenuItem} from '@wordpress/components';
 import {moreVertical} from '@wordpress/icons';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface ListTableViewMenuProps {
     /** Offers "Switch to Legacy View". Without it, and with no other item, there is no menu. */
@@ -19,7 +19,7 @@ export interface ListTableViewMenuProps {
  * cannot take extra items. Its last group holds "Switch to Legacy View" on the screens that have a
  * legacy screen.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTableViewMenu({legacyView}: ListTableViewMenuProps) {
     if (!legacyView) {

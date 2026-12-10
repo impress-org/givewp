@@ -6,12 +6,12 @@ import type {FilterEntitySource, FilterOption} from './types';
 /**
  * One page of options from the filter options route.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterOptionsPage = {options: FilterOption[]; hasMore: boolean};
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type FetchFilterOptionsArgs = {
     source: FilterEntitySource;
@@ -25,7 +25,7 @@ export type FetchFilterOptionsArgs = {
 /**
  * Asks the server for filter options: a page of them, or the labels of known ids.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function fetchFilterOptions({
     source,

@@ -17,7 +17,7 @@ use Give\Framework\ListTable\ModelColumn;
 class DateColumn extends ModelColumn
 {
     /**
-     * @since TBD Sort by the start_datetime database column; startDateTime is the model property and failed the query.
+     * @since 4.21.0 Sort by the start_datetime database column; startDateTime is the model property and failed the query.
      */
     protected $sortColumn = 'start_datetime';
 
@@ -42,7 +42,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared date formatter instead of a fixed pattern; $locale is no longer used.
+     * @since 4.21.0 Format with the shared date formatter instead of a fixed pattern; $locale is no longer used.
      * @since 2.24.0
      *
      * @inheritDoc
@@ -55,7 +55,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -65,7 +65,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

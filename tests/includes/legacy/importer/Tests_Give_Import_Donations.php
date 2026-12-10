@@ -526,7 +526,7 @@ class Tests_Give_Import_Donations extends Give_Unit_Test_Case {
 	 * Test that donation dates written in a day/month/year site format keep their day and month,
 	 * while dates in other formats still import as before.
 	 *
-	 * @since TBD
+	 * @since 4.21.0
 	 */
 	public function test_imported_donation_date_is_read_in_the_site_date_format() {
 		update_option( 'date_format', 'd/m/Y' );
@@ -568,7 +568,7 @@ class Tests_Give_Import_Donations extends Give_Unit_Test_Case {
 	}
 
 	/**
-	 * @since TBD
+	 * @since 4.21.0
 	 */
 	public function test_imported_donation_keeps_the_time_from_a_site_format_that_includes_one() {
 		update_option( 'date_format', 'Y-m-d H:i:s' );
@@ -593,7 +593,7 @@ class Tests_Give_Import_Donations extends Give_Unit_Test_Case {
 	/**
 	 * Site formats without a year or with a time zone keep the parsing used before the site format was read.
 	 *
-	 * @since TBD
+	 * @since 4.21.0
 	 */
 	public function test_imported_donation_date_falls_back_for_formats_without_a_year_or_with_a_time_zone() {
 		$cases = [

@@ -21,7 +21,7 @@ class SalesAmountColumn extends ModelColumn
     /**
      * Data loaded here, one event at a time, when the list table has no page data.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, EventsDataRepository>
      */
@@ -50,8 +50,8 @@ class SalesAmountColumn extends ModelColumn
     /**
      * @inheritDoc
      *
-     * @since TBD Read the sales from the data the endpoint loads for the whole page.
-     * @since TBD Format with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
+     * @since 4.21.0 Read the sales from the data the endpoint loads for the whole page.
+     * @since 4.21.0 Format with the shared money formatter, which follows the browser's language when "Auto-format currency" is on.
      * @since 3.20.0 Refactored to use event ticket amount instead of ticket type price
      * @since 3.6.0
      *
@@ -91,7 +91,7 @@ class SalesAmountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -103,7 +103,7 @@ class SalesAmountColumn extends ModelColumn
     /**
      * The raw value is the sales total.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *
@@ -117,7 +117,7 @@ class SalesAmountColumn extends ModelColumn
     /**
      * Returns [sales total, maximum sales at full capacity] from the data the endpoint loaded for the whole page.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{0: Money, 1: Money}
      */
@@ -131,7 +131,7 @@ class SalesAmountColumn extends ModelColumn
     /**
      * The page data, or data for this event alone when the column is used without page data.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function dataFor(Event $event): EventsDataRepository
     {

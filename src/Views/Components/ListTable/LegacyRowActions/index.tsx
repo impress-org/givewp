@@ -6,12 +6,12 @@ import './styles.scss';
 /**
  * The id of the always-visible "Actions" column that holds a legacy row-actions function.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const LEGACY_ROW_ACTIONS_FIELD = 'givewp-row-actions';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface LegacyRowActionsProps {
     render: LegacyRowActionsRender;
@@ -23,7 +23,7 @@ export interface LegacyRowActionsProps {
  * column so the actions are visible without hovering. Typed row actions replace it on the core
  * screens; this keeps any other caller working.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function LegacyRowActions({render, args}: LegacyRowActionsProps) {
     return (

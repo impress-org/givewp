@@ -9,7 +9,7 @@ use Give\Tests\TestCase;
  * never with an inline call to a formatting helper. Plain counts are not money, so they go through number_format_i18n(),
  * which is allowed here.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableFormattingCallSitesTest extends TestCase
 {
@@ -18,14 +18,14 @@ class ListTableFormattingCallSitesTest extends TestCase
     /**
      * Files that may use a helper on purpose. Keep this list short; each entry needs a reason.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var string[]
      */
     private const ALLOW_LIST = [];
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNoColumnFormatsMoneyOrDatesInline(): void
     {
@@ -39,7 +39,7 @@ class ListTableFormattingCallSitesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testOnlyTheFormattersCallTheHelpersInTheFramework(): void
     {
@@ -62,7 +62,7 @@ class ListTableFormattingCallSitesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testThePatternCatchesInlineFormatting(): void
     {
@@ -80,7 +80,7 @@ class ListTableFormattingCallSitesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -99,7 +99,7 @@ class ListTableFormattingCallSitesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function isAllowed(string $file): bool
     {

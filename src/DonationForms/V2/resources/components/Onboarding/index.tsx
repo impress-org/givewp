@@ -9,7 +9,7 @@ export interface OnboardingStateProps {
 }
 
 /**
- * @since TBD Return nothing while no dialog shows, so the list page renders no empty banner landmark.
+ * @since 4.21.0 Return nothing while no dialog shows, so the list page renders no empty banner landmark.
  */
 export default function Onboarding() {
     const [state, setState] = useContext(OnboardingContext);

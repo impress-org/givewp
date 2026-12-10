@@ -2,7 +2,7 @@
  * The language of the browser, as in "pt-BR". The list requests send it, so the server formats money and
  * counts the same way as the numbers written here.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function browserLocale(): string {
     return window.navigator.language || window.navigator.languages?.[0] || '';
@@ -23,7 +23,7 @@ function numberFormat(): Intl.NumberFormat {
  * Writes a whole number in the browser's language: 1200 is "1,200" in en-US and "1.200" in de-DE. Counts are
  * whole numbers, so a fraction is dropped.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function formatNumber(value: number): string {
     if (!Number.isFinite(value)) {
@@ -38,7 +38,7 @@ export function formatNumber(value: number): string {
  * message keeps its original text (`%1$d of %2$d Items`) when it is translated, so the translations that
  * already exist keep matching. The numbers go in after that, so they cannot be turned into text by `sprintf`.
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @param translated The message after `__()`, `_n()` or `_x()`.
  * @param numbers The placeholder as written in the message (for example `%1$d`), and its number.

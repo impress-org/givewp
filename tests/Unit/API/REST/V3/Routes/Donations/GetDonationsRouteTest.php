@@ -1003,7 +1003,7 @@ class GetDonationsRouteTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @throws Exception
      */

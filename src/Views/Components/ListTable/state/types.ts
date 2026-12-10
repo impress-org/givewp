@@ -4,7 +4,7 @@ import type {FilterDeclaration, StatusVocabularyEntry} from '../filters/types';
 /**
  * The view of a list table. The list always renders the DataViews table layout.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableView = ViewTable;
 
@@ -12,7 +12,7 @@ export type ListTableView = ViewTable;
  * The screens that can keep a view in the URL and store a layout. Keep this list equal to the keys in
  * `src/Framework/ListTable/Layouts/ListTableScreens.php`; `screenKeys.test.ts` checks it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const LIST_TABLE_SCREEN_KEYS = [
     'campaigns',
@@ -26,14 +26,14 @@ export const LIST_TABLE_SCREEN_KEYS = [
 ] as const;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableScreenKey = (typeof LIST_TABLE_SCREEN_KEYS)[number];
 
 /**
  * The density of the table, as DataViews offers it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableDensity = Density;
 
@@ -41,7 +41,7 @@ export type ListTableDensity = Density;
  * Which columns a card shows in the narrow layout (782 px and below). Every other column is hidden
  * there, and the ID column always shows as a small badge.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableFieldRoles = {
     /** Shown first and large: the card's title. */
@@ -56,8 +56,8 @@ export type ListTableFieldRoles = {
  * One config object per screen, kept next to the screen. The server column schema is the base; the
  * defaults here only override it.
  *
- * @since TBD Add `fieldRoles` and `titleField`.
- * @since TBD
+ * @since 4.21.0 Add `fieldRoles` and `titleField`.
+ * @since 4.21.0
  */
 export interface ListTableScreen {
     key: ListTableScreenKey;
@@ -83,14 +83,14 @@ export interface ListTableScreen {
 /**
  * How it is shown: the part of the view kept in the stored layout.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ViewLayoutPart = Required<Pick<ListTableView, 'fields' | 'perPage'>> & {density: ListTableDensity};
 
 /**
  * The defaults of one screen, resolved once per page from its config and the server column schema.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface ScreenDefaults {
     /** Visible field ids, in order. */
@@ -114,7 +114,7 @@ export interface ScreenDefaults {
 /**
  * The view parts read from or written to the URL.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface ViewQuery {
     page?: ListTableView['page'];
@@ -128,9 +128,9 @@ export interface ViewQuery {
 /**
  * What the URL parser and serializer need to know about a screen.
  *
- * @since TBD Read the filters only from the declarations; drop `filterSettings`.
- * @since TBD Add the filter declarations, the status vocabulary and the test-mode switch.
- * @since TBD
+ * @since 4.21.0 Read the filters only from the declarations; drop `filterSettings`.
+ * @since 4.21.0 Add the filter declarations, the status vocabulary and the test-mode switch.
+ * @since 4.21.0
  */
 export interface ViewQueryContext {
     /** The screen's filter declarations: one URL parameter per bar filter. */
@@ -150,14 +150,14 @@ export interface ViewQueryContext {
  * The parsed URL. `corrected` means the address must be replaced: an invalid part was dropped or a
  * legacy bare name was read. `legacyKeys` are the bare names to remove when the address is written.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ParseResult = {query: ViewQuery; corrected: boolean; legacyKeys: string[]};
 
 /**
  * The layout stored for a user and a screen. It holds only what differs from the screen defaults.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface StoredLayout {
     version: 1;

@@ -8,7 +8,7 @@ use Give\Framework\Permissions\Facades\UserPermissions;
 use WP_Admin_Bar;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class AddAdminBarNewContentItems
 {
@@ -17,7 +17,7 @@ class AddAdminBarNewContentItems
      * opens the visual form builder like the Forms screen's "Add form" button. Campaigns are not a post type, so
      * WordPress does not add an item for them.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function __invoke(WP_Admin_Bar $adminBar)
     {

@@ -17,7 +17,7 @@ use Give\Framework\ListTable\StatusVocabulary;
 use Give\Donations\ValueObjects\DonationStatus;
 
 /**
- * @since TBD Send the status vocabulary.
+ * @since 4.21.0 Send the status vocabulary.
  * @since 4.3.0 show campaign title instead of form title
  * @since 2.24.0
  */
@@ -34,7 +34,7 @@ class DonationsListTable extends ListTable
     }
 
     /**
-     * @since TBD Put the Amount first, then the ID, Donor and Status.
+     * @since 4.21.0 Put the Amount first, then the ID, Donor and Status.
      * @since 4.19.0 Added Form column
      * @since 4.10.0 Updated columns order
      * @since 4.8.0 Added Subscription Donation Type column
@@ -79,7 +79,7 @@ class DonationsListTable extends ListTable
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function statuses(): ?StatusVocabulary
     {

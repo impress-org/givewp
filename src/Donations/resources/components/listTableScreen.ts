@@ -4,7 +4,7 @@ import type {ListTableFieldRoles, ListTableScreen} from '@givewp/components/List
  * On narrow screens each donation is a card with the amount, the donor under it, then the status, the
  * date, the campaign and the form.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const fieldRoles: ListTableFieldRoles = {
     primary: 'amount',
@@ -15,7 +15,7 @@ const fieldRoles: ListTableFieldRoles = {
 /**
  * The amount leads each row, as the link to the donation. The donor is a link to the donor.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const titleField = 'amount';
 
@@ -23,8 +23,8 @@ const titleField = 'amount';
  * The Donations list keeps its view in the URL and its search term in the tab's history. Without
  * recurring giving every donation is one-time, so the Payment Type column starts hidden.
  *
- * @since TBD Lead with the amount, and add the card fields.
- * @since TBD
+ * @since 4.21.0 Lead with the amount, and add the card fields.
+ * @since 4.21.0
  */
 export function donationsListTableScreen(recurringDonationsEnabled: boolean): ListTableScreen {
     return recurringDonationsEnabled
@@ -33,7 +33,7 @@ export function donationsListTableScreen(recurringDonationsEnabled: boolean): Li
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 const listTableScreen: ListTableScreen = donationsListTableScreen(
     Boolean(window.GiveDonations?.recurringDonationsEnabled)

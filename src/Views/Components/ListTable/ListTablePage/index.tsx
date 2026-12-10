@@ -92,7 +92,7 @@ const NO_COLUMN_FILTERS: NonNullable<ListTablePageProps['columnFilters']> = [];
 /**
  * Opens the confirm modal for a legacy row action.
  *
- * @since TBD Opens the list engine's confirm modal.
+ * @since 4.21.0 Opens the list engine's confirm modal.
  */
 export const ShowConfirmModalContext = createContext(
     (label, confirm, action, type = null, confirmButtonText = __('Confirm', 'give')) => {}
@@ -103,20 +103,20 @@ export const ShowConfirmModalContext = createContext(
  * itself (with its stat tiles at the top of the sheet) through the WordPress list engine
  * (`@wordpress/dataviews`). It accepts the same props as before the engine change, so every screen and add-on keeps rendering without changes.
  *
- * @since TBD Request the rows with `withCount=false` and the total on its own, so the rows show without waiting for the count.
- * @since TBD Add `onItemsChange`: the rows on the page, for a notice that depends on them.
- * @since TBD Add `legacyView`: "Switch to Legacy View" in the list's "More view options" menu.
- * @since TBD At 782 px and below, show the records as cards built from the screen's field roles.
- * @since TBD Keep the stat tiles mounted with a status, name their region by the screen, and render them at the top of the list sheet.
- * @since TBD Send an explicit `scope` also without `filters`, over the scope from `filterSettings`.
- * @since TBD Announce a cached result count only after its request has finished.
- * @since TBD Let the stat tiles toggle the single-choice option filters the screen declares.
- * @since TBD After Reset, focus the search box, else a control left in the filter bar, else the bar.
- * @since TBD Announce the result count to screen readers after the admin changes the view.
- * @since TBD One filter path: the deprecated `filterSettings` are mapped onto filter declarations, and the DataViews filter row and search are gone.
- * @since TBD With `filters`, show Reset only when the filters differ from the screen defaults, and reset to those defaults.
- * @since TBD Accept filter declarations (`filters`), a fixed `scope` and `testModeToggle`; with `filters`, render Give's filter bar and labeled search.
- * @since TBD Render the list through `@wordpress/dataviews`; accept typed row actions; keep the view in the URL; store and reset the layout.
+ * @since 4.21.0 Request the rows with `withCount=false` and the total on its own, so the rows show without waiting for the count.
+ * @since 4.21.0 Add `onItemsChange`: the rows on the page, for a notice that depends on them.
+ * @since 4.21.0 Add `legacyView`: "Switch to Legacy View" in the list's "More view options" menu.
+ * @since 4.21.0 At 782 px and below, show the records as cards built from the screen's field roles.
+ * @since 4.21.0 Keep the stat tiles mounted with a status, name their region by the screen, and render them at the top of the list sheet.
+ * @since 4.21.0 Send an explicit `scope` also without `filters`, over the scope from `filterSettings`.
+ * @since 4.21.0 Announce a cached result count only after its request has finished.
+ * @since 4.21.0 Let the stat tiles toggle the single-choice option filters the screen declares.
+ * @since 4.21.0 After Reset, focus the search box, else a control left in the filter bar, else the bar.
+ * @since 4.21.0 Announce the result count to screen readers after the admin changes the view.
+ * @since 4.21.0 One filter path: the deprecated `filterSettings` are mapped onto filter declarations, and the DataViews filter row and search are gone.
+ * @since 4.21.0 With `filters`, show Reset only when the filters differ from the screen defaults, and reset to those defaults.
+ * @since 4.21.0 Accept filter declarations (`filters`), a fixed `scope` and `testModeToggle`; with `filters`, render Give's filter bar and labeled search.
+ * @since 4.21.0 Render the list through `@wordpress/dataviews`; accept typed row actions; keep the view in the URL; store and reset the layout.
  * @since 2.24.0
  */
 const ListTablePage = forwardRef<ListTablePageRef, ListTablePageProps>(

@@ -8,14 +8,14 @@ import {filterFieldId, isApplied} from '../filters/viewFilterValue';
 export {filterFieldId, isApplied, viewFilterValue} from '../filters/viewFilterValue';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export const PER_PAGE_SIZES = [10, 20, 30, 50, 100];
 
 /**
  * The page size used when neither the screen nor the page sets one.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const DEFAULT_PER_PAGE = 30;
 
@@ -23,7 +23,7 @@ export const DEFAULT_PER_PAGE = 30;
  * The nearest offered page size. On a tie the smaller size wins. A value that is not a number gives
  * the fallback. Every page size goes through this rule, so the view only ever holds an offered size.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function snapPerPage(perPage: number | undefined, fallback: number = DEFAULT_PER_PAGE): number {
     if (typeof perPage !== 'number' || !Number.isFinite(perPage)) {
@@ -38,14 +38,14 @@ export function snapPerPage(perPage: number | undefined, fallback: number = DEFA
 /**
  * The filter id of test mode, set by the header switch or its chip.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const TEST_MODE_FILTER = 'testMode';
 
 /**
  * The view with a yes/no filter turned on or off. Test mode is one: on, it shows as a chip.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function withToggleFilter(view: View, id: string, isOn: boolean): View {
     const field = filterFieldId(id);
@@ -60,9 +60,9 @@ export function withToggleFilter(view: View, id: string, isOn: boolean): View {
  * The filters come from the declarations; `today` (the site's day, fixed per view) is what date
  * presets count from. `scope` is sent with every request.
  *
- * @since TBD Take only filter declarations; the old filter settings are mapped onto them first.
- * @since TBD Build the filter parameters from the filter declarations when they are given.
- * @since TBD
+ * @since 4.21.0 Take only filter declarations; the old filter settings are mapped onto them first.
+ * @since 4.21.0 Build the filter parameters from the filter declarations when they are given.
+ * @since 4.21.0
  */
 export function viewToParameters(
     view: View,

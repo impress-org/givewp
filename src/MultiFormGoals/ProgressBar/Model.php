@@ -126,7 +126,7 @@ class Model
     /**
      * Returns query results for Donation Revenue.
      *
-     * @since TBD Return zeroed results when no forms match, instead of counting every donation.
+     * @since 4.21.0 Return zeroed results when no forms match, instead of counting every donation.
      * @since 2.9.0
      * @return stdClass seem MultiFormGoals/ProgressBar/Query.php
      */
@@ -147,7 +147,7 @@ class Model
     /**
      * Get raw earnings value for Progress Bar
      *
-     * @since TBD Return '0' when no forms match.
+     * @since 4.21.0 Return '0' when no forms match.
      * @since 3.12.0 use DonationQuery
      * @since 2.9.0
      */

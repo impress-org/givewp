@@ -5,14 +5,14 @@ namespace Give\Framework\ListTable\Views;
 /**
  * Wraps long cell text so the table clamps it to one line and the full text stays one hover away.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class TruncatedText
 {
     /**
      * The full text stays in the markup, so screen readers read all of it. The title shows it on hover.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $escapedHtml The cell markup. It is printed as given, so escape it before the call.
      * @param string $fullText    The plain text, for the title. It is escaped here.

@@ -11,12 +11,12 @@ use Give\Framework\Support\ValueObjects\Money;
  * depends on the level id sent by the browser. The submitted level id is only kept when its price is
  * the amount submitted, which keeps two levels with the same price apart.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ResolveDonationLevelId
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param float|string $amount The submitted amount, before anything is added to the donation.
      * @param mixed $submittedLevelId
@@ -60,7 +60,7 @@ class ResolveDonationLevelId
      * The browser submits a converted price without rounding it, so a converted price may differ by one
      * minor unit. An unconverted price must match.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function isPrice(int $paid, float $price, float $exchangeRate, string $currency): bool
     {
@@ -73,7 +73,7 @@ class ResolveDonationLevelId
      * The rate the form converts its level prices with, matching what the form displays: none when
      * the form offers a single currency or the currency has no rate.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function exchangeRate(DonationFormNode $form, string $currency): float
     {
@@ -93,7 +93,7 @@ class ResolveDonationLevelId
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param float|string $amount
      */

@@ -16,7 +16,7 @@ const jsdomEnvironment = require.resolve('jest-environment-jsdom', {
  * The `@givewp/*` aliases mirror `webpack.config.js` so tests import code the same way the bundles do.
  * Style imports are stubbed by the `@wordpress/jest-preset-default` preset.
  *
- * @since TBD
+ * @since 4.21.0
  */
 module.exports = {
     ...defaultConfig,

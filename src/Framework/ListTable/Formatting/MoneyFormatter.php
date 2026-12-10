@@ -18,7 +18,7 @@ use Throwable;
  * receipts and reports do. When a column passes the browser's locale and "Auto-format currency" is on, it
  * follows that locale instead.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class MoneyFormatter
 {
@@ -31,7 +31,7 @@ final class MoneyFormatter
      * Writes the amount as text. A missing amount comes back as the dash placeholder, which is an HTML
      * string, so use the result in HTML cells and not as plain text (a CSV, an aria-label).
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $locale The browser's language, for the columns that format by it.
      */
@@ -68,7 +68,7 @@ final class MoneyFormatter
     /**
      * Like format(), for a decimal amount. A missing amount comes back as the dash placeholder (HTML).
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string|int|float|null $amount A decimal amount such as "12.50", or a number.
      * @param string|null $currency Defaults to the currency of the site.
@@ -107,7 +107,7 @@ final class MoneyFormatter
      * thousands separator, and as many decimals as the currency has. A plain (string) cast is not
      * safe here, because on PHP 7.4 it follows the server locale and can write "1234,5".
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function floatToDecimalString(float $amount, string $currency): string
     {
@@ -142,7 +142,7 @@ final class MoneyFormatter
      * written as a plain decimal first (see floatToDecimalString()), so a server locale that writes "12,5"
      * cannot break the parsing.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string|int|float|null $amount
      * @param string|null $currency Defaults to the currency of the site.
@@ -167,7 +167,7 @@ final class MoneyFormatter
     /**
      * The unformatted amount for a row's "rawValues" key: ['amount' => '1331.28', 'currency' => 'USD'].
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{amount: string, currency: string}|null
      */

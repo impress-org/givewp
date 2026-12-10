@@ -80,7 +80,7 @@ final class CacheCampaignDataTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testARefundRefreshesTheCampaignStats()
     {

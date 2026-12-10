@@ -163,7 +163,7 @@ function PageInput({currentPage, totalPages, goTo}: PageControlProps) {
  * arrows, in the stock control's markup. First and Previous work above page 1; Next is on while `hasNextPage`
  * is true. No page box, no "of N" and no last page, because there is no N.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function ArrowsPagination({
     view,
@@ -190,7 +190,7 @@ export function ArrowsPagination({
  * "Last page". Like the stock control, it uses a number box above `MANY_PAGES` and hides itself when there
  * is one page.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTablePagination({view, onChangeView, totalPages}: PaginationProps) {
     const currentPage = view.page ?? 1;

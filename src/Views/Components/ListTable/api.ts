@@ -2,7 +2,7 @@
  * Calls a list endpoint's actions (`/trash`, `/delete`, `/setStatus`, …) with the nonce of the screen's
  * API settings. The list itself is fetched by `useListTableQuery`.
  *
- * @since TBD Keep only the request helper; the list engine fetches rows with SWR and `apiFetch`.
+ * @since 4.21.0 Keep only the request helper; the list engine fetches rows with SWR and `apiFetch`.
  */
 export default class ListTableApi {
     private readonly apiRoot: string;
