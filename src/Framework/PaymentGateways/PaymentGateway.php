@@ -410,6 +410,25 @@ abstract class PaymentGateway implements PaymentGatewayInterface,
     }
 
     /**
+     * Whether a route method requires a valid route signature. A method listed as secure by the gateway
+     * or its subscription module is secure, and so is any method that neither of them lists as public.
+     *
+     * @since TBD
+     */
+    public function isSecureRouteMethod(string $method): bool
+    {
+        $routeMethods = $this->routeMethods;
+        $secureRouteMethods = $this->secureRouteMethods;
+
+        if ($this->subscriptionModule) {
+            $routeMethods = array_merge($routeMethods, $this->subscriptionModule->routeMethods);
+            $secureRouteMethods = array_merge($secureRouteMethods, $this->subscriptionModule->secureRouteMethods);
+        }
+
+        return in_array($method, $secureRouteMethods, true) || !in_array($method, $routeMethods, true);
+    }
+
+    /**
      * Checks to see if the provided method is being used by the child gateway class. This is used as a helper in the "can" methods
      * to see if the gateway is implementing a recurring feature without using a subscription module.
      *

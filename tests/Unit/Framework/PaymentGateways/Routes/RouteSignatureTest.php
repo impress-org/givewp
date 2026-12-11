@@ -191,6 +191,17 @@ class RouteSignatureTest extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testRouteSignatureIsValidReturnsFalseForAMissingOrNonStringSignature()
+    {
+        $signature = new RouteSignature('test-gateway', 'secureMethod', 1, $this->createExpirationTimestamp());
+
+        $this->assertFalse($signature->isValid(null));
+        $this->assertFalse($signature->isValid([$signature->toHash()]));
+    }
+
+    /**
      * @return string
      */
     public function createExpirationTimestamp()
