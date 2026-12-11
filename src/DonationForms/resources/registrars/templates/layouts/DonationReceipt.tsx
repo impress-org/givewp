@@ -1,17 +1,25 @@
 import {__} from '@wordpress/i18n';
-import {ReceiptDetail} from '@givewp/forms/types';
+import {ReceiptDetail, ReceiptOutcome} from '@givewp/forms/types';
 import {DonationReceiptProps} from '@givewp/forms/propTypes';
 import {Interweave} from 'interweave';
 
 /**
+ * @since TBD Show a failed or cancelled badge when the donation did not go through.
  * @since 4.3.2 include aria-live and role attributes to the secure badge for screen readers.
  * @since 3.0.0
  */
-const SecureBadge = () => {
+const SecureBadge = ({outcome, label}: {outcome?: ReceiptOutcome; label?: string}) => {
+    const status = outcome ?? 'success';
+    const icon = outcome ? 'fa-circle-xmark' : 'fa-circle-check';
+
     return (
-        <aside className="givewp-form-secure-badge" role="status" aria-live="polite">
-            <i className="fa-regular fa-circle-check givewp-form-secure-badge-icon"></i>
-            {__('Success!', 'give')}
+        <aside
+            className={`givewp-form-secure-badge givewp-form-secure-badge--${status}`}
+            role="status"
+            aria-live="polite"
+        >
+            <i className={`fa-regular ${icon} givewp-form-secure-badge-icon`}></i>
+            {label ?? __('Success!', 'give')}
         </aside>
     );
 };
@@ -43,10 +51,13 @@ const Details = ({id, heading, details}: {id: string; heading: string; details: 
     );
 
 /**
+ * @since TBD Add the outcome prop.
  * @since 4.14.2 replace tagName props to use div tags instead
  * @since 3.0.0
  */
 export default function DonationReceipt({
+    outcome,
+    badge,
     heading,
     description,
     donorDashboardUrl,
@@ -61,7 +72,7 @@ export default function DonationReceipt({
         <article>
             <div className="receipt-header">
                 <div className="receipt-header-top-wrap">
-                    <SecureBadge />
+                    <SecureBadge outcome={outcome} label={badge} />
                     <Interweave tagName="div" className="receipt-header-heading" content={heading} />
                     <Interweave tagName="div" className="receipt-header-description" content={description} />
                 </div>

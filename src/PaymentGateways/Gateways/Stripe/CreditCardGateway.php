@@ -5,6 +5,7 @@ namespace Give\PaymentGateways\Gateways\Stripe;
 use Give\Donations\Models\Donation;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
+use Give\Framework\PaymentGateways\Contracts\PaymentGatewayReturnVerifiable;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\PaymentGateways\SubscriptionModule;
@@ -12,12 +13,14 @@ use Give\Helpers\Call;
 use Give\PaymentGateways\Gateways\Stripe\ValueObjects\PaymentMethod;
 
 /**
+ * @since TBD Verify donors returning from card authentication.
  * @since 2.19.0
  */
-class CreditCardGateway extends PaymentGateway
+class CreditCardGateway extends PaymentGateway implements PaymentGatewayReturnVerifiable
 {
     use Traits\CreditCardForm;
     use Traits\HandlePaymentIntentStatus;
+    use Traits\VerifiesStripeAuthenticationReturn;
 
     /** @var array */
     protected $errorMessages = [];

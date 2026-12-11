@@ -2,6 +2,7 @@
 
 namespace Give\Framework\PaymentGateways\Routes;
 
+use Give\Framework\PaymentGateways\Actions\RedirectUnsuccessfulRouteReturn;
 use Give\Framework\PaymentGateways\DataTransferObjects\GatewayRouteData;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\PaymentGateways\Log\PaymentGatewayLog;
@@ -66,7 +67,7 @@ class GatewayRoute
             }
 
             // Navigate to our payment gateway api to handle calling the gateway's method
-            $this->handleGatewayRouteMethod($gateway, $data->gatewayMethod, $data->queryParams);
+            $this->handleGatewayRouteMethod($gateway, $data);
 
             exit;
         }
@@ -146,38 +147,55 @@ class GatewayRoute
     /**
      * Handle gateway route method
      *
-     * @since 2.18.0
-     *
+     * @since TBD Send a failed or cancelled donor to the Failure Page.
      * @since 2.19.0 - replace $donationId with $queryParams array
      * @since 2.19.0 Record gateway id, callback method name and query params in log.
-     *
-     * @param PaymentGateway $gateway
-     * @param string $method
-     * @param array $queryParams
+     * @since 2.18.0
      */
-    private function handleGatewayRouteMethod(PaymentGateway $gateway, $method, $queryParams)
+    private function handleGatewayRouteMethod(PaymentGateway $gateway, GatewayRouteData $data)
     {
         try {
-            $this->handleResponse($gateway->callRouteMethod($method, $queryParams));
+            $this->handleResponse($this->getRouteResponse($gateway, $data));
         } catch (PaymentGatewayException $paymentGatewayException) {
             $this->handleResponse(response()->json($paymentGatewayException->getMessage()));
         } catch (\Exception $exception) {
-            PaymentGatewayLog::error(
-                $exception->getMessage(),
-                [
-                    'Payment Gateway' => $gateway::id(),
-                    'Payment Gateway Method' => $method,
-                    'Query Params' => $queryParams
-                ]
-            );
-            $this->handleResponse(
-                response()->json(
-                    __(
-                        'An unexpected error occurred while processing your donation.  Please try again or contact us to help resolve.',
-                        'give'
-                    )
-                )
-            );
+            $this->handleUnexpectedError($exception, $gateway, $data);
         }
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws \Exception
+     */
+    private function getRouteResponse(PaymentGateway $gateway, GatewayRouteData $data)
+    {
+        $response = $gateway->callRouteMethod($data->gatewayMethod, $data->queryParams);
+
+        return (new RedirectUnsuccessfulRouteReturn())($response, $gateway, $data);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function handleUnexpectedError(\Exception $exception, PaymentGateway $gateway, GatewayRouteData $data): void
+    {
+        PaymentGatewayLog::error(
+            $exception->getMessage(),
+            [
+                'Payment Gateway' => $gateway::id(),
+                'Payment Gateway Method' => $data->gatewayMethod,
+                'Query Params' => $data->queryParams,
+            ]
+        );
+
+        $this->handleResponse(
+            response()->json(
+                __(
+                    'An unexpected error occurred while processing your donation.  Please try again or contact us to help resolve.',
+                    'give'
+                )
+            )
+        );
     }
 }

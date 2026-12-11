@@ -2,7 +2,8 @@
 
 namespace Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners;
 
-use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
+use Give\Framework\PaymentGateways\Actions\FailUnpaidDonation;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
 use Stripe\Event;
 
@@ -10,9 +11,10 @@ class PaymentIntentPaymentFailed extends StripeEventListener
 {
 
     /**
+     * @since TBD Fail only unpaid donations, and only once.
      * @since 2.21.0
      *
-     * @inerhitDoc
+     * @inheritDoc
      */
     public function processEvent(Event $event)
     {
@@ -23,11 +25,8 @@ class PaymentIntentPaymentFailed extends StripeEventListener
 
         $donation = $this->getDonation($event);
 
-        if (!$donation->status->isFailed()) {
-            $donation->status = DonationStatus::FAILED();
-            $donation->save();
-
-            give_insert_payment_note($donation->id, __('Charge failed in Stripe.', 'give'));
+        if ($donation) {
+            (new ChangeDonationExclusively())($donation->id, new FailUnpaidDonation());
         }
 
         $this->addSupportForLegacyActionHook($event);

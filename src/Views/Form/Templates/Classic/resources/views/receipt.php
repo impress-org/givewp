@@ -1,15 +1,17 @@
 <?php
 /**
+ * @since TBD Show cancelled and abandoned donations as unsuccessful.
  * @since 4.19.1 Escape output, replace short echo tags with escaped echo, and do not pass a variable to the translation function.
  */
 
+use Give\Donations\Models\Donation;
+use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\Helpers\Form\Template;
 use Give\Receipt\DonationReceipt;
 use Give\Receipt\LineItem;
 use Give\Receipt\Section;
 use Give\Session\SessionDonation\DonationAccessor;
 use Give\Views\IframeContentView;
-use Give_Payment as Payment;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -20,7 +22,6 @@ if (!defined('ABSPATH')) {
 $donationId = (new DonationAccessor())->getDonationId();
 $template = Give()->templates->getTemplate();
 $receipt = $template->getReceiptDetails($donationId);
-$donation = new Payment($donationId);
 $option = static function ($name) {
     static $options = [];
 
@@ -35,20 +36,19 @@ $option = static function ($name) {
     return '';
 };
 
-$hasDonationFailed = static function () use ($donation) {
-    return $donation->post_status === 'failed';
-};
+$donation = Donation::find((int)$donationId);
+$unsuccessfulContent = $donation ? (new GetUnsuccessfulReceiptContent())($donation->status) : null;
 
 $sharingInstructions = $option('sharing_instructions');
 
 $donorDashboardUrl = get_permalink(give_get_option('donor_dashboard_page'));
 
-$data = $hasDonationFailed()
+$data = $unsuccessfulContent
     ? [
         'badgeIcon' => '#give-icon-cross',
-        'badgeText' => esc_html__('Failed', 'give'),
-        'title' => esc_html__('Donation Failed', 'give'),
-        'description' => esc_html__('We\'re sorry, your donation failed to process. Please try again or contact site support.', 'give'),
+        'badgeText' => $unsuccessfulContent['badge'],
+        'title' => $unsuccessfulContent['heading'],
+        'description' => $unsuccessfulContent['description'],
     ]
     : [
         'badgeIcon' => '#give-icon-checkmark',
@@ -78,7 +78,7 @@ ob_start();
             </div>
         </div>
 
-        <?php if ('enabled' === $option('social_sharing') && ! $hasDonationFailed()) : ?>
+        <?php if ('enabled' === $option('social_sharing') && ! $unsuccessfulContent) : ?>
             <div class="social-sharing">
                 <p class="instruction">
                     <?php echo esc_html($sharingInstructions === 'Help spread the word by sharing your support with your friends and followers!' ? __('Help spread the word by sharing your support with your friends and followers!', 'give') : $sharingInstructions); ?>

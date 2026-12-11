@@ -59,11 +59,14 @@ const prepareDetails = (details: ReceiptDetail[]) => {
 
 /**
  *
+ * @since TBD Pass the receipt outcome to the template.
  * @since 3.0.0
  */
 function DonationConfirmationReceiptApp() {
     return (
         <DonationReceiptTemplate
+            outcome={receipt.settings.outcome}
+            badge={receipt.settings.badge}
             heading={receipt.settings.heading}
             description={receipt.settings.description}
             donorDashboardUrl={receipt.settings.donorDashboardUrl}
