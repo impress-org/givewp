@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved handling of square brackets in prefilled donation form fields.
+timestamp: 2026-12-11T20:03:07.802Z

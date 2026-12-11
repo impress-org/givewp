@@ -759,6 +759,7 @@ function give_add_button_open_form( $form_id, $args ) {
 /**
  * Shows the User Info fields in the Personal Info box, more fields can be added via the hooks provided.
  *
+ * @since TBD Encode square brackets in the pre-filled personal info field values.
  * @since 4.20.0 Encode square brackets in the re-filled comment value.
  * @since 3.1.0 Add the give_user_info_fields_user_info filter
  * @since 2.25.0 add radio group to conditionally enable/disable company name field
@@ -852,7 +853,7 @@ function give_user_info_fields( $form_id ) {
                 esc_attr_e('First Name', 'give'); ?>"
                 id="give-first"
                 value="<?php
-                echo esc_html($first_name); ?>"
+                echo give_encode_shortcode_brackets(esc_html($first_name)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?>"
                 <?php
                 echo(give_field_is_required('give_first', $form_id) ? ' required aria-required="true" ' : ''); ?>
             />
@@ -882,7 +883,7 @@ function give_user_info_fields( $form_id ) {
                 placeholder="<?php
                 esc_attr_e('Last Name', 'give'); ?>"
                 value="<?php
-                echo esc_html($last_name); ?>"
+                echo give_encode_shortcode_brackets(esc_html($last_name)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?>"
                 <?php
                 echo(give_field_is_required('give_last', $form_id) ? ' required aria-required="true" ' : ''); ?>
             />
@@ -959,7 +960,7 @@ function give_user_info_fields( $form_id ) {
                     esc_attr_e('Company Name', 'give'); ?>"
                     id="give-company"
                     value="<?php
-                    echo esc_html($company_name); ?>"
+                    echo give_encode_shortcode_brackets(esc_html($company_name)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?>"
                     <?php
                     echo($give_company ? ' required aria-required="true" ' : ''); ?>
                 />
@@ -996,7 +997,7 @@ function give_user_info_fields( $form_id ) {
                 esc_attr_e('Email Address', 'give'); ?>"
                 id="give-email"
                 value="<?php
-                echo esc_html($email); ?>"
+                echo give_encode_shortcode_brackets(esc_html($email)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html(), then the brackets are encoded. ?>"
                 <?php
                 echo(is_user_logged_in() ? ' readonly="readonly" disabled="disabled" ' : ''); ?>
                 <?php
@@ -1004,7 +1005,7 @@ function give_user_info_fields( $form_id ) {
             />
             <?php
             if (is_user_logged_in()) : ?>
-                <input type="hidden" name="give_email" value="<?php echo esc_attr($email); ?>" />
+                <input type="hidden" name="give_email" value="<?php echo give_encode_shortcode_brackets(esc_attr($email)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_attr(), then the brackets are encoded. ?>" />
             <?php
             endif; ?>
 
@@ -1070,7 +1071,7 @@ function give_user_info_fields( $form_id ) {
 					placeholder="<?php esc_attr_e( 'Leave a comment', 'give' ); ?>"
 					id="give-comment"
 					<?php echo( give_field_is_required( 'give_comment', $form_id ) ? ' required aria-required="true" ' : '' ); ?>
-				><?php echo isset( $_POST['give_comment'] ) ? str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], esc_html( give_clean( $_POST['give_comment'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public form render; it refills the comment after a failed submit and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data. ?></textarea>
+				><?php echo isset( $_POST['give_comment'] ) ? give_encode_shortcode_brackets( esc_html( give_clean( $_POST['give_comment'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public form render; it refills the comment after a failed submit and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data. ?></textarea>
 
 			</p>
 		<?php endif; ?>
@@ -1224,6 +1225,7 @@ add_action( 'give_cc_form', 'give_get_cc_form' );
 /**
  * Outputs the default credit card address fields.
  *
+ * @since TBD Encode square brackets in the pre-filled billing address field values.
  * @since 4.19.1 Escape translated output.
  * @since 4.17.0 Escape prefilled billing address values before output.
  * @since 3.1.0 Add the give_default_cc_address_fields_user_info filter
@@ -1322,7 +1324,7 @@ function give_default_cc_address_fields($form_id, $return = false)
 				autocomplete="address-line1"
 				class="card-address give-input<?php echo( give_field_is_required( 'card_address', $form_id ) ? ' required' : '' ); ?>"
 				placeholder="<?php esc_attr_e( 'Address line 1', 'give' ); ?>"
-				value="<?php echo isset( $give_user_info['card_address'] ) ? esc_attr( $give_user_info['card_address'] ) : ''; ?>"
+				value="<?php echo isset( $give_user_info['card_address'] ) ? give_encode_shortcode_brackets( esc_attr( $give_user_info['card_address'] ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_attr(), then the brackets are encoded. ?>"
 				<?php echo( give_field_is_required( 'card_address', $form_id ) ? '  required aria-required="true" ' : '' ); ?>
 			/>
 		</p>
@@ -1343,7 +1345,7 @@ function give_default_cc_address_fields($form_id, $return = false)
 				autocomplete="address-line2"
 				class="card-address-2 give-input<?php echo( give_field_is_required( 'card_address_2', $form_id ) ? ' required' : '' ); ?>"
 				placeholder="<?php esc_attr_e( 'Address line 2', 'give' ); ?>"
-				value="<?php echo isset( $give_user_info['card_address_2'] ) ? esc_attr( $give_user_info['card_address_2'] ) : ''; ?>"
+				value="<?php echo isset( $give_user_info['card_address_2'] ) ? give_encode_shortcode_brackets( esc_attr( $give_user_info['card_address_2'] ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_attr(), then the brackets are encoded. ?>"
 				<?php echo( give_field_is_required( 'card_address_2', $form_id ) ? ' required aria-required="true" ' : '' ); ?>
 			/>
 		</p>
@@ -1363,7 +1365,7 @@ function give_default_cc_address_fields($form_id, $return = false)
 				autocomplete="address-level2"
 				class="card-city give-input<?php echo( give_field_is_required( 'card_city', $form_id ) ? ' required' : '' ); ?>"
 				placeholder="<?php esc_attr_e( 'City', 'give' ); ?>"
-				value="<?php echo( isset( $give_user_info['card_city'] ) ? esc_attr( $give_user_info['card_city'] ) : '' ); ?>"
+				value="<?php echo( isset( $give_user_info['card_city'] ) ? give_encode_shortcode_brackets( esc_attr( $give_user_info['card_city'] ) ) : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_attr(), then the brackets are encoded. ?>"
 				<?php echo( give_field_is_required( 'card_city', $form_id ) && $city_required ? ' required aria-required="true" ' : '' ); ?>
 			/>
 		</p>
@@ -1440,7 +1442,7 @@ function give_default_cc_address_fields($form_id, $return = false)
 				autocomplete="postal-code"
 				class="card-zip give-input<?php echo( $postcode_required ? ' required' : '' ); ?>"
 				placeholder="<?php esc_attr_e( 'Zip / Postal Code', 'give' ); ?>"
-				value="<?php echo isset( $give_user_info['card_zip'] ) ? esc_attr( $give_user_info['card_zip'] ) : ''; ?>"
+				value="<?php echo isset( $give_user_info['card_zip'] ) ? give_encode_shortcode_brackets( esc_attr( $give_user_info['card_zip'] ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_attr(), then the brackets are encoded. ?>"
 				<?php echo( $postcode_required ? ' required aria-required="true" ' : '' ); ?>
 			/>
 		</p>
