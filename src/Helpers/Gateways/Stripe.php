@@ -15,7 +15,7 @@ class Stripe
     /**
      * Check whether the Account is configured or not.
      *
-     * @since TBD An account whose secret key cannot be decrypted is not configured.
+     * @since 4.21.0.1 An account whose secret key cannot be decrypted is not configured.
      * @since  2.7.0
      * @access public
      *

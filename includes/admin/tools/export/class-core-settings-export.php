@@ -65,7 +65,7 @@ class Give_Core_Settings_Export extends Give_Export {
 	 * Prints Give's core settings in JSON format
 	 *
 	 * @access public
-	 * @since TBD Leave out the Stripe secret keys.
+	 * @since 4.21.0.1 Leave out the Stripe secret keys.
 	 * @since 4.19.1 Sanitize the excluded settings; export() verifies the nonce before this runs.
 	 * @since 1.8.17
 	 */

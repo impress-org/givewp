@@ -17,7 +17,7 @@ use Give\PaymentGateways\Stripe\Models\AccountDetail;
 final class GetStripeAccountsForMode
 {
     /**
-     * @since TBD Skip a key that cannot be decrypted.
+     * @since 4.21.0.1 Skip a key that cannot be decrypted.
      * @since 4.20.0
      *
      * @param string $mode "live" or "test"

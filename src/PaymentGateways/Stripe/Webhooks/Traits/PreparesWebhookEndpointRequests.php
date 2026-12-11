@@ -22,7 +22,7 @@ trait PreparesWebhookEndpointRequests
      * For accounts connected through GiveWP Connect the stored "secret key" is the OAuth access token,
      * so endpoints created with it belong to the connected account itself.
      *
-     * @since TBD Skip a key that cannot be decrypted.
+     * @since 4.21.0.1 Skip a key that cannot be decrypted.
      * @since 4.20.0
      *
      * @param string $mode "live" or "test"

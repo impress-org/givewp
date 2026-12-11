@@ -197,7 +197,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Show message after the Core Settings Imported
 		 *
-		 * @since TBD Keep the current settings when the saved copy is missing.
+		 * @since 4.21.0.1 Keep the current settings when the saved copy is missing.
 		 * @since 4.19.1 Escape output. Verify a nonce before reverting the imported settings.
 		 * @since 1.8.17
 		 */

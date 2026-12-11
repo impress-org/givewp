@@ -74,7 +74,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD Add an invalid secret key, which is not retried.
+     * @since 4.21.0.1 Add an invalid secret key, which is not retried.
      * @since 4.21.0
      */
     public static function fetchFailureProvider(): array
@@ -102,7 +102,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testUnreadableSecretKeyAsksStripeToRetryWithoutFetching(): void
     {

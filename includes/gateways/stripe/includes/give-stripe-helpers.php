@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param int $form_id Form Id.
  *
- * @since TBD Return an empty string when the stored key cannot be decrypted.
+ * @since 4.21.0.1 Return an empty string when the stored key cannot be decrypted.
  * @since 2.5.0
  *
  * @return string

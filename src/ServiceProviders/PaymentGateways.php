@@ -91,7 +91,7 @@ class PaymentGateways implements ServiceProvider
     }
 
     /**
-     * @since TBD Register the Stripe secret key hooks.
+     * @since 4.21.0.1 Register the Stripe secret key hooks.
      * @since 4.20.0 Register the Stripe webhook setup hooks.
      *
      * @inheritDoc
@@ -247,7 +247,7 @@ class PaymentGateways implements ServiceProvider
     /**
      * Register the hooks that store the Stripe secret keys encrypted and handle keys that cannot be decrypted.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function registerStripeSecretKeyHooks()
     {

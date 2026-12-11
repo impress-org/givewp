@@ -107,7 +107,7 @@ class Settings
     }
 
     /**
-     * @since TBD Replace a saved account with the same slug whose secret key cannot be decrypted.
+     * @since 4.21.0.1 Replace a saved account with the same slug whose secret key cannot be decrypted.
      * @since 2.13.0
      * @throws StripeAccountAlreadyConnected
      * @throws DuplicateStripeAccountName|InvalidPropertyName

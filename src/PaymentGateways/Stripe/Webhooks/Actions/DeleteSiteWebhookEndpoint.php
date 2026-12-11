@@ -59,7 +59,7 @@ final class DeleteSiteWebhookEndpoint
      * Deletes this site's endpoints in each mode for which the account holds a key. A mode without a key is
      * left out of the result.
      *
-     * @since TBD Skip a key that cannot be decrypted.
+     * @since 4.21.0.1 Skip a key that cannot be decrypted.
      * @since 4.20.0
      *
      * @param AccountDetail   $account           The account being disconnected.
@@ -157,7 +157,7 @@ final class DeleteSiteWebhookEndpoint
      * the same account was connected through GiveWP Connect, and an endpoint id is unique to its Stripe
      * account, so an id another record lists is an endpoint that record still receives events through.
      *
-     * @since TBD Skip a key that cannot be decrypted.
+     * @since 4.21.0.1 Skip a key that cannot be decrypted.
      * @since 4.20.0
      *
      * @param AccountDetail   $account           The account being disconnected.

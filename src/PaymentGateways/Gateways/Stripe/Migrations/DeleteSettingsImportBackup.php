@@ -8,14 +8,14 @@ use Give\Framework\Migrations\Contracts\Migration;
  * Deletes the copy of the GiveWP settings that the settings import saves before it imports. Copies
  * saved before the Stripe secret keys were stored encrypted hold those keys without encryption.
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 class DeleteSettingsImportBackup extends Migration
 {
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function id(): string
     {
@@ -25,7 +25,7 @@ class DeleteSettingsImportBackup extends Migration
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function title(): string
     {
@@ -35,7 +35,7 @@ class DeleteSettingsImportBackup extends Migration
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function timestamp()
     {
@@ -45,7 +45,7 @@ class DeleteSettingsImportBackup extends Migration
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function run()
     {

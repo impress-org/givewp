@@ -9,12 +9,12 @@ use ReflectionProperty;
  * Points the encryption constants at constants defined for one test, since a defined constant cannot
  * be removed. Call restoreEncryptionConstants() in tearDown().
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 trait OverridesEncryptionConstants
 {
     /**
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param string $property "keyConstant" or "disableConstant"
      * @param mixed  $value
@@ -28,7 +28,7 @@ trait OverridesEncryptionConstants
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function restoreEncryptionConstants(): void
     {
@@ -37,7 +37,7 @@ trait OverridesEncryptionConstants
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function encryptionProperty(string $property): ReflectionProperty
     {

@@ -10,7 +10,7 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePayme
  * salts in wp-config.php changed on a site without GIVE_ENCRYPTION_KEY. Stripe is taken off the
  * donation forms that use such a key, and the admin is told to connect Stripe again.
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 class UnreadableSecretKeys
 {
@@ -19,14 +19,14 @@ class UnreadableSecretKeys
     /**
      * Set once the email about unreadable keys is sent, and removed once every key is readable.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const EMAIL_SENT_OPTION = 'givewp_stripe_unreadable_keys_email_sent';
 
     /**
      * Whether the secret key the form uses in the current mode is stored but cannot be decrypted.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param int $formId 0 for the global default account.
      */
@@ -47,7 +47,7 @@ class UnreadableSecretKeys
      * Removes the Stripe gateways from a form whose Stripe secret key cannot be decrypted. Filters
      * "give_enabled_payment_gateways" and "givewp_donation_form_enabled_gateways".
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $gateways Gateways keyed by id.
      * @param mixed $formId
@@ -78,7 +78,7 @@ class UnreadableSecretKeys
      * cannot be decrypted. Runs on "admin_init" for users who manage GiveWP settings, and on
      * "give_daily_scheduled_events".
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function notify(): void
     {
@@ -135,7 +135,7 @@ class UnreadableSecretKeys
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @return string[]
      */
@@ -160,7 +160,7 @@ class UnreadableSecretKeys
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param string[] $accountNames
      */
@@ -179,7 +179,7 @@ class UnreadableSecretKeys
     /**
      * The address WordPress sends fatal error emails to.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function recipient(): string
     {

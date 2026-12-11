@@ -9,14 +9,14 @@ use Throwable;
  * Runs hook callbacks so that an error falls back to a safe value instead of stopping the request.
  * These callbacks run while donations and renewals are processed.
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 trait FailsSafe
 {
     /**
      * Returns what the callback returns, or the fallback when it throws.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $fallback
      *
@@ -37,7 +37,7 @@ trait FailsSafe
      * Logs the first failure of the request. The context holds the error message and location only,
      * never a key.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private static function logFailure(Throwable $exception): void
     {

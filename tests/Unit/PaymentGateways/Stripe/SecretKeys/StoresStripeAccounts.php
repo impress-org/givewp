@@ -6,12 +6,12 @@ use Give\PaymentGateways\Stripe\SecretKeys\SecretKeyStorage;
 use Give_Cache_Setting;
 
 /**
- * @since TBD
+ * @since 4.21.0.1
  */
 trait StoresStripeAccounts
 {
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function account(array $overrides = []): array
     {
@@ -36,7 +36,7 @@ trait StoresStripeAccounts
     /**
      * The accounts as stored in the database.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function storedAccounts(): array
     {
@@ -47,7 +47,7 @@ trait StoresStripeAccounts
      * Stores the settings without running the option filters, like a site that saved them before
      * the keys were encrypted.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function storeRawSettings(array $settings): void
     {
@@ -61,7 +61,7 @@ trait StoresStripeAccounts
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function changeSalt(): void
     {

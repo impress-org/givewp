@@ -42,7 +42,7 @@ abstract class StripeEventListener implements EventListener
      *
      * For Stripe Connect accounts, we need to pass the connected account ID to retrieve the event from the correct account, not the platform account.
      *
-     * @since TBD Retry while the form's Stripe secret key cannot be decrypted.
+     * @since 4.21.0.1 Retry while the form's Stripe secret key cannot be decrypted.
      * @since 4.21.0 Distinguish retryable event fetch failures.
      * @since 4.19.1 Escape exception message.
      * 4.14.1 Added $formId parameter and stripe_account option for Stripe Connect support

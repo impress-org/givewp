@@ -98,7 +98,7 @@ class AccountDetail
      * Returns the secret key for a mode, or an empty string when the stored key cannot be decrypted.
      * The liveSecretKey and testSecretKey properties hold the key as stored.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param string $mode "live" or "test"
      */
@@ -112,7 +112,7 @@ class AccountDetail
     /**
      * Whether a secret key of this account is stored encrypted but cannot be decrypted.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function hasUnreadableSecretKey(): bool
     {

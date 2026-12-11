@@ -15,21 +15,21 @@ use Give_Cache_Setting;
  * A stored key that cannot be decrypted is kept as stored. Accounts are always saved as a whole
  * array, so returning it blank would save the blank over the stored key.
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 class SecretKeyStorage
 {
     use FailsSafe;
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const ACCOUNTS_SETTING = '_give_stripe_get_all_accounts';
 
     /**
      * Names of the secret keys, in each account and at the top level of the settings.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const FIELDS = ['live_secret_key', 'test_secret_key'];
 
@@ -37,21 +37,21 @@ class SecretKeyStorage
      * Source of the primary key, from Encryption::primaryKeySource(), when encryptStoredKeys() last
      * prepared every stored key.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const KEY_SOURCE_OPTION = 'givewp_stripe_secret_keys_key_source';
 
     /**
      * Start of the masked key that the account details request returns in place of a secret key.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const MASK = '********';
 
     /**
      * Settings that the settings import never takes from the imported file.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private const HOST_SETTINGS = [
         self::ACCOUNTS_SETTING,
@@ -64,7 +64,7 @@ class SecretKeyStorage
      * Returns the GiveWP settings with every secret key prepared for storage. Filters
      * "pre_update_option_give_settings", which update_option() also runs before it adds the option.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $settings       Settings about to be saved.
      * @param mixed $storedSettings Settings in the database.
@@ -96,7 +96,7 @@ class SecretKeyStorage
      * Returns the decrypted Stripe accounts. Filters "give_get_option__give_stripe_get_all_accounts".
      * A key that cannot be decrypted is returned as stored.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $accounts
      *
@@ -132,7 +132,7 @@ class SecretKeyStorage
      * Returns a secret key decrypted, or as stored when it is not encrypted or cannot be decrypted.
      * Also filters "give_get_option_live_secret_key" and "give_get_option_test_secret_key".
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed  $value
      * @param string $field "live_secret_key" or "test_secret_key".
@@ -159,7 +159,7 @@ class SecretKeyStorage
      * Returns the settings with the callback applied to every secret key, at the top level and in each
      * account. The callback receives the key, the stored key in the same place, and the field name.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $settings
      * @param mixed $storedSettings
@@ -217,7 +217,7 @@ class SecretKeyStorage
      * primary one, or encrypted while encryption is turned off. Runs on "admin_init" for users who
      * manage GiveWP settings, and on "give_daily_scheduled_events".
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function encryptStoredKeys(): void
     {
@@ -252,7 +252,7 @@ class SecretKeyStorage
      * Whether encryptStoredKeys() has work to do, decided from the prefixes of the stored keys and the
      * name of the key source alone, so the common case derives no key and decrypts nothing.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function needsPreparing(array $settings): bool
     {
@@ -282,7 +282,7 @@ class SecretKeyStorage
     /**
      * Returns every non-empty secret key in the settings, at the top level and in each account.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @return string[]
      */
@@ -307,7 +307,7 @@ class SecretKeyStorage
     /**
      * Returns the settings without the Stripe secret keys, for the settings export.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function removeKeys(array $settings): array
     {
@@ -324,7 +324,7 @@ class SecretKeyStorage
      * Returns the imported settings with the Stripe accounts of this site in place of the imported
      * ones. Filters "give_import_core_settings_data".
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $settings     Settings about to be imported.
      * @param mixed $type         Import type, "merge" or "replace".
@@ -353,7 +353,7 @@ class SecretKeyStorage
      * Returns a secret key with all but its last four characters hidden. A key that cannot be
      * decrypted is hidden entirely.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $key
      */
@@ -369,7 +369,7 @@ class SecretKeyStorage
     /**
      * Returns a secret key in the form it is stored in.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed  $value  Key about to be saved.
      * @param mixed  $stored Key in the database.
@@ -411,7 +411,7 @@ class SecretKeyStorage
     /**
      * Returns the stored key in place of the masked key that the account details request returns.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $value  Key about to be saved.
      * @param mixed $stored Key in the database.
@@ -430,7 +430,7 @@ class SecretKeyStorage
     /**
      * Whether a stored key is set and either not encrypted or decrypts.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $value
      */

@@ -1,4 +1,0 @@
-significance: patch
-type: security
-entry: Improved how Stripe connection settings are saved.
-timestamp: 2026-12-11T15:57:59.000Z

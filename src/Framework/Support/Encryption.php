@@ -25,14 +25,14 @@ use Throwable;
  * changing the salts (for example when a staging database is copied to production, or a security
  * plugin regenerates them), makes values encrypted with the old key unreadable.
  *
- * @since TBD
+ * @since 4.21.0.1
  */
 final class Encryption
 {
     /**
      * Prefix of every encrypted value. The number is the format version.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public const PREFIX = 'give_encrypted_v1:';
 
@@ -40,28 +40,28 @@ final class Encryption
      * Key of the hash that derives an encryption key from its source, so this key differs from any
      * other key derived from the same source.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private const KEY_DERIVATION_KEY = 'givewp-encryption-key-v1';
 
     /**
      * SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private const NONCE_BYTES = 24;
 
     /**
      * SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private const KEY_BYTES = 32;
 
     /**
      * Name of the constant that holds the primary key source.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @var string
      */
@@ -70,7 +70,7 @@ final class Encryption
     /**
      * Name of the constant that turns encryption off.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @var string
      */
@@ -79,7 +79,7 @@ final class Encryption
     /**
      * Derived keys by key source, so each source is hashed once per request.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @var array<string, string>
      */
@@ -89,7 +89,7 @@ final class Encryption
      * Results of decryption for this request: the plaintext and the index of the key that decrypted
      * it, or null when no key did.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @var array<string, array{0: string, 1: int}|null>
      */
@@ -98,7 +98,7 @@ final class Encryption
     /**
      * Whether values should be stored encrypted: the functions exist and encryption is not turned off.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function isEnabled(): bool
     {
@@ -113,7 +113,7 @@ final class Encryption
      * Name of the source of the primary key, "constant" or "salt". Tells whether stored values need
      * encrypting again without deriving a key.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function primaryKeySource(): string
     {
@@ -123,7 +123,7 @@ final class Encryption
     /**
      * Whether the value has the format encrypt() returns. It does not check that it can be decrypted.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param mixed $value
      */
@@ -136,7 +136,7 @@ final class Encryption
      * Returns the value encrypted with the primary key, or null when it cannot be encrypted or the
      * result does not decrypt back to the value.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function encrypt(string $value, string $context): ?string
     {
@@ -170,7 +170,7 @@ final class Encryption
      * Returns the value decrypted, or null when it is not encrypted, was changed, or was encrypted
      * with a key or context that is not available.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function decrypt(string $value, string $context): ?string
     {
@@ -183,7 +183,7 @@ final class Encryption
      * Returns the value encrypted again with the primary key when a key other than the primary one
      * decrypts it, else null.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     public static function reencrypt(string $value, string $context): ?string
     {
@@ -202,7 +202,7 @@ final class Encryption
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @return array{0: string, 1: int}|null The plaintext and the index of the key that decrypted it.
      */
@@ -249,7 +249,7 @@ final class Encryption
     /**
      * Returns the keys from every available source, primary first, without duplicates.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @return string[]
      */
@@ -303,7 +303,7 @@ final class Encryption
     /**
      * Returns the key source in the key constant, or null when the constant is not set or blank.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private static function constantSource(): ?string
     {
@@ -315,7 +315,7 @@ final class Encryption
     /**
      * The decryption cache key includes the keys, so a result is not reused once the keys change.
      *
-     * @since TBD
+     * @since 4.21.0.1
      *
      * @param string[] $keys
      */
@@ -327,7 +327,7 @@ final class Encryption
     /**
      * Whether the sodium functions exist. PHP bundles them, and WordPress ships a polyfill.
      *
-     * @since TBD
+     * @since 4.21.0.1
      */
     private static function isAvailable(): bool
     {

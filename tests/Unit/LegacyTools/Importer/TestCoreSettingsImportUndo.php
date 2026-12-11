@@ -79,7 +79,7 @@ final class TestCoreSettingsImportUndo extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testUndoWithoutTheSavedCopyKeepsTheCurrentSettings(): void
     {

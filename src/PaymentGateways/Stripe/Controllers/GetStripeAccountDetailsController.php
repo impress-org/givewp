@@ -31,7 +31,7 @@ class GetStripeAccountDetailsController
     }
 
     /**
-     * @since TBD Return the secret keys masked.
+     * @since 4.21.0.1 Return the secret keys masked.
      * @since 2.13.3
      */
     public function __invoke()

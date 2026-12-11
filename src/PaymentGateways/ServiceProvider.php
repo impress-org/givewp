@@ -68,7 +68,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD add DeleteSettingsImportBackup migration
+     * @since 4.21.0.1 add DeleteSettingsImportBackup migration
      * @since 3.0.0 add CopyV2GatewaysSettingsToV3 migration
      * @since 2.33.0 add RemovePaymentIntentSecretMeta migration
      * @since 2.19.6

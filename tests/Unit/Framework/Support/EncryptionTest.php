@@ -7,7 +7,7 @@ use Give\Tests\TestCase;
 use Give\Tests\TestTraits\OverridesEncryptionConstants;
 
 /**
- * @since TBD
+ * @since 4.21.0.1
  *
  * @covers \Give\Framework\Support\Encryption
  */
@@ -16,7 +16,7 @@ final class EncryptionTest extends TestCase
     use OverridesEncryptionConstants;
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function tearDown(): void
     {
@@ -27,7 +27,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testEncryptedValueDecryptsToTheOriginal(): void
     {
@@ -41,7 +41,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testEachEncryptionUsesANewNonce(): void
     {
@@ -52,7 +52,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testValueDoesNotDecryptInAnotherContext(): void
     {
@@ -62,7 +62,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testChangedValueDoesNotDecrypt(): void
     {
@@ -77,7 +77,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testValueDoesNotDecryptAfterTheSaltChanges(): void
     {
@@ -93,7 +93,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testValueWithoutThePrefixIsNotEncrypted(): void
     {
@@ -104,7 +104,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testValueEncryptedWithTheOnlyKeyNeedsNoReencryption(): void
     {
@@ -114,7 +114,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testKeyConstantBecomesThePrimaryKeyAndSaltValuesStayReadable(): void
     {
@@ -136,7 +136,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testDisableConstantTurnsEncryptionOff(): void
     {
@@ -148,7 +148,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     public function testBlankKeyConstantIsIgnored(): void
     {
@@ -161,7 +161,7 @@ final class EncryptionTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
      */
     private function changeSalt(): void
     {
