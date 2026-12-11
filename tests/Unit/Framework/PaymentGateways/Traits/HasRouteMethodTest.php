@@ -149,6 +149,46 @@ class HasRouteMethodTest extends TestCase
         $this->assertSame('https://example.org/secure-return', $location);
     }
 
+    /**
+     * @since TBD
+     *
+     * @dataProvider signatureParamProvider
+     */
+    public function testGatewayRouteRefusesASignatureParamSentAsAnArray(string $param)
+    {
+        $this->registerGateway();
+
+        $url = give(GatewayRouteTestGateway::class)->generateSecureGatewayRouteUrl(
+            'handleSecureReturn',
+            1,
+            ['donation-id' => 1]
+        );
+
+        parse_str(parse_url($url, PHP_URL_QUERY), $_GET);
+        $_GET[$param] = [$_GET[$param]];
+
+        try {
+            $this->captureRedirect(static function () {
+                (new GatewayRoute())();
+            });
+            $this->fail('The route accepted a signature param sent as an array.');
+        } catch (WPDieException $exception) {
+            $this->assertStringContainsString('Forbidden', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    public function signatureParamProvider(): array
+    {
+        return [
+            ['give-route-signature'],
+            ['give-route-signature-id'],
+            ['give-route-signature-args'],
+        ];
+    }
+
     private function registerGateway()
     {
         add_filter("givewp_gateway_GatewayRouteTestGateway_subscription_module", function () {

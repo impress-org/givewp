@@ -61,6 +61,7 @@ final class GatewayRouteData
     /**
      * Convert data from request into DTO
      *
+     * @since TBD read the route signature values only when they are strings
      * @since 4.16.8 add routeSignatureArgKeys
      * @since 2.19.5 add routeSignatureExpiration
      * @since 2.19.4 add give-route-signature-id
@@ -74,15 +75,24 @@ final class GatewayRouteData
 
         $self->gatewayId = $request['give-gateway-id'];
         $self->gatewayMethod = $request['give-gateway-method'];
-        $self->routeSignature = isset($request['give-route-signature']) ? $request['give-route-signature'] : null;
-        $self->routeSignatureId = isset($request['give-route-signature-id']) ? $request['give-route-signature-id'] : null;
-        $self->routeSignatureExpiration = isset($request['give-route-signature-expiration']) ? $request['give-route-signature-expiration'] : null;
-        $self->routeSignatureArgKeys = empty($request['give-route-signature-args'])
-            ? []
-            : explode(',', $request['give-route-signature-args']);
+        $self->routeSignature = self::stringValue($request, 'give-route-signature');
+        $self->routeSignatureId = self::stringValue($request, 'give-route-signature-id');
+        $self->routeSignatureExpiration = self::stringValue($request, 'give-route-signature-expiration');
+        $signatureArgs = self::stringValue($request, 'give-route-signature-args');
+        $self->routeSignatureArgKeys = empty($signatureArgs) ? [] : explode(',', $signatureArgs);
 
         $self->queryParams = array_diff_key($request, array_flip(self::ROUTE_PARAMS));
 
         return $self;
+    }
+
+    /**
+     * A request value that is not a string, such as one sent as an array, is treated as missing.
+     *
+     * @since TBD
+     */
+    private static function stringValue(array $request, string $key): ?string
+    {
+        return isset($request[$key]) && is_string($request[$key]) ? $request[$key] : null;
     }
 }
