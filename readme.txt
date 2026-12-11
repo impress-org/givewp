@@ -5,7 +5,7 @@ Tags: donation, donate, recurring donations, fundraising, crowdfunding
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.21.0
+Stable tag: 4.21.0.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -273,6 +273,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Use almost any payment gateway integration with GiveWP through our add-ons or by creating your own add-on.
 
 == Changelog ==
+= [4.21.0.1] 2026-12-11 =
+
+* Security - Improved how Stripe connection settings are saved.
+
 = [4.21.0] 2026-12-10 =
 
 * Enhancement - Developers can now change the SEPA and BECS mandate acceptance text for each donation form.

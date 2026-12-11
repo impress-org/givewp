@@ -8,6 +8,7 @@ use Give\Framework\Exceptions\Primitives\Exception;
 use Give\PaymentGateways\Gateways\Stripe\Traits\CanSetupStripeApp;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Contracts\EventListener;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Exceptions\RetryableEventFetchException;
+use Give\PaymentGateways\Stripe\SecretKeys\UnreadableSecretKeys;
 use Stripe\Event;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\Exception\ApiErrorException;
@@ -41,6 +42,7 @@ abstract class StripeEventListener implements EventListener
      *
      * For Stripe Connect accounts, we need to pass the connected account ID to retrieve the event from the correct account, not the platform account.
      *
+     * @since 4.21.0.1 Retry while the form's Stripe secret key cannot be decrypted.
      * @since 4.21.0 Distinguish retryable event fetch failures.
      * @since 4.19.1 Escape exception message.
      * 4.14.1 Added $formId parameter and stripe_account option for Stripe Connect support
@@ -54,6 +56,11 @@ abstract class StripeEventListener implements EventListener
      */
     protected function getEventFromStripe($eventId, $formId = null)
     {
+        /* Asking Stripe to resend the event keeps it until Stripe is connected again with a readable key. */
+        if (UnreadableSecretKeys::isUnreadable((int)$formId)) {
+            throw new RetryableEventFetchException('The Stripe secret key cannot be read.');
+        }
+
         $options = $this->getStripeConnectOptions($formId);
 
         try {

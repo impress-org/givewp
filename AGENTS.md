@@ -171,7 +171,7 @@ non-trivial changes to that subsystem.
 - [models.md](docs/architecture/models.md) — models and repositories, the model event lifecycle, and
   the one-way legacy hook bridge
 - [payment-gateways.md](docs/architecture/payment-gateways.md) — the Gateway API, the client/server
-  trust boundary, webhook verification
+  trust boundary, webhook verification, encrypted Stripe keys
 - [pii.md](docs/architecture/pii.md) — what donor data may cross to the client, and through which
   boundary
 - [stripe-webhook-setup.md](docs/architecture/stripe-webhook-setup.md) — how GiveWP creates and
