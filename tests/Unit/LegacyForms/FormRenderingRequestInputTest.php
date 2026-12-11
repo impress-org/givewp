@@ -122,12 +122,71 @@ final class FormRenderingRequestInputTest extends TestCase
         give_user_info_fields($formId);
         $html = ob_get_clean();
 
-        $this->assertStringContainsString('&#91;audio src=https://example.org/demo.mp3&#93;', $html);
+        $this->assertStringContainsString('&#091;audio src=https://example.org/demo.mp3&#093;', $html);
         $this->assertStringNotContainsString('[audio src=', $html);
+        $this->assertStringNotContainsString('wp-audio-shortcode', do_shortcode($html));
         $this->assertSame(
             1,
             preg_match('/<textarea\b[^>]*\bname="give_comment"[^>]*>(.*?)<\/textarea>/s', $html, $matches)
         );
         $this->assertSame($comment, html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testPrefillProfileAndBillingFieldsEncodeSquareBrackets(): void
+    {
+        $formId = self::factory()->post->create(['post_type' => 'give_forms']);
+        update_post_meta($formId, '_give_form_template', 'legacy');
+        update_post_meta($formId, '_give_company_field', 'optional');
+
+        $fields = [
+            'give_first'     => '[audio src=https://example.org/first.mp3]',
+            'give_last'      => '[audio src=https://example.org/last.mp3]',
+            'company_name'   => '[audio src=https://example.org/company.mp3]',
+            'give_email'     => 'donor@example.org',
+            'card_address'   => '[audio src=https://example.org/address1.mp3]',
+            'card_address_2' => '[audio src=https://example.org/address2.mp3]',
+            'card_city'      => '[audio src=https://example.org/city.mp3]',
+            'card_zip'       => '12345',
+        ];
+
+        $savedFormGet   = $_GET['form-id'] ?? null;
+        $_GET['form-id'] = $formId;
+        Give()->session->set('give_purchase', ['post_data' => $fields]);
+
+        try {
+            ob_start();
+            give_user_info_fields($formId);
+            give_default_cc_address_fields($formId);
+            $html = ob_get_clean();
+        } finally {
+            Give()->session->set('give_purchase', []);
+            if (null === $savedFormGet) {
+                unset($_GET['form-id']);
+            } else {
+                $_GET['form-id'] = $savedFormGet;
+            }
+        }
+
+        $this->assertSame(6, substr_count($html, '&#091;audio src='));
+        $this->assertStringNotContainsString('[audio src=', $html);
+        $this->assertStringNotContainsString('wp-audio-shortcode', do_shortcode($html));
+
+        foreach ($fields as $name => $value) {
+            $inputName = 'company_name' === $name ? 'give_company_name' : $name;
+            $this->assertSame(
+                1,
+                preg_match('/<input\b[^>]*name="' . preg_quote($inputName, '/') . '"[^>]*>/is', $html, $tag),
+                "Expected {$inputName} input to render."
+            );
+            $this->assertSame(
+                1,
+                preg_match('/value="([^"]*)"/s', $tag[0], $valueMatch),
+                "Expected {$name} value attribute."
+            );
+            $this->assertSame($value, html_entity_decode($valueMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
     }
 }
