@@ -185,6 +185,11 @@ model straight into a response.
 A new field on a ViewModel is a disclosure decision. Ask which callers reach that route
 unauthenticated before adding one.
 
+**Search leaks what the response hides.** Blanking a field in the ViewModel is not enough if the
+same caller can search on it: which rows come back reveals the hidden value. So the public donors
+route only searches fields that caller can see, and in redact mode an anonymous donor never matches
+a name search. Apply the same check to any new search or filter parameter on a public route.
+
 **The list filter option route returns names, never emails.**
 `givewp/v3/list-table-filter-options/donor` feeds the Donor filter on Donations. Each query selects
 only the donor id and the `name` column, so an option can never carry an email, phone or address,
