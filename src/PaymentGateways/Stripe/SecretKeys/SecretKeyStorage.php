@@ -73,9 +73,20 @@ class SecretKeyStorage
      */
     public function encryptSettings($settings, $storedSettings)
     {
+        /*
+         * Masked keys are restored first and without encryption, so the settings saved when encryption
+         * fails never hold a mask in place of a key.
+         */
+        $settings = self::failSafe(
+            function () use ($settings, $storedSettings) {
+                return $this->mapKeys($settings, $storedSettings, [$this, 'unmaskKey']);
+            },
+            $settings
+        );
+
         return self::failSafe(
             function () use ($settings, $storedSettings) {
-                return $this->prepareSettings($settings, $storedSettings);
+                return $this->mapKeys($settings, $storedSettings, [$this, 'prepareKey']);
             },
             $settings
         );
@@ -145,6 +156,9 @@ class SecretKeyStorage
     }
 
     /**
+     * Returns the settings with the callback applied to every secret key, at the top level and in each
+     * account. The callback receives the key, the stored key in the same place, and the field name.
+     *
      * @since TBD
      *
      * @param mixed $settings
@@ -152,7 +166,7 @@ class SecretKeyStorage
      *
      * @return mixed
      */
-    private function prepareSettings($settings, $storedSettings)
+    private function mapKeys($settings, $storedSettings, callable $callback)
     {
         if (!is_array($settings)) {
             return $settings;
@@ -162,7 +176,7 @@ class SecretKeyStorage
 
         foreach (self::FIELDS as $field) {
             if (isset($settings[$field])) {
-                $settings[$field] = $this->prepareKey($settings[$field], $stored[$field] ?? null, $field);
+                $settings[$field] = $callback($settings[$field], $stored[$field] ?? null, $field);
             }
         }
 
@@ -185,7 +199,7 @@ class SecretKeyStorage
 
             foreach (self::FIELDS as $field) {
                 if (isset($account[$field])) {
-                    $settings[self::ACCOUNTS_SETTING][$slug][$field] = $this->prepareKey(
+                    $settings[self::ACCOUNTS_SETTING][$slug][$field] = $callback(
                         $account[$field],
                         $storedAccount[$field] ?? null,
                         $field
@@ -219,7 +233,7 @@ class SecretKeyStorage
                     return;
                 }
 
-                $prepared = $this->prepareSettings($settings, $settings);
+                $prepared = $this->mapKeys($settings, $settings, [$this, 'prepareKey']);
 
                 /* The marker is saved only once the stored keys match it, so a failed write is retried. */
                 if ($prepared !== $settings && !update_option('give_settings', $prepared, false)) {
@@ -369,15 +383,6 @@ class SecretKeyStorage
             return $value;
         }
 
-        /* The masked key that the account details request returns keeps the stored key. */
-        if (0 === strpos($value, self::MASK)) {
-            $value = is_string($stored) ? $stored : '';
-
-            if ('' === $value) {
-                return $value;
-            }
-        }
-
         /* An encrypted value that cannot be decrypted never replaces a stored key that can be read. */
         if (
             Encryption::isEncrypted($value)
@@ -401,6 +406,25 @@ class SecretKeyStorage
         }
 
         return Encryption::encrypt($value, $field) ?? $value;
+    }
+
+    /**
+     * Returns the stored key in place of the masked key that the account details request returns.
+     *
+     * @since TBD
+     *
+     * @param mixed $value  Key about to be saved.
+     * @param mixed $stored Key in the database.
+     *
+     * @return mixed
+     */
+    private function unmaskKey($value, $stored)
+    {
+        if (!is_string($value) || 0 !== strpos($value, self::MASK)) {
+            return $value;
+        }
+
+        return is_string($stored) ? $stored : '';
     }
 
     /**

@@ -268,7 +268,15 @@ final class Encryption
         }
 
         if (function_exists('wp_salt')) {
-            $sources[] = wp_salt('logged_in');
+            try {
+                $salt = wp_salt('logged_in');
+            } catch (Throwable $exception) {
+                $salt = null;
+            }
+
+            if (is_string($salt) && '' !== $salt) {
+                $sources[] = $salt;
+            }
         }
 
         $keys = [];

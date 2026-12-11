@@ -141,6 +141,26 @@ final class SecretKeyStorageTest extends TestCase
     /**
      * @since TBD
      */
+    public function testMaskedKeyIsNotSavedWhenEncryptionFails(): void
+    {
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        $stored = $this->storedAccounts()['account_1']['live_secret_key'];
+        $accounts = give_stripe_get_all_accounts();
+
+        /* A constant name that is not a string makes key lookup throw inside the write filter. */
+        $this->encryptionProperty('keyConstant')->setValue(null, []);
+
+        $accounts['account_1']['live_secret_key'] = SecretKeyStorage::mask('sk_live_secret1234');
+        $accounts['account_1']['account_name'] = 'Renamed';
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
+
+        $this->assertSame('Renamed', $this->storedAccounts()['account_1']['account_name']);
+        $this->assertSame($stored, $this->storedAccounts()['account_1']['live_secret_key']);
+    }
+
+    /**
+     * @since TBD
+     */
     public function testUnreadableValueNeverReplacesAReadableKey(): void
     {
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
