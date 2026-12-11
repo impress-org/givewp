@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Stripe keys are now stored encrypted in the database.
+timestamp: 2026-12-11T15:57:59.000Z
