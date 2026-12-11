@@ -1,4 +1,4 @@
 significance: patch
 type: security
-entry: Stripe keys are now stored encrypted in the database.
+entry: Improved how Stripe connection settings are saved.
 timestamp: 2026-12-11T15:57:59.000Z
