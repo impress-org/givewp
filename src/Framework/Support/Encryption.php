@@ -19,6 +19,9 @@ use Throwable;
  * Defining GIVE_DISABLE_ENCRYPTION as true turns encryption off. Code that stores encrypted values
  * checks isEnabled() and stores them decrypted instead.
  *
+ * Values already stored follow a change to either constant on the next admin page load by a user who
+ * manages GiveWP settings, or within a day through the daily scheduled event.
+ *
  * @since TBD
  */
 final class Encryption
@@ -28,7 +31,7 @@ final class Encryption
      *
      * @since TBD
      */
-    public const PREFIX = 'givewp_encrypted_v1:';
+    public const PREFIX = 'give_encrypted_v1:';
 
     /**
      * Key of the hash that derives an encryption key from its source, so this key differs from any
@@ -101,6 +104,17 @@ final class Encryption
         }
 
         return self::isAvailable();
+    }
+
+    /**
+     * Name of the source of the primary key, "constant" or "salt". Tells whether stored values need
+     * encrypting again without deriving a key.
+     *
+     * @since TBD
+     */
+    public static function primaryKeySource(): string
+    {
+        return null === self::constantSource() ? 'salt' : 'constant';
     }
 
     /**
@@ -238,9 +252,9 @@ final class Encryption
 
         $sources = [];
 
-        $constantSource = defined(self::$keyConstant) ? constant(self::$keyConstant) : null;
+        $constantSource = self::constantSource();
 
-        if (is_string($constantSource) && '' !== trim($constantSource)) {
+        if (null !== $constantSource) {
             $sources[] = $constantSource;
         }
 
@@ -267,6 +281,18 @@ final class Encryption
         }
 
         return $keys;
+    }
+
+    /**
+     * Returns the key source in the key constant, or null when the constant is not set or blank.
+     *
+     * @since TBD
+     */
+    private static function constantSource(): ?string
+    {
+        $source = defined(self::$keyConstant) ? constant(self::$keyConstant) : null;
+
+        return is_string($source) && '' !== trim($source) ? $source : null;
     }
 
     /**

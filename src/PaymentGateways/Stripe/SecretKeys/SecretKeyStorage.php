@@ -32,6 +32,14 @@ class SecretKeyStorage
     public const FIELDS = ['live_secret_key', 'test_secret_key'];
 
     /**
+     * Source of the primary key, from Encryption::primaryKeySource(), when encryptStoredKeys() last
+     * prepared every stored key.
+     *
+     * @since TBD
+     */
+    public const KEY_SOURCE_OPTION = 'givewp_stripe_secret_keys_key_source';
+
+    /**
      * Settings that the settings import never takes from the imported file.
      *
      * @since TBD
@@ -155,15 +163,20 @@ class SecretKeyStorage
     /**
      * Saves the GiveWP settings again when a secret key is stored in a form other than the one
      * encryptSettings() returns: without encryption, encrypted with a key that is no longer the
-     * primary one, or encrypted while encryption is turned off. Runs on "init".
+     * primary one, or encrypted while encryption is turned off. Runs on "admin_init" for users who
+     * manage GiveWP settings, and on "give_daily_scheduled_events".
      *
      * @since TBD
      */
     public function encryptStoredKeys(): void
     {
+        if (!wp_doing_cron() && !current_user_can('manage_give_settings')) {
+            return;
+        }
+
         $settings = Give_Cache_Setting::get_option('give_settings', []);
 
-        if (!is_array($settings) || !$settings) {
+        if (!is_array($settings) || !$settings || !$this->needsPreparing($settings)) {
             return;
         }
 
@@ -172,6 +185,66 @@ class SecretKeyStorage
         if ($prepared !== $settings) {
             update_option('give_settings', $prepared, false);
         }
+
+        if (Encryption::isEnabled()) {
+            update_option(self::KEY_SOURCE_OPTION, Encryption::primaryKeySource());
+        }
+    }
+
+    /**
+     * Whether encryptStoredKeys() has work to do, decided from the prefixes of the stored keys and the
+     * name of the key source alone, so the common case derives no key and decrypts nothing.
+     *
+     * @since TBD
+     */
+    private function needsPreparing(array $settings): bool
+    {
+        $hasPlaintext = false;
+        $hasEncrypted = false;
+
+        foreach ($this->storedKeys($settings) as $value) {
+            if (Encryption::isEncrypted($value)) {
+                $hasEncrypted = true;
+            } else {
+                $hasPlaintext = true;
+            }
+        }
+
+        if (!Encryption::isEnabled()) {
+            return $hasEncrypted;
+        }
+
+        /*
+         * Stored keys that all carry the prefix need encrypting again only when the primary key
+         * source changed since the last pass, such as after GIVE_ENCRYPTION_KEY was defined.
+         */
+        return $hasPlaintext
+            || ($hasEncrypted && get_option(self::KEY_SOURCE_OPTION) !== Encryption::primaryKeySource());
+    }
+
+    /**
+     * Returns every non-empty secret key in the settings, at the top level and in each account.
+     *
+     * @since TBD
+     *
+     * @return string[]
+     */
+    private function storedKeys(array $settings): array
+    {
+        $accounts = isset($settings[self::ACCOUNTS_SETTING]) && is_array($settings[self::ACCOUNTS_SETTING])
+            ? $settings[self::ACCOUNTS_SETTING]
+            : [];
+        $keys = [];
+
+        foreach (array_merge([$settings], $accounts) as $values) {
+            foreach (self::FIELDS as $field) {
+                if (is_array($values) && isset($values[$field]) && is_string($values[$field]) && '' !== $values[$field]) {
+                    $keys[] = $values[$field];
+                }
+            }
+        }
+
+        return $keys;
     }
 
     /**

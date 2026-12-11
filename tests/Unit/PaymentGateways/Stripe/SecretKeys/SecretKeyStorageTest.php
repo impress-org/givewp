@@ -10,6 +10,7 @@ use Give\PaymentGateways\Stripe\SecretKeys\SecretKeyStorage;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\OverridesEncryptionConstants;
 use Give_Core_Settings_Export;
+use ReflectionProperty;
 
 /**
  * @since TBD
@@ -28,6 +29,8 @@ final class SecretKeyStorageTest extends TestCase
     {
         $this->restoreEncryptionConstants();
         remove_all_filters('salt');
+        remove_filter('wp_doing_cron', '__return_true');
+        delete_option(SecretKeyStorage::KEY_SOURCE_OPTION);
         unset($_POST['settings_export_excludes']);
 
         parent::tearDown();
@@ -155,14 +158,8 @@ final class SecretKeyStorageTest extends TestCase
      */
     public function testStoredPlaintextKeysAreEncryptedOnce(): void
     {
-        $this->storeRawSettings(
-            [
-                SecretKeyStorage::ACCOUNTS_SETTING => ['account_1' => $this->account()],
-                'live_secret_key' => 'sk_live_legacy1111',
-                'test_secret_key' => 'sk_test_legacy2222',
-                'other_setting' => 'kept',
-            ]
-        );
+        $this->actAsAdmin();
+        $this->storeLegacyPlaintextSettings();
 
         give(SecretKeyStorage::class)->encryptStoredKeys();
 
@@ -175,10 +172,46 @@ final class SecretKeyStorageTest extends TestCase
         $this->assertSame('sk_live_legacy1111', give_get_option('live_secret_key'));
         $this->assertSame('sk_test_legacy2222', give_get_option('test_secret_key'));
         $this->assertSame('sk_live_secret1234', give_stripe_get_all_accounts()['account_1']['live_secret_key']);
+        $this->assertSame('salt', get_option(SecretKeyStorage::KEY_SOURCE_OPTION));
+    }
 
-        $writes = did_action('updated_option');
+    /**
+     * @since TBD
+     */
+    public function testStoredKeysAreLeftAloneWithoutTheCapabilityOutsideCron(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
+        $this->storeLegacyPlaintextSettings();
+
         give(SecretKeyStorage::class)->encryptStoredKeys();
 
+        $this->assertSame('sk_live_secret1234', $this->storedAccounts()['account_1']['live_secret_key']);
+
+        wp_set_current_user(0);
+        add_filter('wp_doing_cron', '__return_true');
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_1']['live_secret_key']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testEncryptedKeysNeedNoWriteAndNoKeyDerivation(): void
+    {
+        $this->actAsAdmin();
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+        $settings = get_option('give_settings');
+
+        $derivedKeys = new ReflectionProperty(Encryption::class, 'derivedKeys');
+        $derivedKeys->setAccessible(true);
+        $derivedKeys->setValue(null, []);
+        $writes = did_action('updated_option');
+
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertSame([], $derivedKeys->getValue());
         $this->assertSame($writes, did_action('updated_option'));
         $this->assertSame($settings, get_option('give_settings'));
     }
@@ -188,7 +221,9 @@ final class SecretKeyStorageTest extends TestCase
      */
     public function testStoredKeysAreEncryptedAgainWithTheKeyConstant(): void
     {
+        $this->actAsAdmin();
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        give(SecretKeyStorage::class)->encryptStoredKeys();
         $withSalt = $this->storedAccounts()['account_1']['live_secret_key'];
 
         $this->defineEncryptionConstant('keyConstant', 'a-key-from-wp-config');
@@ -199,14 +234,17 @@ final class SecretKeyStorageTest extends TestCase
 
         $this->assertNotSame($withSalt, $stored);
         $this->assertSame('sk_live_secret1234', Encryption::decrypt($stored, 'live_secret_key'));
+        $this->assertSame('constant', get_option(SecretKeyStorage::KEY_SOURCE_OPTION));
     }
 
     /**
      * @since TBD
      */
-    public function testDisableConstantRestoresPlaintextKeys(): void
+    public function testDisableConstantRestoresPlaintextKeysUntilItIsRemoved(): void
     {
+        $this->actAsAdmin();
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        give(SecretKeyStorage::class)->encryptStoredKeys();
 
         $this->defineEncryptionConstant('disableConstant', true);
         give(SecretKeyStorage::class)->encryptStoredKeys();
@@ -218,6 +256,36 @@ final class SecretKeyStorageTest extends TestCase
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
 
         $this->assertSame('sk_live_secret1234', $this->storedAccounts()['account_2']['live_secret_key']);
+
+        $this->restoreEncryptionConstants();
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_1']['live_secret_key']);
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_2']['live_secret_key']);
+        $this->assertSame('sk_live_secret1234', give_stripe_get_all_accounts()['account_2']['live_secret_key']);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function actAsAdmin(): void
+    {
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+    }
+
+    /**
+     * @since TBD
+     */
+    private function storeLegacyPlaintextSettings(): void
+    {
+        $this->storeRawSettings(
+            [
+                SecretKeyStorage::ACCOUNTS_SETTING => ['account_1' => $this->account()],
+                'live_secret_key' => 'sk_live_legacy1111',
+                'test_secret_key' => 'sk_test_legacy2222',
+                'other_setting' => 'kept',
+            ]
+        );
     }
 
     /**

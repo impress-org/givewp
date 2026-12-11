@@ -28,6 +28,7 @@ final class UnreadableSecretKeysTest extends TestCase
     {
         parent::setUp();
 
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         give_update_option('_give_stripe_default_account', 'account_1');
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
         reset_phpmailer_instance();
@@ -93,6 +94,20 @@ final class UnreadableSecretKeysTest extends TestCase
         remove_all_filters('salt');
         give(UnreadableSecretKeys::class)->notify();
 
+        $this->assertFalse(get_option(UnreadableSecretKeys::EMAIL_SENT_OPTION));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testNoEmailWithoutTheCapabilityOutsideCron(): void
+    {
+        $this->changeSalt();
+        wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
+
+        give(UnreadableSecretKeys::class)->notify();
+
+        $this->assertFalse(tests_retrieve_phpmailer_instance()->get_sent(0));
         $this->assertFalse(get_option(UnreadableSecretKeys::EMAIL_SENT_OPTION));
     }
 

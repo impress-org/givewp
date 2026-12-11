@@ -63,12 +63,17 @@ class UnreadableSecretKeys
 
     /**
      * Shows an admin notice and sends one email while any Stripe account has a secret key that
-     * cannot be decrypted. Runs on "admin_init" and "give_daily_scheduled_events".
+     * cannot be decrypted. Runs on "admin_init" for users who manage GiveWP settings, and on
+     * "give_daily_scheduled_events".
      *
      * @since TBD
      */
     public function notify(): void
     {
+        if (!wp_doing_cron() && !current_user_can('manage_give_settings')) {
+            return;
+        }
+
         $accountNames = $this->unreadableAccountNames();
 
         if (!$accountNames) {
@@ -79,7 +84,7 @@ class UnreadableSecretKeys
             return;
         }
 
-        if (is_admin() && current_user_can('manage_give_settings')) {
+        if (is_admin() && !wp_doing_cron()) {
             give()->notices->register_notice(
                 [
                     'id' => 'givewp-stripe-unreadable-secret-keys',

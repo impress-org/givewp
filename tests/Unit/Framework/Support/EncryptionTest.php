@@ -99,7 +99,7 @@ final class EncryptionTest extends TestCase
     {
         $this->assertFalse(Encryption::isEncrypted('sk_test_abc123'));
         $this->assertFalse(Encryption::isEncrypted(null));
-        $this->assertFalse(Encryption::isEncrypted(['givewp_encrypted_v1:']));
+        $this->assertFalse(Encryption::isEncrypted(['give_encrypted_v1:']));
         $this->assertNull(Encryption::decrypt('sk_test_abc123', 'live_secret_key'));
     }
 

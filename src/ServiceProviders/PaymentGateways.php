@@ -262,7 +262,8 @@ class PaymentGateways implements ServiceProvider
             Hooks::addFilter("give_get_option_{$field}", SecretKeyStorage::class, 'decryptKey', 10, 2);
         }
 
-        Hooks::addAction('init', SecretKeyStorage::class, 'encryptStoredKeys');
+        Hooks::addAction('admin_init', SecretKeyStorage::class, 'encryptStoredKeys');
+        Hooks::addAction('give_daily_scheduled_events', SecretKeyStorage::class, 'encryptStoredKeys');
         /* 1001 runs after give_import_core_settings_merge_data() at 1000. */
         Hooks::addFilter('give_import_core_settings_data', SecretKeyStorage::class, 'keepHostKeys', 1001, 3);
 
