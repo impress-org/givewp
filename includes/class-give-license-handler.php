@@ -509,6 +509,7 @@ if ( ! class_exists('Give_License') ) :
         /**
          * Get license information.
          *
+         * @since TBD Verify the TLS certificate of the license server.
          * @since  1.8.9
          * @since 2.18.0 log failed license api request information
          *
@@ -542,7 +543,6 @@ if ( ! class_exists('Give_License') ) :
                     'give_request_license_api_args',
                     [
                         'timeout'   => 15,
-                        'sslverify' => false,
                         'body'      => $api_params,
                     ]
                 )
