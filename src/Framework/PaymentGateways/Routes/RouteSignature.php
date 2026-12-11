@@ -199,13 +199,18 @@ class RouteSignature
 
 
     /**
+     * @since TBD return false for a missing or non-string signature
      * @since 2.19.5
      *
-     * @param  string  $suppliedSignature
+     * @param  string|null  $suppliedSignature
      * @return bool
      */
     public function isValid($suppliedSignature)
     {
+        if (!is_string($suppliedSignature)) {
+            return false;
+        }
+
         $isSignatureValid = hash_equals(
             $suppliedSignature,
             $this->toHash()
