@@ -174,6 +174,40 @@ as untrusted input and validate them like any other processor claim. Args may be
 rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
 encoded, so a return URL carrying its own query string survives the round trip either way.
 
+## Stripe secret keys are stored encrypted
+
+The secret key of each Stripe account (for Stripe Connect, the OAuth access token) is stored in
+`give_settings` encrypted, as `give_encrypted_v1:` followed by the ciphertext. The traps:
+
+- **Raw reads return ciphertext.** `give_get_settings()`, `get_option('give_settings')` and the
+  `Give_Cache_Setting` cache hold the stored form. Read the keys through
+  `give_stripe_get_all_accounts()` or `give_get_option()`, whose filters decrypt them, and send
+  `AccountDetail::secretKey()` or `give_stripe_get_secret_key()` to Stripe. Those two return an
+  empty string for a key that cannot be decrypted, where the raw value would be sent to Stripe as
+  the key and fail after the donor has entered a card.
+- **Writes must pass through `update_option('give_settings')`.** The `pre_update_option` filter
+  is what encrypts. A direct database write stores plaintext until the next admin page load or
+  daily scheduled event encrypts it.
+- **The masked value keeps the stored key.** The account details request returns `********` and
+  the last four characters, never the key. A submitted value that starts with `********` keeps the
+  stored key; anything else is saved as given. An older give-stripe posts the mask back on every
+  edit, and its controller ignores the result, so rejecting it would lose the key silently.
+- **An unreadable key is never blanked or overwritten by an unreadable value.** Accounts are saved
+  as a whole array, so a blank written back over the ciphertext would make restoring the salts
+  pointless. A key that cannot be decrypted is kept as stored, Stripe is removed from the forms
+  that use it, and the admin gets a notice and one email.
+- **The key depends on wp-config.php.** It comes from `GIVE_ENCRYPTION_KEY` when defined, else the
+  logged-in key and salt. Adding the constant is safe: stored keys are encrypted again with it.
+  Changing or removing the constant, or changing the salts (copying a staging database to
+  production, a security plugin regenerating salts), makes stored keys unreadable. To rotate
+  safely, define `GIVE_DISABLE_ENCRYPTION`, load an admin page so the keys are stored decrypted,
+  change the salts or key, then remove the constant and load an admin page again.
+- **Downgrading needs the same step first.** Versions before encryption send the stored value to
+  Stripe as the key. Define `GIVE_DISABLE_ENCRYPTION` and load an admin page before rolling back.
+- **Nothing here may stop a donation.** The filters run while donations and renewals are
+  processed, so each catches every error and falls back to the stored value, and a newly encrypted
+  value is stored only after it decrypts back to the key.
+
 ## Structure
 
 - `src/Framework/PaymentGateways/` — `PaymentGateway` abstract class, `PaymentGatewayInterface`,
