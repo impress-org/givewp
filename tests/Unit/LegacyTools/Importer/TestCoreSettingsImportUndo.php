@@ -79,6 +79,23 @@ final class TestCoreSettingsImportUndo extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testUndoWithoutTheSavedCopyKeepsTheCurrentSettings(): void
+    {
+        update_option('give_settings', ['marker' => 'imported'], false);
+        delete_option('give_settings_old');
+        $_GET['undo'] = '1';
+        $_REQUEST['_wpnonce'] = wp_create_nonce('give_core_settings_import_undo');
+
+        ob_start();
+        \Give_Import_Core_Settings::get_instance()->import_success();
+        ob_end_clean();
+
+        $this->assertSame(['marker' => 'imported'], get_option('give_settings'));
+    }
+
+    /**
      * @since 4.19.1
      */
     public function testUndoLinkCarriesTheNonce(): void
