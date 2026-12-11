@@ -124,7 +124,8 @@ admin deletes it.
    - Match, enabled, every required event (or `*`): change nothing. Result `found`.
    - Match, disabled or missing events: update it. The request carries only what changed:
      `disabled=false`, and `enabled_events` as the existing events plus the missing ones. Extra
-     events already on the endpoint are kept. Result `updated`. If Stripe refuses the update,
+     events already on the endpoint are kept. Result `enabled` when only `disabled=false` was sent,
+     `events_added` when only events were sent, `updated` when both were. If Stripe refuses the update,
      `IncompleteWebhookEndpoint` is thrown.
 
 The required events are the thirteen events in `WebhookTarget::REQUIRED_EVENTS`. Eleven of them are
@@ -160,7 +161,7 @@ form before this feature existed.
 
 | Status | Cause | What the modal tells the admin |
 |:--|:--|:--|
-| `found`, `created`, `updated` | Success | Success message per account |
+| `found`, `created`, `enabled`, `events_added`, `updated` | Success | Success message per account |
 | `incomplete` | A matching endpoint exists and the update failed | Lists the required events and links to the Stripe Dashboard |
 | `limit_reached` | 16 endpoints and none matches | The maximum is 16; delete an endpoint and try again |
 | `authorization` | Stripe 401 or 403 | Connect: disconnect and connect again. Manual key: give the restricted key write access to Webhook Endpoints |

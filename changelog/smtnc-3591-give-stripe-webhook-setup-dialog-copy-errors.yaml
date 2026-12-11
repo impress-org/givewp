@@ -1,0 +1,6 @@
+significance: patch
+type: tweak
+entry: Reworded the Stripe webhook setup dialog to separate each account name
+  from its status message, to say "This sets up" instead of "This set up", and
+  to mention added events only when events were added.
+timestamp: 2026-12-07T22:30:19.968Z
