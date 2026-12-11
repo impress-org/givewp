@@ -760,7 +760,11 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         Donation::query()->delete();
 
         $donor1 = $this->createDonor1WithDonation();
-        $this->createDonor2WithDonation(0, true);
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation(0, true);
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
 
         $this->assertCount(2, $this->searchDonors('', ['anonymousDonors' => 'redact']));
         $this->assertCount(0, $this->searchDonors('B', ['anonymousDonors' => 'redact']));
