@@ -14,6 +14,7 @@ use Give\Framework\Http\ConnectServer\Client\ConnectClient;
 use Give\Helpers\Gateways\Stripe;
 use Give\Onboarding\FormRepository;
 use Give\PaymentGateways\PayPalCommerce\Repositories\MerchantDetails;
+use Give\PaymentGateways\Stripe\StripeConnectState;
 
 /**
  * @since 2.8.0
@@ -135,6 +136,7 @@ class PageView
      * Copied from includes/gateways/stripe/includes/admin/admin-helpers.php
      *      See `give_stripe_connect_button()`
      *
+     * @since TBD Add the connect state to the return URL.
      * @since 2.25.0 Use 'ConnectClient' class
      * @since      2.8.0
      */
@@ -145,7 +147,9 @@ class PageView
                 'stripe_action' => 'connect',
                 'mode' => give_is_test_mode() ? 'test' : 'live',
                 'return_url' => rawurlencode(
-                    admin_url('edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings')
+                    StripeConnectState::addToUrl(
+                        admin_url('edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings')
+                    )
                 ),
                 'website_url' => get_bloginfo('url'),
                 'give_stripe_connected' => '0',

@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved the checks made when connecting a Stripe account.
+timestamp: 2026-12-11T15:52:00.000Z

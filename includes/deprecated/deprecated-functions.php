@@ -1143,6 +1143,7 @@ function give_get_premium_add_ons() {
 /**
  * Displays Stripe Connect Button.
  *
+ * @since TBD Add the connect state to the return URL.
  * @since 2.5.0
  * @deprecated 2.20.2
  *
@@ -1159,7 +1160,7 @@ function give_stripe_connect_button() {
 		[
 			'stripe_action'         => 'connect',
 			'mode'                  => give_is_test_mode() ? 'test' : 'live',
-			'return_url'            => rawurlencode( admin_url( 'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings' ) ),
+			'return_url'            => rawurlencode( \Give\PaymentGateways\Stripe\StripeConnectState::addToUrl( admin_url( 'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings' ) ) ),
 			'website_url'           => get_bloginfo( 'url' ),
 			'give_stripe_connected' => '0',
 		],

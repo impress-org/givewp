@@ -5,6 +5,7 @@ namespace Give\PaymentGateways\Stripe\Admin;
 use Give\Framework\Http\ConnectServer\Client\ConnectClient;
 use Give\PaymentGateways\Stripe\Repositories\AccountDetail;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
+use Give\PaymentGateways\Stripe\StripeConnectState;
 use Give\PaymentGateways\Stripe\Webhooks\Controllers\EnsureWebhookEndpointsController;
 use Give\PaymentGateways\Stripe\Webhooks\Controllers\ManageWebhookEndpointsController;
 use Give_Admin_Settings;
@@ -625,6 +626,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since TBD Add the connect state to the return URL.
      * @since 2.25.0 Use 'ConnectClient' class
      * @since      2.13.0
      * @return string
@@ -638,14 +640,18 @@ class AccountManagerSettingField
                 'mode' => give_is_test_mode() ? 'test' : 'live',
                 'return_url' => ! $this->isGlobalSettingPage() ?
                     rawurlencode(
-                        sprintf(
-                            admin_url('post.php?post=%d&action=edit&give_tab=stripe_form_account_options'),
-                            get_the_ID()
+                        StripeConnectState::addToUrl(
+                            sprintf(
+                                admin_url('post.php?post=%d&action=edit&give_tab=stripe_form_account_options'),
+                                get_the_ID()
+                            )
                         )
                     ) :
                     rawurlencode(
-                        admin_url(
-                            'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
+                        StripeConnectState::addToUrl(
+                            admin_url(
+                                'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
+                            )
                         )
                     ),
                 'website_url' => get_bloginfo('url'),
