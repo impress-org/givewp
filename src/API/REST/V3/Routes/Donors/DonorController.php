@@ -110,7 +110,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
-     * @since TBD Match the search on email only for users who can view donors, and treat % and _ in the search as plain characters.
+     * @since TBD Match the search on email only for users who can view donors, leave redacted anonymous donors out of their search results, and treat % and _ in the search as plain characters.
      * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
      * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
@@ -134,19 +134,24 @@ class DonorController extends WP_REST_Controller
 
         if ($request->get_param('search')) {
             $search = '%' . DB::esc_like($request->get_param('search')) . '%';
-            $canSearchEmail = DonorPermissions::canView();
+            $canViewDonors = DonorPermissions::canView();
 
             /*
              * Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
              * Only users who can view donors match on email, because the response hides it from everyone else.
              */
-            $query->where(function ($builder) use ($search, $canSearchEmail) {
+            $query->where(function ($builder) use ($search, $canViewDonors) {
                 $builder->whereLike('name', $search);
 
-                if ($canSearchEmail) {
+                if ($canViewDonors) {
                     $builder->orWhereLike('email', $search);
                 }
             });
+
+            // Redacted donors hide their name, so a search from a user who cannot view donors does not match them.
+            if (!$canViewDonors && $donorAnonymousMode->isRedacted()) {
+                $query->whereDonorsAreNotAnonymous();
+            }
         }
 
         // Donors only can be donors if they have donations associated with them

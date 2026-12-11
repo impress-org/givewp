@@ -1,4 +1,4 @@
 significance: patch
 type: security
-entry: Visitors searching the public donor list now only find donors by name, while admins can still search donors by email.
+entry: Visitors searching the public donor list now only find donors by name and no longer find anonymous donors, while admins can still search donors by email.
 timestamp: 2026-12-11T15:51:34.000Z
