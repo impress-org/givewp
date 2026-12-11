@@ -2,8 +2,11 @@
 
 namespace Give\Tests\Unit\PaymentGateways\Stripe\SecretKeys;
 
+use Give\DonationForms\Models\DonationForm;
+use Give\Framework\Support\Encryption;
 use Give\Helpers\Gateways\Stripe;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
+use Give\PaymentGateways\Gateways\TestGateway\TestGateway;
 use Give\PaymentGateways\Stripe\Controllers\GetStripeAccountDetailsController;
 use Give\PaymentGateways\Stripe\Models\AccountDetail;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
@@ -74,6 +77,40 @@ final class UnreadableSecretKeysTest extends TestCase
         $this->assertSame(['offline' => []], apply_filters('give_enabled_payment_gateways', $gateways, 0, 2));
         $this->assertSame(['offline' => []], give(UnreadableSecretKeys::class)->removeStripeGateways($gateways, 0));
         $this->assertTrue(has_filter('givewp_donation_form_enabled_gateways'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testFormWithItsOwnUnreadableAccountLosesStripeWhileOtherFormsKeepIt(): void
+    {
+        $this->changeSalt();
+        $unreadable = Encryption::encrypt('sk_test_formaccount', 'test_secret_key');
+        remove_all_filters('salt');
+
+        $accounts = give_stripe_get_all_accounts();
+        $accounts['account_2'] = $this->account(['account_slug' => 'account_2', 'test_secret_key' => $unreadable]);
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
+
+        $form = DonationForm::factory()->create();
+        $otherForm = DonationForm::factory()->create();
+        give_update_meta($form->id, 'give_stripe_per_form_accounts', 'enabled');
+        give_update_meta($form->id, '_give_stripe_default_account', 'account_2');
+        $gateways = [
+            StripePaymentElementGateway::id() => give(StripePaymentElementGateway::class),
+            TestGateway::id() => give(TestGateway::class),
+        ];
+
+        $this->assertFalse(UnreadableSecretKeys::isUnreadable());
+        $this->assertTrue(UnreadableSecretKeys::isUnreadable($form->id));
+        $this->assertSame(
+            [TestGateway::id()],
+            array_keys(apply_filters('givewp_donation_form_enabled_gateways', $gateways, $form->id))
+        );
+        $this->assertSame(
+            [StripePaymentElementGateway::id(), TestGateway::id()],
+            array_keys(apply_filters('givewp_donation_form_enabled_gateways', $gateways, $otherForm->id))
+        );
     }
 
     /**
