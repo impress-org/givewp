@@ -713,6 +713,7 @@ function give_v17_upgrades() {
 /**
  * Upgrade license data
  *
+ * @since TBD Verify the TLS certificate of the license server.
  * @since 1.7
  */
 function give_v17_upgrade_addon_license_data() {
@@ -777,7 +778,6 @@ function give_v17_upgrade_addon_license_data() {
 			$api_url,
 			[
 				'timeout'   => 15,
-				'sslverify' => false,
 				'body'      => $api_params,
 			]
 		);

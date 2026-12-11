@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Strengthened the security of license and add-on update checks.
+timestamp: 2026-12-11T15:47:37.000Z
