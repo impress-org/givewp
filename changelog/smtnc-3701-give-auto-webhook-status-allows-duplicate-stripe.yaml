@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Refused to add a Stripe webhook endpoint for a URL the account already
+  has an endpoint for, which stops the Webhook Status modal from creating
+  duplicate endpoints that each deliver every event again.
+timestamp: 2026-12-08T01:32:45.612Z
