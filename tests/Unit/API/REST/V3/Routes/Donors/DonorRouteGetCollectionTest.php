@@ -781,6 +781,34 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchRedactedAnonymousDonorsWhenOnlyWithDonationsIsFalse()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation(0, true);
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        $params = ['anonymousDonors' => 'redact', 'onlyWithDonations' => false];
+
+        $ids = array_column($this->getDonors($params), 'id');
+        $this->assertContains($donor1->id, $ids);
+        $this->assertContains(0, $ids);
+        $this->assertCount(0, $this->searchDonors('B', $params));
+
+        $data = $this->searchDonors('A', $params);
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+    }
+
+    /**
      * @since 4.19.0.1
      *
      * @throws Exception
@@ -1250,9 +1278,17 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
      */
     private function searchDonors(string $search, array $params = []): array
     {
+        return $this->getDonors(array_merge($search === '' ? [] : ['search' => $search], $params));
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getDonors(array $params): array
+    {
         $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE;
         $request = new WP_REST_Request(WP_REST_Server::READABLE, $route);
-        $request->set_query_params(array_filter(array_merge(['search' => $search], $params), 'strlen'));
+        $request->set_query_params($params);
 
         $response = $this->dispatchRequest($request);
         $this->assertEquals(200, $response->get_status());
