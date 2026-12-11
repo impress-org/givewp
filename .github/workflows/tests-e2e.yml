@@ -38,6 +38,11 @@ jobs:
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 
+            # Some Blacksmith hosts do not start the Docker daemon for a job that declares no
+            # service containers, so start it here and wait until it answers.
+            -   name: Start Docker
+                run: sudo systemctl start docker && timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
+
             # wp-env pulls these images when it starts, and pulling them is part of the time that
             # step takes. .wp-env.json sets no PHP version, so wp-env uses the default tags. Started
             # now, in the background, the download overlaps with the steps in between.

@@ -1,5 +1,9 @@
 == Changelog ==
 
+= [4.21.0.1] 2026-12-11 =
+
+* Security - Improved how Stripe connection settings are saved.
+
 = [4.21.0] 2026-12-10 =
 
 * Enhancement - Developers can now change the SEPA and BECS mandate acceptance text for each donation form.

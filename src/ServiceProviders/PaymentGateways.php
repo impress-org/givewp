@@ -36,6 +36,8 @@ use Give\PaymentGateways\Stripe\Controllers\SetDefaultStripeAccountController;
 use Give\PaymentGateways\Stripe\DonationFormElements;
 use Give\PaymentGateways\Stripe\DonationFormSettingPage;
 use Give\PaymentGateways\Stripe\Repositories\AccountDetail as AccountDetailRepository;
+use Give\PaymentGateways\Stripe\SecretKeys\SecretKeyStorage;
+use Give\PaymentGateways\Stripe\SecretKeys\UnreadableSecretKeys;
 use Give\PaymentGateways\Stripe\Webhooks\Controllers\EnsureWebhookEndpointsController;
 use Give\PaymentGateways\Stripe\Webhooks\Controllers\ManageWebhookEndpointsController;
 use Give\PaymentGateways\Stripe\Webhooks\WebhookHealthMonitor;
@@ -89,6 +91,7 @@ class PaymentGateways implements ServiceProvider
     }
 
     /**
+     * @since 4.21.0.1 Register the Stripe secret key hooks.
      * @since 4.20.0 Register the Stripe webhook setup hooks.
      *
      * @inheritDoc
@@ -107,6 +110,7 @@ class PaymentGateways implements ServiceProvider
         $this->registerMigrations();
         $this->registerStripeCustomFields();
         $this->registerStripeWebhookHooks();
+        $this->registerStripeSecretKeyHooks();
         $this->registerPayPalCommerceHooks();
     }
 
@@ -238,6 +242,41 @@ class PaymentGateways implements ServiceProvider
             'renderSetupField'
         );
         Hooks::addAction('give_daily_scheduled_events', WebhookHealthMonitor::class);
+    }
+
+    /**
+     * Register the hooks that store the Stripe secret keys encrypted and handle keys that cannot be decrypted.
+     *
+     * @since 4.21.0.1
+     */
+    private function registerStripeSecretKeyHooks()
+    {
+        Hooks::addFilter('pre_update_option_give_settings', SecretKeyStorage::class, 'encryptSettings', 10, 2);
+        Hooks::addFilter(
+            'give_get_option_' . SecretKeyStorage::ACCOUNTS_SETTING,
+            SecretKeyStorage::class,
+            'decryptAccounts'
+        );
+
+        foreach (SecretKeyStorage::FIELDS as $field) {
+            Hooks::addFilter("give_get_option_{$field}", SecretKeyStorage::class, 'decryptKey', 10, 2);
+        }
+
+        Hooks::addAction('admin_init', SecretKeyStorage::class, 'encryptStoredKeys');
+        Hooks::addAction('give_daily_scheduled_events', SecretKeyStorage::class, 'encryptStoredKeys');
+        /* 1001 runs after give_import_core_settings_merge_data() at 1000. */
+        Hooks::addFilter('give_import_core_settings_data', SecretKeyStorage::class, 'keepHostKeys', 1001, 3);
+
+        Hooks::addFilter('give_enabled_payment_gateways', UnreadableSecretKeys::class, 'removeStripeGateways', 99, 2);
+        Hooks::addFilter(
+            'givewp_donation_form_enabled_gateways',
+            UnreadableSecretKeys::class,
+            'removeStripeGateways',
+            99,
+            2
+        );
+        Hooks::addAction('admin_init', UnreadableSecretKeys::class, 'notify');
+        Hooks::addAction('give_daily_scheduled_events', UnreadableSecretKeys::class, 'notify');
     }
 
     /**
