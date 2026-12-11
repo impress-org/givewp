@@ -33,7 +33,7 @@ class ListDonors extends Endpoint
     /**
      * @inheritDoc
      *
-     * @since TBD Accept a list of campaign IDs, add the donorType parameter, the withCount parameter and the count route.
+     * @since 4.21.0 Accept a list of campaign IDs, add the donorType parameter, the withCount parameter and the count route.
      * @since 4.12.0 Add format parameter to start and end dates, replacing custom validation callback
      */
     public function registerRoute()
@@ -146,7 +146,7 @@ class ListDonors extends Endpoint
     }
 
     /**
-     * @since TBD Load the latest donation dates for the whole page and pass them to the list table, and skip the total when the request sends withCount=false.
+     * @since 4.21.0 Load the latest donation dates for the whole page and pass them to the list table, and skip the total when the request sends withCount=false.
      * @since 2.24.0 Change this to use the new ListTable class
      * @since 2.20.0
      *
@@ -184,7 +184,7 @@ class ListDonors extends Endpoint
     /**
      * The total and page count, or only whether another page follows when the request skips the total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaging(bool $hasNextPage): array
     {
@@ -199,7 +199,7 @@ class ListDonors extends Endpoint
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -209,7 +209,7 @@ class ListDonors extends Endpoint
     }
 
     /**
-     * @since TBD Read one more row when the request skips the total.
+     * @since 4.21.0 Read one more row when the request skips the total.
      * @since 2.24.0 Replace Query Builder with Donors model
      * @since 2.21.0
      *
@@ -256,7 +256,7 @@ class ListDonors extends Endpoint
     }
 
     /**
-     * @since TBD Accept several campaign IDs, filter by donorType, and group the name and email search so other filters apply to every match.
+     * @since 4.21.0 Accept several campaign IDs, filter by donorType, and group the name and email search so other filters apply to every match.
      * @since 2.24.0 Replace Query Builder with Donors model
      * @since 2.21.0
      *

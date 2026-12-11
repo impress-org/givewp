@@ -34,9 +34,9 @@ const fetchUrl = <Response>(url: string) => apiFetch<Response>({url});
  * Pass `{keepPreviousData: false}` for data that must never show the answer of another request, such as a
  * count: while the request changes, `data` is then `undefined`.
  *
- * @since TBD Accept `keepPreviousData`.
- * @since TBD Return `isValidating`.
- * @since TBD
+ * @since 4.21.0 Accept `keepPreviousData`.
+ * @since 4.21.0 Return `isValidating`.
+ * @since 4.21.0
  */
 export default function useListTableQuery<Response>(
     endpoint: string | null,

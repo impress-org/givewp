@@ -3,7 +3,7 @@ import GiveMark from '../GiveMark';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface ListTableEmptyStateProps {
     message: string;
@@ -17,7 +17,7 @@ export interface ListTableEmptyStateProps {
  * What the list shows in place of rows when there are none to show: a filter that matches nothing,
  * or a request that failed. A site with no records at all keeps the screen's onboarding blank slate.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTableEmptyState({
     message,

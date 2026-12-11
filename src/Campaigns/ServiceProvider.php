@@ -13,7 +13,6 @@ use Give\Campaigns\Actions\CreateDefaultCampaignForm;
 use Give\Campaigns\Actions\FormInheritsCampaignGoal;
 use Give\Campaigns\Actions\LoadCampaignAdminOptions;
 use Give\Campaigns\Actions\PreventDeleteDefaultForm;
-use Give\Campaigns\Actions\ReplaceGiveFormsCptLabels;
 use Give\Campaigns\Actions\UnarchiveCampaignFormAsPublishStatus;
 use Give\Campaigns\ListTable\Routes\DeleteCampaignListTable;
 use Give\Campaigns\ListTable\Routes\GetCampaignsListTable;
@@ -61,7 +60,7 @@ class ServiceProvider implements ServiceProviderInterface
     public function boot(): void
     {
         $this->registerMenus();
-        $this->replaceGiveFormsCptLabels();
+        $this->registerAdminBarItems();
         $this->registerActions();
         $this->setupCampaignPages();
         $this->registerMigrations();
@@ -175,11 +174,12 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.0 Renamed from replaceGiveFormsCptLabels(). Donation forms keep their own labels, and campaigns get their own item in the admin bar's "New" menu.
      * @since 4.0.0
      */
-    private function replaceGiveFormsCptLabels()
+    private function registerAdminBarItems()
     {
-        Hooks::addFilter('give_forms_labels', ReplaceGiveFormsCptLabels::class);
+        Hooks::addAction('admin_bar_menu', Actions\AddAdminBarNewContentItems::class, '__invoke', 80);
     }
 
     /**
@@ -194,7 +194,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD The "Forms" tab data is localized by LoadCampaignDetailsAssets.
+     * @since 4.21.0 The "Forms" tab data is localized by LoadCampaignDetailsAssets.
      * @since 4.0.0
      */
     private function setupCampaignForms()
@@ -250,7 +250,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD Refresh the cache when a donation leaves the complete statuses.
+     * @since 4.21.0 Refresh the cache when a donation leaves the complete statuses.
      * @since 4.14.0 dispatch cache campaign data action when donation is deleted
      * @since 4.13.1 added givewp_campaigns_merged hook
      * @since 4.8.0
@@ -283,7 +283,7 @@ class ServiceProvider implements ServiceProviderInterface
      * The test mode stats cache is dropped, not refreshed, when a donation or subscription changes. It is
      * cleared whatever the current mode: a test donation can change while the site is live.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function clearTestModeStatsOnChanges(): void
     {

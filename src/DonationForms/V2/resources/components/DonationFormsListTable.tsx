@@ -55,7 +55,7 @@ const campaignFormFilters = donationFormFilters({withCampaign: false});
 /**
  * "Default" is the default form of a campaign, so only a campaign's Forms tab marks it.
  *
- * @since TBD Show the "Default" tag only on a campaign's Forms tab.
+ * @since 4.21.0 Show the "Default" tag only on a campaign's Forms tab.
  * @since 4.6.0 add option based form editor enabled check.
  */
 const titleColumnFilters = (showDefaultTag: boolean): Array<ColumnFilterConfig> => [
@@ -107,11 +107,11 @@ const ListTableBlankSlate = (
 );
 
 /**
- * @since TBD Show the default form and upgraded form tips as notices above the list, not floating balloons.
- * @since TBD Offer "Switch to Legacy View" in the list's view menu, not in the header.
- * @since TBD Take the campaign as a prop: it fixes the request's campaign and replaces the Campaign filter, in place of reading the address.
- * @since TBD Pass the filter declaration in place of the filter settings.
- * @since TBD Pass the actions as data; Trash, Delete and Edit author or status move from bulk actions into them. Take the screen config: the standalone list uses its own, an embedded list only the one it is given.
+ * @since 4.21.0 Show the default form and upgraded form tips as notices above the list, not floating balloons.
+ * @since 4.21.0 Offer "Switch to Legacy View" in the list's view menu, not in the header.
+ * @since 4.21.0 Take the campaign as a prop: it fixes the request's campaign and replaces the Campaign filter, in place of reading the address.
+ * @since 4.21.0 Pass the filter declaration in place of the filter settings.
+ * @since 4.21.0 Pass the actions as data; Trash, Delete and Edit author or status move from bulk actions into them. Take the screen config: the standalone list uses its own, an embedded list only the one it is given.
  */
 export default function DonationFormsListTable({
     entity,

@@ -37,7 +37,7 @@ class GetEventsListTable
     /**
      * @inheritDoc
      *
-     * @since TBD Add the withCount parameter and the count route.
+     * @since 4.21.0 Add the withCount parameter and the count route.
      * @since 4.14.0 update permission capability to use facade
      * @since 3.20.0 Set the permission callback to "read".
      * @since 3.6.0
@@ -109,7 +109,7 @@ class GetEventsListTable
     }
 
     /**
-     * @since TBD Load the ticket sales for the whole page and pass them to the list table, and skip the total when the request sends withCount=false.
+     * @since 4.21.0 Load the ticket sales for the whole page and pass them to the list table, and skip the total when the request sends withCount=false.
      * @since 3.6.0
      */
     public function handleRequest(WP_REST_Request $request): WP_REST_Response
@@ -142,7 +142,7 @@ class GetEventsListTable
     /**
      * The total and page count, or only whether another page follows when the request skips the total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaging(bool $hasNextPage): array
     {
@@ -157,7 +157,7 @@ class GetEventsListTable
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -167,7 +167,7 @@ class GetEventsListTable
     }
 
     /**
-     * @since TBD Read one more row when the request skips the total.
+     * @since 4.21.0 Read one more row when the request skips the total.
      * @since 3.6.0
      */
     public function getEvents(): array
@@ -208,7 +208,7 @@ class GetEventsListTable
     }
 
     /**
-     * @since TBD Group the two search columns, so another filter applies to both.
+     * @since 4.21.0 Group the two search columns, so another filter applies to both.
      * @since 3.6.0
      */
     private function getWhereConditions(QueryBuilder $query): QueryBuilder

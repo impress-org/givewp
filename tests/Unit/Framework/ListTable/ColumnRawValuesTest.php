@@ -10,12 +10,12 @@ use Give\Framework\Models\Model;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class ColumnRawValuesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRowCarriesRawValuesNextToTheCells(): void
     {
@@ -29,7 +29,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testColumnThatThrowsHasNoRawValue(): void
     {
@@ -44,7 +44,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRowWithoutRawValuesHasNoKey(): void
     {
@@ -55,7 +55,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSchemaDeclaresTheKind(): void
     {
@@ -69,7 +69,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function model(): Model
     {
@@ -78,7 +78,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function tableWith(ModelColumn ...$columns): ListTable
     {
@@ -110,7 +110,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function moneyColumn(): ModelColumn
     {
@@ -143,7 +143,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function textColumn(): ModelColumn
     {
@@ -166,7 +166,7 @@ class ColumnRawValuesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function throwingColumn(): ModelColumn
     {

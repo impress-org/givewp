@@ -1,5 +1,0 @@
-significance: patch
-type: fix
-entry: Restored the loading of GiveWP during uninstall by correcting the include
-  path in uninstall.php.
-timestamp: 2026-12-02T14:19:11.495Z

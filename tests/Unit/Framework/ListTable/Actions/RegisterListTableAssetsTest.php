@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Actions\RegisterListTableAssets;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class RegisterListTableAssetsTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -21,7 +21,7 @@ class RegisterListTableAssetsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRegistersTheSharedChunkInTheFooter(): void
     {

@@ -7,7 +7,7 @@ import styles from '../style.module.scss';
 import {createInterpolateElement} from '@wordpress/element';
 
 /**
- * @since TBD Show a failed upgrade in the dialog instead of a browser alert.
+ * @since 4.21.0 Show a failed upgrade in the dialog instead of a browser alert.
  */
 export default function FeatureNoticeDialog({isUpgrading, isEditing, handleClose}) {
     const {supportedAddons, supportedGateways, migrationApiRoot, apiNonce} = window.GiveDonationForms;

@@ -7,7 +7,12 @@ use Give\Donations\Repositories\DonationRepository;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\PaymentGateways\Gateways\Stripe\Traits\CanSetupStripeApp;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Contracts\EventListener;
+use Give\PaymentGateways\Gateways\Stripe\Webhooks\Exceptions\RetryableEventFetchException;
 use Stripe\Event;
+use Stripe\Exception\ApiConnectionException;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\RateLimitException;
+use Stripe\Exception\UnexpectedValueException;
 
 /**
  * @since 2.21.0
@@ -36,6 +41,7 @@ abstract class StripeEventListener implements EventListener
      *
      * For Stripe Connect accounts, we need to pass the connected account ID to retrieve the event from the correct account, not the platform account.
      *
+     * @since 4.21.0 Distinguish retryable event fetch failures.
      * @since 4.19.1 Escape exception message.
      * 4.14.1 Added $formId parameter and stripe_account option for Stripe Connect support
      * @since 2.21.0
@@ -48,13 +54,44 @@ abstract class StripeEventListener implements EventListener
      */
     protected function getEventFromStripe($eventId, $formId = null)
     {
-        try {
-            $options = $this->getStripeConnectOptions($formId);
+        $options = $this->getStripeConnectOptions($formId);
 
+        try {
             return Event::retrieve($eventId, $options);
         } catch (\Exception $e) {
-            throw new Exception($e->getMessage()); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- propagates to Give_Stripe_Webhooks::listen(), which embeds it in the raw webhook HTTP response via exit($message); pre-existing unescaped behavior, and the webhook client is Stripe's server, not a browser.
+            if ($this->isRetryableFetchFailure($e)) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $e is the previous exception, not output.
+                throw new RetryableEventFetchException('Unable to retrieve the Stripe webhook event.', 0, $e);
+            }
+
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The webhook controller escapes the response body.
+            throw new Exception($e->getMessage(), 0, $e);
         }
+    }
+
+    /**
+     * @since 4.21.0
+     */
+    private function isRetryableFetchFailure(\Exception $exception): bool
+    {
+        if ($exception instanceof ApiConnectionException || $exception instanceof RateLimitException) {
+            return true;
+        }
+
+        if ($exception instanceof ApiErrorException) {
+            $status = $exception->getHttpStatus();
+        } elseif ($exception instanceof UnexpectedValueException) {
+            $status = $exception->getCode();
+
+            // The SDK can lose the HTTP status when the response has no Stripe error object.
+            if ($status === 0 || ($status >= 200 && $status < 300)) {
+                return true;
+            }
+        } else {
+            return false;
+        }
+
+        return $status === 429 || ($status >= 500 && $status < 600);
     }
 
     /**

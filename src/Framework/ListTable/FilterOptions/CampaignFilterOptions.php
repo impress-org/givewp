@@ -9,12 +9,12 @@ use Give\Framework\QueryBuilder\QueryBuilder;
 /**
  * Every campaign, in any status.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class CampaignFilterOptions extends AbstractFilterOptionSource
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function currentUserCanView(): bool
     {
@@ -22,7 +22,7 @@ class CampaignFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function query(): QueryBuilder
     {
@@ -30,7 +30,7 @@ class CampaignFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function idColumn(): string
     {
@@ -38,7 +38,7 @@ class CampaignFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function labelColumn(): string
     {

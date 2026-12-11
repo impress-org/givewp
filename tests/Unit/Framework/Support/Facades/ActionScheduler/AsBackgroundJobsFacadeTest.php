@@ -8,7 +8,7 @@ use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class AsBackgroundJobsFacadeTest extends TestCase
 {
@@ -19,7 +19,7 @@ class AsBackgroundJobsFacadeTest extends TestCase
     private const GROUP = 'givewp_test_group';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -29,7 +29,7 @@ class AsBackgroundJobsFacadeTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testScheduleRecurringActionSchedulesOnce(): void
     {
@@ -40,7 +40,7 @@ class AsBackgroundJobsFacadeTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testScheduleSingleActionSchedulesOncePerHookAndGroup(): void
     {
@@ -51,7 +51,7 @@ class AsBackgroundJobsFacadeTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function pendingActions(): int
     {

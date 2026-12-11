@@ -203,7 +203,7 @@ test.describe('Donations list', () => {
         await expect(rowById(page, inCampaign)).toHaveCount(0);
 
         await rowById(page, standalone).getByRole('checkbox').check();
-        await expect(selectionBar(page)).toContainText('1 Item selected');
+        await expect(selectionBar(page)).toContainText('1 item selected');
 
         // The action is read, not run: the confirmation lists what it would apply to, then it is cancelled.
         await selectionBar(page).getByRole('button', {name: 'Resend Email Receipts'}).click();
@@ -213,7 +213,7 @@ test.describe('Donations list', () => {
         await expect(dialog).not.toContainText(String(inCampaign));
 
         await dialog.getByRole('button', {name: 'Cancel'}).click();
-        await expect(selectionBar(page)).toContainText('1 Item selected');
+        await expect(selectionBar(page)).toContainText('1 item selected');
     });
 });
 
@@ -336,7 +336,7 @@ test.describe('Donations list behavior', () => {
         await rowById(page, first).getByRole('checkbox').check();
         await rowById(page, second).getByRole('checkbox').check();
 
-        await expect(selectionBar(page)).toContainText('2 Items selected');
+        await expect(selectionBar(page)).toContainText('2 items selected');
         await expect(selectionBar(page).getByRole('button', {name: 'Trash'})).toBeVisible();
         await expect(selectionBar(page).getByRole('button', {name: 'Restore'})).toHaveCount(0);
     });
@@ -483,6 +483,8 @@ test.describe('Donations list view in the address', () => {
     test('keeps the search on reload of the same tab', async ({page, admin}) => {
         await visitDonations(page, admin);
         await search(page, 'Eve');
+        // The address is written just after the request leaves, so wait for it before reloading.
+        await expect(page).toHaveURL(/[?&]give-search=Eve/);
 
         await page.reload();
         await expect(listTable(page).getByRole('searchbox')).toHaveValue('Eve');
@@ -782,6 +784,31 @@ test.describe('Donations list money and dates', () => {
     });
 });
 
+test.describe('Donations list row links', () => {
+    expectNoBrowserDialogs();
+
+    test('the amount leads the row and opens the donation, the donor opens the donor', async ({page, admin, requestUtils}) => {
+        // A stored layout can reorder or hide the columns read below.
+        await resetLayout(requestUtils, 'donations');
+
+        const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
+
+        // The seeded donation is a test one, so ask for test mode whatever the site's mode is.
+        await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
+
+        const donation = rowById(page, donationId);
+        await expectCell(donation, 'Amount', MONEY);
+        // The first cell after the checkbox is the amount.
+        await expect(donation.locator('td').nth(1).getByRole('link')).toHaveAttribute(
+            'href',
+            new RegExp(`page=give-payment-history&id=${donationId}$`)
+        );
+        await expect(
+            donation.getByRole('link', {name: `${SEEDED_FIRST_NAME} ${SEEDED_LAST_NAME}`})
+        ).toHaveAttribute('href', /page=give-donors&view=overview&id=\d+$/);
+    });
+});
+
 test.describe('Donations list notices', () => {
     expectNoBrowserDialogs();
 
@@ -925,7 +952,9 @@ test.describe('Donations list on narrow screens', () => {
         const tops: number[] = [];
 
         for (const part of parts) {
-            if ((await part.count()) > 0) {
+            // The notice area is always in the page and is hidden while it has nothing to show, for
+            // example when every recommendation is dismissed because its add-on is active.
+            if (await part.first().isVisible()) {
                 tops.push(await topOf(part.first()));
             }
         }

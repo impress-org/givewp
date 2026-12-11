@@ -7,12 +7,12 @@ use Give\Tests\TestCase;
 use WP_Error;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableLayoutValidatorTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testReturnsTheNormalizedLayoutInAFixedKeyOrder(): void
     {
@@ -37,7 +37,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAcceptsALayoutWithOnlyTheVersion(): void
     {
@@ -45,7 +45,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDropsEmptyVisibilityAndOrderBecauseTheyMeanNoStoredChoice(): void
     {
@@ -56,7 +56,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAcceptsEveryDensity(): void
     {
@@ -71,7 +71,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAcceptsPageSizesAtTheBounds(): void
     {
@@ -85,7 +85,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAcceptsFiftyEntries(): void
     {
@@ -103,7 +103,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider invalidLayouts
      *
@@ -119,7 +119,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function invalidLayouts(): array
     {
@@ -162,7 +162,7 @@ class ListTableLayoutValidatorTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */

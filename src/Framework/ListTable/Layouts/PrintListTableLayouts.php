@@ -12,7 +12,7 @@ use Give\Framework\ListTable\Actions\RegisterListTableAssets;
  * pages. Each record is checked again before it is printed, so a record changed outside the route
  * never reaches the page.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class PrintListTableLayouts
 {
@@ -32,7 +32,7 @@ class PrintListTableLayouts
     private $validator;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __construct(
         ListTableScreens $screens,
@@ -45,7 +45,7 @@ class PrintListTableLayouts
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __invoke(): void
     {
@@ -66,7 +66,7 @@ class PrintListTableLayouts
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, array>
      */

@@ -84,7 +84,7 @@ class ProductRecommendationsRoute implements RestRoute
     }
 
     /**
-     * @since TBD Return an error when the dismissal was not saved.
+     * @since 4.21.0 Return an error when the dismissal was not saved.
      * @since 2.27.1
      *
      * @param WP_REST_Request $request

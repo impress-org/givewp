@@ -5,12 +5,12 @@ namespace Give\Tests\TestTraits;
 /**
  * Runs code with the number separators of another locale, the way a user locale of de_DE would set them.
  *
- * @since TBD
+ * @since 4.21.0
  */
 trait SwitchesNumberSeparators
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return mixed What the callback returns.
      */

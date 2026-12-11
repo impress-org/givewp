@@ -4,7 +4,7 @@ import type {ListTableFieldRoles, ListTableScreen} from '@givewp/components/List
  * On narrow screens each donation is a card with its type as the title, the amount under it, then the
  * status, the date and the campaign. The tab has no donor column, so the card needs its own fields.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const fieldRoles: ListTableFieldRoles = {
     primary: 'subscriptionDonationType',
@@ -15,8 +15,8 @@ const fieldRoles: ListTableFieldRoles = {
 /**
  * The Donations tab of a subscription remembers its layout. As an embedded table it never touches the URL.
  *
- * @since TBD Add the card fields.
- * @since TBD
+ * @since 4.21.0 Add the card fields.
+ * @since 4.21.0
  */
 const listTableScreen: ListTableScreen = {key: 'subscription-donations', fieldRoles};
 

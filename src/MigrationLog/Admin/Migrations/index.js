@@ -1,6 +1,13 @@
 import {useState} from 'react';
 import classNames from 'classnames';
-import {Button, Card, Label, Modal, Notice, Pagination, Spinner, Table} from '@givewp/components';
+import Button from '@givewp/components/Button';
+import Card from '@givewp/components/Card';
+import Label from '@givewp/components/Label';
+import Modal from '@givewp/components/Modal';
+import Notice from '@givewp/components/Notice';
+import Pagination from '@givewp/components/Pagination';
+import Spinner from '@givewp/components/Spinner';
+import Table from '@givewp/components/Table';
 import API, {getEndpoint, useMigrationFetcher} from './api';
 
 import styles from './styles.module.scss';

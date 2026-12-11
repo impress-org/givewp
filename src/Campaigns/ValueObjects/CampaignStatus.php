@@ -6,7 +6,7 @@ use Give\Framework\ListTable\StatusVocabulary;
 use Give\Framework\Support\ValueObjects\Enum;
 
 /**
- * @since TBD Add labels(), label() and vocabulary().
+ * @since 4.21.0 Add labels(), label() and vocabulary().
  * @since 4.0.0
  *
  * Statuses copied from https://github.com/impress-org/give-peer-to-peer/blob/develop/src/P2P/ValueObjects/Status.php
@@ -37,7 +37,7 @@ class CampaignStatus extends Enum
     const FAILED = 'failed';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, string>
      */
@@ -55,7 +55,7 @@ class CampaignStatus extends Enum
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function label(): string
     {
@@ -66,7 +66,7 @@ class CampaignStatus extends Enum
      * The filter offers only Active and Archived, the two statuses an admin can set in the interface.
      * Inactive, Draft, Pending, Processing and Failed show as badges but the filter does not offer them.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function vocabulary(): StatusVocabulary
     {

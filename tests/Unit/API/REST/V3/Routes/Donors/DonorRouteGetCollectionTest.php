@@ -834,7 +834,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD Add test-mode donations so MariaDB plans the campaign filter the same way on every run.
+     * @since 4.21.0 Add test-mode donations so MariaDB plans the campaign filter the same way on every run.
      * @since 4.14.0 Update createdAt comparison to expect string format instead of DateTime object
      * @since 4.0.0
      *
@@ -1121,7 +1121,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function createTestModeDonations(int $campaignId, int $count): void
     {

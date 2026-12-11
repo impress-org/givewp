@@ -9,15 +9,15 @@ import type {FilterDeclaration, StatusVocabularyEntry} from '../filters/types';
  * What a column holds, as `ColumnKind` names it on the server. The narrow layout reads it to pick the
  * card fields of a screen that declares no field roles.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ColumnKind = 'money' | 'date' | 'count' | 'text' | 'status';
 
 /**
  * A column of a list table, as `ModelColumn::toArray()` sends it.
  *
- * @since TBD Add `kind`.
- * @since TBD
+ * @since 4.21.0 Add `kind`.
+ * @since 4.21.0
  */
 export interface Column {
     id: string;
@@ -31,12 +31,12 @@ export interface Column {
  * One row of a list table. Cells are server-rendered HTML keyed by column id; some screens add raw
  * values (`name`, `titleRaw`, `status_raw`, …).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableItem = {id: string | number; [columnId: string]: unknown};
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableResponse = {
     items: ListTableItem[];
@@ -52,7 +52,7 @@ export type ListTableResponse = {
  * The request parameters of a list endpoint, in the shape the screens' `isVisible` rules read.
  * Arrays are joined with commas only when the request URL is built.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableParameters = Record<string, string | number | boolean | Array<string | number> | undefined>;
 
@@ -63,7 +63,7 @@ export type ListTableParameters = Record<string, string | number | boolean | Arr
  *
  * @deprecated Use `FilterDeclaration` and the `filters` prop.
  *
- * @since TBD Remove the grouped `filterby` type; mapped onto filter declarations.
+ * @since 4.21.0 Remove the grouped `filterby` type; mapped onto filter declarations.
  */
 export interface FilterConfig {
     // required
@@ -85,7 +85,7 @@ export interface ColumnFilterConfig {
 /**
  * What a custom bulk action's own dialog can ask of the list, after it has changed records.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type BulkActionDialogContext = {
     refresh: () => Promise<unknown>;
@@ -141,7 +141,7 @@ export type BulkActionsConfig =
 /**
  * What an action did, counted from whatever the action endpoint replied.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ActionOutcome = {
     changed: number;
@@ -156,14 +156,14 @@ export type ActionOutcome = {
 /**
  * Shows the result of an action on the page: a snackbar for what changed, a notice for what failed.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ReportOutcome = (outcome: ActionOutcome, actionLabel?: string) => void;
 
 /**
  * What running an action needs from the page: show the result, clear the selection, reload.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ListActionContext = {
     report: ReportOutcome;
@@ -181,7 +181,7 @@ export type ListActionContext = {
  * Exactly one of `href`, `run`, `RenderModal` or `Dialog`. `run` and `confirm.body` get one item from
  * a row's menu and the eligible selected items from the selection bar.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface ListTableRowAction<Item extends ListTableItem = ListTableItem> {
     id: string;
@@ -210,7 +210,7 @@ export interface ListTableRowAction<Item extends ListTableItem = ListTableItem> 
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableActionDialogProps<Item extends ListTableItem = ListTableItem> = {
     items: Item[];
@@ -223,7 +223,7 @@ export type ListTableActionDialogProps<Item extends ListTableItem = ListTableIte
 /**
  * The arguments today's row-actions render function receives.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LegacyRowActionArgs = {
     data: ListTableResponse | undefined;
@@ -238,7 +238,7 @@ export type LegacyRowActionArgs = {
 /**
  * Today's row-actions input: a function that renders the actions of one row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LegacyRowActions = (args: LegacyRowActionArgs) => ReactNode;
 
@@ -246,7 +246,7 @@ export type LegacyRowActions = (args: LegacyRowActionArgs) => ReactNode;
  * One stat tile of a list screen, keyed in `statsConfig` by the key the stats endpoint sends.
  * The server formats the value, so there is no currency here.
  *
- * @since TBD Move here from `ListTableStats`; remove `currency`; add `filter`; `upgrade` also accepts `false`.
+ * @since 4.21.0 Move here from `ListTableStats`; remove `currency`; add `filter`; `upgrade` also accepts `false`.
  * @since 4.10.0
  */
 export type StatConfig = {
@@ -271,7 +271,7 @@ export type StatConfig = {
 /**
  * The test-mode switch in the page header, and the badge next to the title while it is on.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type TestModeToggle = {
     /** The header badge text, "Test mode". */
@@ -283,7 +283,7 @@ export type TestModeToggle = {
 /**
  * "Switch to Legacy View" in the list's "More view options" menu, for a screen that has a legacy screen.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LegacyViewSwitch = {
     /** The accessible name of the menu item, when it should say more than "Switch to Legacy View". */
@@ -293,9 +293,9 @@ export type LegacyViewSwitch = {
 };
 
 /**
- * @since TBD Add `legacyView`.
- * @since TBD Deprecate `filterSettings`; it is mapped onto filter declarations.
- * @since TBD Add `filters`, `scope`, `testModeToggle` and `apiSettings.table.statuses`.
+ * @since 4.21.0 Add `legacyView`.
+ * @since 4.21.0 Deprecate `filterSettings`; it is mapped onto filter declarations.
+ * @since 4.21.0 Add `filters`, `scope`, `testModeToggle` and `apiSettings.table.statuses`.
  * @since 2.24.0
  */
 export interface ListTablePageProps {
@@ -321,26 +321,26 @@ export interface ListTablePageProps {
      * Pass `filters`, `scope` and `testModeToggle` instead. The grouped `filterby` type is no longer
      * supported and is skipped.
      *
-     * @since TBD Mapped onto filter declarations; `filterby` is skipped.
+     * @since 4.21.0 Mapped onto filter declarations; `filterby` is skipped.
      */
     filterSettings?: FilterConfig[];
     paymentMode?: boolean;
     listTableBlankSlate: ReactNode;
     /**
      * @deprecated Pass `recommendations`. If given, it renders last in the notice area, in its old wrapper.
-     * @since TBD
+     * @since 4.21.0
      */
     productRecommendation?: ReactNode;
-    /** @since TBD */
+    /** @since 4.21.0 */
     notices?: ListTableNotice[];
     /**
      * Called with the rows on the page whenever they change. A screen reads them to show a notice that depends on
      * the records (the notice itself must carry no record data).
      *
-     * @since TBD
+     * @since 4.21.0
      */
     onItemsChange?: (items: ListTableItem[]) => void;
-    /** @since TBD */
+    /** @since 4.21.0 */
     recommendations?: ListTableRecommendations;
     columnFilters?: Array<ColumnFilterConfig>;
     banner?: () => ReactNode;
@@ -354,14 +354,14 @@ export interface ListTablePageProps {
      * - present on a standalone page: the view is kept in the URL and the search term in the tab's history.
      * - present with `contentMode` (a list in a details page tab): the URL and history are never touched.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     screen?: ListTableScreen;
     /**
      * The entity's filter declaration: Give's filter bar and labeled search. When set,
      * `filterSettings` is not read.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     filters?: FilterDeclaration[];
     /**
@@ -369,22 +369,22 @@ export interface ListTablePageProps {
      * tab). Sent with every request; never a control, a chip or a URL parameter, and never reset.
      * Also honored without `filters`, where it goes over the scope from hidden `filterSettings`.
      *
-     * @since TBD Honored without `filters` too.
-     * @since TBD
+     * @since 4.21.0 Honored without `filters` too.
+     * @since 4.21.0
      */
     scope?: Record<string, string | number>;
     /**
      * The test-mode switch and badge in the header. Used with `filters`; with the deprecated
      * `filterSettings` the `toggle` setting adds it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     testModeToggle?: TestModeToggle;
     /**
      * Offers "Switch to Legacy View" in the list's "More view options" menu. Only for a screen that
      * has a legacy screen; never in the page header.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     legacyView?: LegacyViewSwitch;
 }

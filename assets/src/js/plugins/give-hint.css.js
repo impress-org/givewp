@@ -14,7 +14,7 @@ jQuery.fn.giveHintCss = function( action, settings ) {
 				return;
 			}
 
-			$this.after( '<span class="give-hint-tooltip-js hint--top hint--medium" aria-label="' + label + '"></span>' );
+			$this.after( jQuery( '<span class="give-hint-tooltip-js hint--top hint--medium"></span>' ).attr( 'aria-label', label ) );
 			$tooltip = $this.next();
 
 			$tooltip.css( {
@@ -56,12 +56,12 @@ jQuery( document ).ready( function( $ ) {
 		if ( ! tooltip.is( '[class*="hint"]' ) ) {
 			let classes = tooltip.attr( 'class' ),
 				icon_classes = [],
-				label_length = tooltip.data( 'tooltip' ).split( ' ' ).length;
+				label_length = String( tooltip.data( 'tooltip' ) ).split( ' ' ).length;
 
 			if ( classes ) {
-				classes = classes.split( ' ' );
-				icon_classes = $.grep( classes, function( item ) {
-					return ( -1 !== item.indexOf( 'give-icon' ) );
+				// Only a plain icon class name is moved to the icon element.
+				icon_classes = String( classes ).split( /\s+/ ).filter( function( item ) {
+					return /^give-icon[\w-]*$/.test( item );
 				} );
 
 				if ( icon_classes.length ) {
@@ -72,7 +72,7 @@ jQuery( document ).ready( function( $ ) {
 					tooltip.removeClass( icon_classes );
 
 					// Add icon.
-					tooltip.append( '<i class="' + icon_classes + '"></i>' );
+					tooltip.append( $( '<i></i>' ).attr( 'class', icon_classes ) );
 				}
 			}
 

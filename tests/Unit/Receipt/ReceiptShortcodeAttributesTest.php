@@ -11,12 +11,12 @@ use Give\Tests\TestCase;
  * @covers ::give_decode_receipt_shortcode_atts
  * @covers ::give_receipt_shortcode
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class ReceiptShortcodeAttributesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testKeepsTranslatedTextEncodedAsJsonEscapes(): void
     {
@@ -28,7 +28,7 @@ final class ReceiptShortcodeAttributesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStripsTagsHiddenInJsonEscapes(): void
     {
@@ -39,7 +39,7 @@ final class ReceiptShortcodeAttributesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSanitizesNestedValues(): void
     {
@@ -53,7 +53,7 @@ final class ReceiptShortcodeAttributesTest extends TestCase
      * Decodes the attributes as give_get_receipt() does and returns the receipt arguments
      * give_receipt_shortcode() settles on.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function renderReceiptWith(string $shortcodeAtts): array
     {

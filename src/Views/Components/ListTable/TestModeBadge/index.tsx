@@ -29,7 +29,7 @@ function FlaskIcon() {
 /**
  * The outline badge that shows while a screen is in test mode: a flask and the word.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function TestModeBadge({label}: TestModeBadgeProps) {
     return (

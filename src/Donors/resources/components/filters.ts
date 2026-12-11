@@ -8,7 +8,7 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  *
  * Call it at module level or memoize the result: a new array on every render recomputes what depends on it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function donorFilters({recurringDonationsEnabled}: {recurringDonationsEnabled: boolean}): FilterDeclaration[] {
     const filters: FilterDeclaration[] = [
@@ -61,7 +61,7 @@ export function donorFilters({recurringDonationsEnabled}: {recurringDonationsEna
 /**
  * The Donors list filters for this site, built once.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const donorsFilters: FilterDeclaration[] = donorFilters({
     recurringDonationsEnabled: Boolean(window.GiveDonors?.recurringDonationsEnabled),

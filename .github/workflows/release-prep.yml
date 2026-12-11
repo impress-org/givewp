@@ -63,9 +63,11 @@ jobs:
             # again for a version that already shipped changes nothing. Before the tag, preparing the
             # same version again only compiles what the branch gained since (new TBDs, new changelog
             # entries), which is what a retry is for.
-            # Pinned to a commit of plugin-toolbox main; the check is from its PR #12, the branch check from
-            # its PR #8. Switch to @v1 once plugin-toolbox publishes a release.
-            -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@c71c3832596c732ef5021c0183b1d65139aacb29
+            # The action is pinned to the last commit of stellarwp/plugin-toolbox#41. At that commit, the job
+            # summary has a link to the commit that the action made and a link to the release branch. The tag
+            # check comes from stellarwp/plugin-toolbox#12, and the branch check from
+            # stellarwp/plugin-toolbox#8. Switch to @v1 once plugin-toolbox publishes a release.
+            -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     branch: ${{ inputs.branch }}
                     version: ${{ inputs.version }}

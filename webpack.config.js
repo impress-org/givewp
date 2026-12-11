@@ -3,6 +3,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const RtlCssPlugin = require('rtlcss-webpack-plugin');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
@@ -173,6 +174,9 @@ const alias = {
      */
     '@emotion/react': path.resolve(__dirname, 'node_modules/@emotion/react'),
     '@emotion/cache': path.resolve(__dirname, 'node_modules/@emotion/cache'),
+    // Chosen's CSS names its sprites without a path, which the newer CSS loader no longer resolves.
+    'chosen-sprite.png$': path.resolve(__dirname, 'node_modules/chosen-js/chosen-sprite.png'),
+    'chosen-sprite@2x.png$': path.resolve(__dirname, 'node_modules/chosen-js/chosen-sprite@2x.png'),
     ...defaultConfig.resolve.alias,
 };
 
@@ -350,6 +354,11 @@ module.exports = {
     module: {
         ...defaultConfig.module,
         rules: [
+            // Keeps the ids of the DataViews copy of the components apart from the WordPress ones.
+            {
+                test: path.resolve(__dirname, 'node_modules/@wordpress/dataviews/build-wp/index.js'),
+                use: [srcPath('Views/Components/ListTable/dataviewsBuild/uniqueInstanceIdsLoader.js')],
+            },
             /**
              * `import css from './styles.scss?inline'` yields the compiled CSS as a string instead of an
              * extracted file. The external embed script injects its styles this way because the route

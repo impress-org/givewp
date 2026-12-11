@@ -177,6 +177,7 @@ class Give_DB_Meta extends Give_DB {
 	 * For internal use only. Use Give_Payment->add_meta() for public usage.
 	 *
 	 * @access  private
+	 * @since   4.21.0 Log meta that the database fails to save.
 	 * @since   2.0
 	 *
 	 * @param   int    $id         Post Type ID.
@@ -203,6 +204,20 @@ class Give_DB_Meta extends Give_DB {
 
 			if ( $meta_id ) {
 				$this->delete_cache( $id );
+			}
+
+			/*
+			 * The record that owns the meta is still saved when its meta is not, so a failure is logged for someone to
+			 * look into. A unique key that already exists also returns false, which is expected.
+			 */
+			if ( false === $meta_id && ( ! $unique || ! metadata_exists( $this->meta_type, $id, $meta_key ) ) ) {
+				\Give\Log\Log::error(
+					"Failed saving {$this->meta_type} meta",
+					[
+						"{$this->meta_type}Id" => $id,
+						'metaKey' => $meta_key,
+					]
+				);
 			}
 
 			$this->is_filter_callback = false;

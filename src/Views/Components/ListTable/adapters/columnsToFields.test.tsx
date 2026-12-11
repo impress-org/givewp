@@ -31,6 +31,20 @@ describe('columnsToFields', () => {
         expect(columnsToFields(columns).map((field) => field.enableHiding)).toEqual([true, false, true, true]);
     });
 
+    it('lets a screen name its own title field', () => {
+        expect(titleFieldId(columns, 'goal')).toBe('goal');
+        expect(columnsToFields(columns, [], undefined, 'goal').map((field) => field.enableHiding)).toEqual([
+            true,
+            true,
+            false,
+            true,
+        ]);
+    });
+
+    it('ignores a title field the server does not send', () => {
+        expect(titleFieldId(columns, 'missing')).toBe('title');
+    });
+
     it('lets a title column the server hides be shown again', () => {
         const hidden = columns.map((column) => (column.id === 'title' ? {...column, visible: false} : column));
 

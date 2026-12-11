@@ -8,7 +8,7 @@ import type {ListTableScreenKey} from '../state/types';
 const DEBOUNCE_MS = 300;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type UseFilterOptionsArgs = {
     source: FilterEntitySource;
@@ -18,7 +18,7 @@ export type UseFilterOptionsArgs = {
 };
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type UseFilterOptionsResult = {
     options: FilterOption[];
@@ -47,7 +47,7 @@ const toError = (reason: unknown): Error => (reason instanceof Error ? reason : 
  * Loads the options of an entity filter (campaign, form, donor) from the server: the first page, a
  * new first page for each search term, and more pages on request. Never loads before `enabled`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useFilterOptions({source, screen, enabled}: UseFilterOptionsArgs): UseFilterOptionsResult {
     const [search, setSearchText] = useState('');

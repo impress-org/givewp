@@ -37,7 +37,7 @@ class UploadFilesAction
     }
 
     /**
-     * @since TBD Pass the uploaded file path, not its URL, to the attachment functions.
+     * @since 4.21.0 Pass the uploaded file path, not its URL, to the attachment functions.
      * @since 2.14.0
      */
     public function __invoke()

@@ -5,12 +5,12 @@ namespace Give\Framework\ListTable\FilterOptions;
 /**
  * The closed list of option sources, and the list table screens that offer each one.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class FilterOptionSources
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function has(string $source): bool
     {
@@ -18,7 +18,7 @@ final class FilterOptionSources
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function get(string $source): FilterOptionSource
     {
@@ -35,7 +35,7 @@ final class FilterOptionSources
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function isOfferedOn(string $source, string $screen): bool
     {
@@ -43,7 +43,7 @@ final class FilterOptionSources
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -53,7 +53,7 @@ final class FilterOptionSources
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, string[]>
      */

@@ -8,12 +8,12 @@ use Give\Tests\TestCase;
 /**
  * The key list here must match the TypeScript `ListTableScreenKey` union, which has its own test.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableScreensTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testListsTheEightScreenKeys(): void
     {
@@ -33,7 +33,7 @@ class ListTableScreensTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testKnowsOnlyItsOwnKeys(): void
     {
@@ -45,7 +45,7 @@ class ListTableScreensTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider capabilityProvider
      *
@@ -63,7 +63,7 @@ class ListTableScreensTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function capabilityProvider(): array
     {
@@ -81,7 +81,7 @@ class ListTableScreensTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testListsOnlyTheScreensTheCurrentUserCanView(): void
     {
@@ -102,7 +102,7 @@ class ListTableScreensTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGivesASignedOutVisitorNoScreens(): void
     {

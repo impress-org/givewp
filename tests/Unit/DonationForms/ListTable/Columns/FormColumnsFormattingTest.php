@@ -19,7 +19,7 @@ use Give\Tests\TestTraits\SwitchesNumberSeparators;
 use Give\Tests\Unit\DonationForms\TestTraits\LegacyDonationFormAdapter;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class FormColumnsFormattingTest extends TestCase
 {
@@ -28,7 +28,7 @@ class FormColumnsFormattingTest extends TestCase
     use SwitchesNumberSeparators;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -52,7 +52,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -68,7 +68,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRevenueUsesTheSiteSettingsWhateverLocaleIsPassed(): void
     {
@@ -81,7 +81,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLevelsRangeFollowsTheBrowserLocaleWhenAutoFormatIsOn(): void
     {
@@ -97,7 +97,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSingleLevelFollowsSiteSettingsWhenAutoFormatIsOff(): void
     {
@@ -108,7 +108,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDateCreatedFollowsTheSiteSettings(): void
     {
@@ -121,7 +121,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountAndStatusKinds(): void
     {
@@ -130,7 +130,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGoalDataFormatsAmountGoalsWithTheSharedMoneyFormat(): void
     {
@@ -142,7 +142,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormWithoutAGoalShowsTheLabeledDash(): void
     {
@@ -156,7 +156,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountGoalCellFollowsTheLocale(): void
     {
@@ -177,7 +177,7 @@ class FormColumnsFormattingTest extends TestCase
     /**
      * An add-on on the filter may do math with a count goal, so it gets plain numbers; the cell formats them.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountGoalFilterStillGetsPlainNumbers(): void
     {
@@ -202,7 +202,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testMoneyGoalCellKeepsTheMoneyText(): void
     {
@@ -220,7 +220,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationCountFollowsTheLocaleAndKeepsTheRawNumber(): void
     {
@@ -244,7 +244,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function goalData(int $actual, int $goal, bool $isMoney): array
     {
@@ -259,7 +259,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function goalColumnWith(array $goalData, DonationForm $form): GoalColumn
     {
@@ -275,7 +275,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function level(int $dollars): DonationFormLevel
     {
@@ -283,7 +283,7 @@ class FormColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function revenueColumn(float $revenue): DonationRevenueColumn
     {

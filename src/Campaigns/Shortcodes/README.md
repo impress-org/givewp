@@ -143,7 +143,7 @@ Displays campaign comments.
 | block_id            | string  | —       | Block identifier.                    |
 | campaign_id         | int     | —       | The campaign ID.                     |
 | title               | string  | —       | Section title.                       |
-| show_anonymous      | bool    | true    | Show anonymous comments.             |
+| show_anonymous      | bool    | true    | Accepted for backward compatibility; has no effect. Anonymous donations are always excluded. |
 | show_avatar         | bool    | true    | Show commenter avatars.              |
 | show_date           | bool    | true    | Show comment dates.                  |
 | show_name           | bool    | true    | Show commenter names.                |

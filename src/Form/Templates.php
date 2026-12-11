@@ -87,7 +87,7 @@ class Templates
     /**
      * Get Registered form template
      *
-     * @since TBD return null when the template ID is empty or not registered
+     * @since 4.21.0 return null when the template ID is empty or not registered
      * @since 2.7.0
      *
      * @param string $templateId Template Id. Default to active form template.

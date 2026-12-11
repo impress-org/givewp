@@ -10,7 +10,7 @@ import type {ListTableActionDialogProps} from '../ListTablePage/types';
 const label = __('Set status', 'give');
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type SetStatusDialogProps = ListTableActionDialogProps & {
     statuses: Array<{value: string; label: string}>;
@@ -22,7 +22,7 @@ export type SetStatusDialogProps = ListTableActionDialogProps & {
  * Sets one status on the chosen records. Replaces a "Set To …" bulk action per status, so the row
  * menu and the selection bar list one action.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function SetStatusDialog({
     items,

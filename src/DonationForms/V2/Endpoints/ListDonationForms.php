@@ -41,7 +41,7 @@ class ListDonationForms extends Endpoint
     protected $defaultForm;
 
     /**
-     * @since TBD Accept a list of statuses and of campaigns, and a created date range, and add the withCount parameter and the count route.
+     * @since 4.21.0 Accept a list of statuses and of campaigns, and a created date range, and add the withCount parameter and the count route.
      * @since 4.0.0 Add campaignId parameter
      * @inheritDoc
      */
@@ -164,7 +164,7 @@ class ListDonationForms extends Endpoint
     }
 
     /**
-     * @since TBD Skip the total when the request sends withCount=false.
+     * @since 4.21.0 Skip the total when the request sends withCount=false.
      * @since 4.19.0 Resolve isDefaultCampaignForm from the row's campaign when the request names none; expose campaignType and campaignTitle
      * @since 3.22.0 Add locale support
      * @since 2.24.0 Change this to use the new ListTable class
@@ -247,7 +247,7 @@ class ListDonationForms extends Endpoint
     /**
      * The total and page count, or only whether another page follows when the request skips the total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaging(bool $hasNextPage): array
     {
@@ -262,7 +262,7 @@ class ListDonationForms extends Endpoint
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -272,7 +272,7 @@ class ListDonationForms extends Endpoint
     }
 
     /**
-     * @since TBD Read one more row when the request skips the total.
+     * @since 4.21.0 Read one more row when the request skips the total.
      * @since 3.2.0 added distinct() to the query
      * @since 2.24.0 Refactor to query through the ModelQueryBuilder
      *
@@ -325,7 +325,7 @@ class ListDonationForms extends Endpoint
     /**
      * Rejects an array and a campaign list of more than 50 items. Any other value is accepted, as it always was.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $value
      *
@@ -345,7 +345,7 @@ class ListDonationForms extends Endpoint
     }
 
     /**
-     * @since TBD Filter by several statuses and campaigns, and by created date range
+     * @since 4.21.0 Filter by several statuses and campaigns, and by created date range
      * @since 4.19.0 Add "campaign" filter: a campaign id or "none" for standalone forms; campaign id filter includes the campaign's default form
      * @since      4.0.0 Add "campaignId" support
      * @since      2.24.0

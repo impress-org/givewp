@@ -7,7 +7,7 @@ import type {ListTableScreen, ScreenDefaults} from './types';
 /**
  * The id column, locked when a screen has no title field.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const ID_FIELD = 'id';
 
@@ -15,7 +15,7 @@ const ID_FIELD = 'id';
  * What the page adds to the screen config: its `perPage` prop, the legacy row-actions field when the
  * screen uses one, and the filters applied by default.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type ScreenDefaultsOptions = {perPage?: number; pinnedField?: string; filters?: Filter[]};
 
@@ -23,7 +23,7 @@ export type ScreenDefaultsOptions = {perPage?: number; pinnedField?: string; fil
  * Resolves a screen's defaults from its config and the server column schema. The schema gives the
  * order and the default visibility; the config only overrides them. Locked fields always stay visible.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function resolveScreenDefaults(
     screen: ListTableScreen | undefined,

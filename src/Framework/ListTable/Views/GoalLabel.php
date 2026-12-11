@@ -6,14 +6,14 @@ namespace Give\Framework\ListTable\Views;
  * The target of a goal with what it counts, as in "500 donors". Campaign and form goals share the same
  * type values.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class GoalLabel
 {
     /**
      * Each label is a whole phrase, so a translation can order the words as it needs.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $goalType The goal type value, such as "donors".
      * @param int|float|string $target The goal as a number, which picks the plural.

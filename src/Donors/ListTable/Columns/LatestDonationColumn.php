@@ -21,7 +21,7 @@ class LatestDonationColumn extends ModelColumn
     /**
      * Data loaded here, one donor at a time, when the list table has no page data.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, DonorsDataRepository>
      */
@@ -48,8 +48,8 @@ class LatestDonationColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Read the date from the data the endpoint loads for the whole page.
-     * @since TBD Format with the shared date formatter; no donations show the dash.
+     * @since 4.21.0 Read the date from the data the endpoint loads for the whole page.
+     * @since 4.21.0 Format with the shared date formatter; no donations show the dash.
      * @since 4.13.0 updated date format
      * @since 2.24.0
      *
@@ -63,7 +63,7 @@ class LatestDonationColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -73,7 +73,7 @@ class LatestDonationColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *
@@ -87,7 +87,7 @@ class LatestDonationColumn extends ModelColumn
     /**
      * Reads the latest donation date from the data the endpoint loaded for the whole page.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function latestDate(Donor $donor): ?DateTimeInterface
     {
@@ -97,7 +97,7 @@ class LatestDonationColumn extends ModelColumn
     /**
      * The page data, or data for this donor alone when the column is used without page data.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function dataFor(Donor $donor): DonorsDataRepository
     {

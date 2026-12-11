@@ -62,7 +62,7 @@ class Form
     /**
      * Load receipt view.
      *
-     * @since TBD return early when the form template is not registered
+     * @since 4.21.0 return early when the form template is not registered
      * @since 3.16.0 add action give_donation_confirmation_page_enqueue_scripts
      * @since 2.7.0
      */
@@ -129,7 +129,7 @@ class Form
     /**
      * Load donation form view.
      *
-     * @since TBD return early when the form template is not registered
+     * @since 4.21.0 return early when the form template is not registered
      * @since 2.7.0
      * @since 2.16.2 Co-locate $formTemplate with related conditional and usage.
      * @global WP_Post $post
@@ -162,7 +162,7 @@ class Form
     /**
      * Show failed transaction error on donation form.
      *
-     * @since TBD return early when the form template is not registered
+     * @since 4.21.0 return early when the form template is not registered
      * @since 2.7.0
      */
     public function setFailedTransactionError()
@@ -243,7 +243,7 @@ class Form
     /**
      * Return current page aka embed form parent url as success page.
      *
-     * @since TBD return the URL unchanged when the request has no form template
+     * @since 4.21.0 return the URL unchanged when the request has no form template
      * @since 2.7.0
      *
      * @param string $url
@@ -267,7 +267,7 @@ class Form
     /**
      * Return current page aka embed form parent url as failed page.
      *
-     * @since TBD return the URL unchanged when the request has no form template
+     * @since 4.21.0 return the URL unchanged when the request has no form template
      * @since 2.7.0
      *
      * @param string $url
@@ -321,7 +321,7 @@ class Form
      *
      * In case of offsite checkout, this function will load a intermediate template to redirect embed parent page.
      *
-     * @since TBD return early when the request has no registered form template, such as a favicon redirect with an iframe Referer
+     * @since 4.21.0 return early when the request has no registered form template, such as a favicon redirect with an iframe Referer
      * @since 2.7.0
      *
      * @param string $location

@@ -46,8 +46,8 @@ function emptyOptionsParameters(declaration: OptionsFilterDeclaration): ListTabl
  * site's current day, fixed per request, and is what the date presets count from. Multiple values
  * stay lists; the query hook joins them. A filter without a value adds nothing.
  *
- * @since TBD Accept any DataViews view, as the request builder holds one.
- * @since TBD
+ * @since 4.21.0 Accept any DataViews view, as the request builder holds one.
+ * @since 4.21.0
  */
 export function filterRequestParameters(
     declarations: FilterDeclaration[],

@@ -3,11 +3,10 @@
 @use '../ListTableSearch/label' as *;
 @use './wp-look';
 @use '../dataviewsPolyfill/polyfill';
-@import '~@wordpress/dataviews/build-style/style.css';
+@import '@wordpress/dataviews/build-style/style.css';
 
-// The inset from both edges of the list for the toolbar. The table, footer, states and cards get the same one
-// from `dataviewsPolyfill/_polyfill.scss`. It also keeps controls off the
-// DataViews wrapper edge: the wrapper scrolls sideways, so it would clip a focus ring.
+// The inset from both edges of the list for our toolbar: the one DataViews gives the table, the footer, the
+// states and the cards.
 $givewp-list-table-edge: var(--givewp-spacing-6);
 
 .givewp-list-table {
@@ -39,8 +38,6 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
     // filter bar stays beside the search box while 16rem is left for it (about two chips), and else
     // moves to the next line with the view options. Its chips wrap inside it.
     &__toolbar-row {
-        // The containing box of the bulk bar, which lies over the row while rows are selected.
-        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
@@ -65,28 +62,6 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
         }
     }
 
-    // While rows are selected the bulk actions take the place of the whole toolbar row: the search box,
-    // the filter bar, the view options and the hint keep their place, hidden (also from keyboard and screen
-    // readers), and the bulk bar lies over the row, out of the flow. It can be wider than the search box,
-    // so it must not set the row height: the table never moves when the selection starts or ends.
-    &__bulk-actions {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline: 0;
-        z-index: 1;
-    }
-
-    &__toolbar-row--labeled &__bulk-actions {
-        inset-block-start: $givewp-list-table-search-label-block;
-    }
-
-    &--has-selection &__search-box,
-    &--has-selection &__hint,
-    &--has-selection &__view-controls,
-    &--has-selection .givewp-list-table-filters {
-        visibility: hidden;
-    }
-
     // Always at the end edge, also when a screen has no filter bar to fill the row.
     &__view-controls {
         flex-shrink: 0;
@@ -105,45 +80,6 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
     @media (max-width: $givewp-list-table-narrow) {
         &__search {
             flex: 1 1 100%;
-        }
-    }
-
-    // The DataViews wrapper scrolls sideways as a whole when the table is wider than the screen. Pin the
-    // rows around the table to the start edge, so the search, the filters, the settings button and the
-    // pagination stay in view while only the table moves.
-    &__toolbar,
-    .dataviews-footer {
-        position: sticky;
-        inset-inline-start: 0;
-    }
-
-    // While a page loads, the old rows stay until the new ones arrive. After 300 ms (the transition delay, the
-    // same wait the footer text uses, so a fast page shows nothing) they are dimmed. DataViews sets
-    // `aria-busy` on the table and on the cards. The stock spinner under the table is hidden: it sits out of
-    // sight below a long page, and the footer text says the same thing next to the page control.
-    .dataviews-view-table,
-    .dataviews-view-grid {
-        transition: opacity 100ms ease-out;
-    }
-
-    .dataviews-view-table[aria-busy='true'],
-    .dataviews-view-grid[aria-busy='true'] {
-        opacity: 0.6;
-        transition: opacity 150ms ease-in 300ms;
-    }
-
-    .dataviews-loading-more {
-        display: none;
-    }
-
-    // Selection waits for the new rows (the table ignores changes while it loads, see `DataViewsListTable`): the
-    // checkboxes and the bulk actions do not react to the pointer either, so they do not look usable.
-    &--loading {
-        .dataviews-selection-checkbox,
-        .givewp-list-table__card-checkbox,
-        .dataviews-bulk-actions-footer__container,
-        .dataviews-bulk-actions-toolbar {
-            pointer-events: none;
         }
     }
 
@@ -201,17 +137,10 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
     }
 }
 
-// At 782 px and below the list shows one card per record (the DataViews grid layout), stacked in one
-// column. The grid keeps the same side inset as the toolbar, and each card gets a border so the records stay
-// apart without the table's row lines.
+// At 782 px and below the list shows one card per record (the DataViews grid layout), stacked in one column.
+// Each card gets a border so the records stay apart without the table's row lines.
 @media (max-width: $givewp-list-table-narrow) {
     .givewp-list-table {
-        .dataviews-view-grid-items {
-            grid-template-columns: minmax(0, 1fr);
-            gap: var(--givewp-spacing-3);
-            padding-block: var(--givewp-spacing-3);
-        }
-
         .dataviews-view-grid__card {
             padding-inline: var(--givewp-spacing-4);
             padding-block: var(--givewp-spacing-2);
@@ -221,6 +150,33 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
             &.is-selected {
                 border-color: var(--wp-admin-theme-color);
             }
+
+            // The records have no image, but DataViews still draws an empty preview box.
+            .dataviews-view-grid__media--placeholder {
+                display: none;
+            }
+
+            // Without the preview box, the stock checkbox and actions menu sit beside the title. They are
+            // always on show: a card needs no hover.
+            .dataviews-selection-checkbox {
+                inset-block-start: var(--givewp-spacing-5);
+                inset-inline-start: var(--givewp-spacing-4);
+                opacity: 1;
+            }
+
+            .dataviews-view-grid__media-actions {
+                inset-block-start: var(--givewp-spacing-4);
+                inset-inline-end: var(--givewp-spacing-3);
+                opacity: 1;
+            }
+
+            &:has(.dataviews-selection-checkbox) .dataviews-view-grid__title-actions {
+                padding-inline-start: var(--givewp-spacing-6);
+            }
+
+            &:has(.dataviews-view-grid__media-actions) .dataviews-view-grid__title-actions {
+                padding-inline-end: var(--givewp-spacing-8);
+            }
         }
 
         // The stock card value is `nowrap` and clips, so a long date or campaign name ran past the card
@@ -228,15 +184,14 @@ $givewp-list-table-edge: var(--givewp-spacing-6);
         .dataviews-view-grid .dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-value {
             white-space: normal;
         }
+    }
+}
 
-        .dataviews-view-grid__title-field {
-            font-weight: 600;
-        }
-
-        // The checkbox Give adds before the card title, in place of the one DataViews shows over media.
-        .givewp-list-table__card-checkbox {
-            flex-shrink: 0;
-        }
+// The stock page control draws its own select; ours is a core one, so give it the stock size.
+// Phones keep core's 16px, so iOS does not zoom in on it.
+@media (min-width: 600px) {
+    .givewp-list-table .dataviews-pagination__page-select select.components-select-control__input {
+        font-size: 11px;
     }
 }
 

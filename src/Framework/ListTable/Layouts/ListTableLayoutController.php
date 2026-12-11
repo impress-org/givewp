@@ -12,7 +12,7 @@ use WP_REST_Server;
  *
  * The route has no user parameter, so a request can only ever touch the caller's own record.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableLayoutController
 {
@@ -35,7 +35,7 @@ class ListTableLayoutController
     private $validator;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __construct(
         ListTableScreens $screens,
@@ -50,7 +50,7 @@ class ListTableLayoutController
     /**
      * The route path the client calls, without a screen key.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function path(): string
     {
@@ -58,7 +58,7 @@ class ListTableLayoutController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function registerRoutes(): void
     {
@@ -91,7 +91,7 @@ class ListTableLayoutController
     /**
      * Signed in (401), then a known screen (404), then the screen's capability (403).
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return true|WP_Error
      */
@@ -127,7 +127,7 @@ class ListTableLayoutController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function getItem(WP_REST_Request $request): WP_REST_Response
     {
@@ -137,7 +137,7 @@ class ListTableLayoutController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return WP_REST_Response|WP_Error
      */
@@ -157,7 +157,7 @@ class ListTableLayoutController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function deleteItem(WP_REST_Request $request): WP_REST_Response
     {
@@ -169,7 +169,7 @@ class ListTableLayoutController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function response(string $screen, ?array $layout): WP_REST_Response
     {

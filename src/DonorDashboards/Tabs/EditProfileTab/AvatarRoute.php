@@ -31,7 +31,7 @@ class AvatarRoute extends RouteAbstract
     }
 
     /**
-     * @since TBD Pass the uploaded file path, not its URL, to the attachment functions.
+     * @since 4.21.0 Pass the uploaded file path, not its URL, to the attachment functions.
      * @since 4.20.0.1 Stamp uploaded avatars with the donor ID for ownership checks.
      *
      * @inheritDoc
