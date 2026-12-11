@@ -14,6 +14,8 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePayme
  */
 class UnreadableSecretKeys
 {
+    use FailsSafe;
+
     /**
      * Set once the email about unreadable keys is sent, and removed once every key is readable.
      *
@@ -30,10 +32,15 @@ class UnreadableSecretKeys
      */
     public static function isUnreadable($formId = 0): bool
     {
-        $account = give_stripe_get_default_account((int)$formId);
-        $field = give_is_test_mode() ? 'test_secret_key' : 'live_secret_key';
+        return self::failSafe(
+            static function () use ($formId) {
+                $account = give_stripe_get_default_account((int)$formId);
+                $field = give_is_test_mode() ? 'test_secret_key' : 'live_secret_key';
 
-        return is_array($account) && Encryption::isEncrypted($account[$field] ?? null);
+                return is_array($account) && Encryption::isEncrypted($account[$field] ?? null);
+            },
+            false
+        );
     }
 
     /**
@@ -49,16 +56,21 @@ class UnreadableSecretKeys
      */
     public function removeStripeGateways($gateways, $formId = 0)
     {
-        if (!is_array($gateways) || !self::isUnreadable((int)$formId)) {
-            return $gateways;
-        }
+        return self::failSafe(
+            static function () use ($gateways, $formId) {
+                if (!is_array($gateways) || !self::isUnreadable((int)$formId)) {
+                    return $gateways;
+                }
 
-        $stripeGatewayIds = array_merge(
-            give_stripe_supported_payment_methods(),
-            [StripePaymentElementGateway::id()]
+                $stripeGatewayIds = array_merge(
+                    give_stripe_supported_payment_methods(),
+                    [StripePaymentElementGateway::id()]
+                );
+
+                return array_diff_key($gateways, array_flip($stripeGatewayIds));
+            },
+            $gateways
         );
-
-        return array_diff_key($gateways, array_flip($stripeGatewayIds));
     }
 
     /**
@@ -74,46 +86,51 @@ class UnreadableSecretKeys
             return;
         }
 
-        $accountNames = $this->unreadableAccountNames();
+        self::failSafe(
+            function () {
+                $accountNames = $this->unreadableAccountNames();
 
-        if (!$accountNames) {
-            if (get_option(self::EMAIL_SENT_OPTION)) {
-                delete_option(self::EMAIL_SENT_OPTION);
-            }
+                if (!$accountNames) {
+                    if (get_option(self::EMAIL_SENT_OPTION)) {
+                        delete_option(self::EMAIL_SENT_OPTION);
+                    }
 
-            return;
-        }
+                    return;
+                }
 
-        if (is_admin() && !wp_doing_cron()) {
-            give()->notices->register_notice(
-                [
-                    'id' => 'givewp-stripe-unreadable-secret-keys',
-                    'type' => 'error',
-                    'dismissible' => false,
-                    'description' => sprintf(
-                        '%1$s <a href="%2$s">%3$s</a>',
-                        esc_html($this->message($accountNames)),
-                        esc_url(give_stripe_get_admin_settings_page_url()),
-                        esc_html__('Go to the Stripe settings', 'give')
+                if (is_admin() && !wp_doing_cron()) {
+                    give()->notices->register_notice(
+                        [
+                            'id' => 'givewp-stripe-unreadable-secret-keys',
+                            'type' => 'error',
+                            'dismissible' => false,
+                            'description' => sprintf(
+                                '%1$s <a href="%2$s">%3$s</a>',
+                                esc_html($this->message($accountNames)),
+                                esc_url(give_stripe_get_admin_settings_page_url()),
+                                esc_html__('Go to the Stripe settings', 'give')
+                            ),
+                        ]
+                    );
+                }
+
+                if (get_option(self::EMAIL_SENT_OPTION)) {
+                    return;
+                }
+
+                update_option(self::EMAIL_SENT_OPTION, time(), false);
+
+                wp_mail(
+                    $this->recipient(),
+                    sprintf(
+                        /* translators: %s: Site name. */
+                        __('[%s] GiveWP cannot read your Stripe connection', 'give'),
+                        wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES)
                     ),
-                ]
-            );
-        }
-
-        if (get_option(self::EMAIL_SENT_OPTION)) {
-            return;
-        }
-
-        update_option(self::EMAIL_SENT_OPTION, time(), false);
-
-        wp_mail(
-            $this->recipient(),
-            sprintf(
-                /* translators: %s: Site name. */
-                __('[%s] GiveWP cannot read your Stripe connection', 'give'),
-                wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES)
-            ),
-            $this->message($accountNames) . "\n\n" . give_stripe_get_admin_settings_page_url()
+                    $this->message($accountNames) . "\n\n" . give_stripe_get_admin_settings_page_url()
+                );
+            },
+            null
         );
     }
 
@@ -152,7 +169,7 @@ class UnreadableSecretKeys
         return sprintf(
             /* translators: %s: Comma-separated list of Stripe account names. */
             __(
-                'GiveWP cannot read the saved connection of these Stripe accounts: %s. This happens when the security keys in wp-config.php change. Stripe is turned off on the donation forms that use them until you connect Stripe again, or enter the API keys again for accounts added with API keys.',
+                'GiveWP cannot read the saved connection of these Stripe accounts: %s. This happens when the security keys and salts in wp-config.php change, for example after copying the database from another site, or when the GIVE_ENCRYPTION_KEY setting in wp-config.php is changed or removed. Stripe is turned off on the donation forms that use them until you connect Stripe again, or enter the API keys again for accounts added with API keys.',
                 'give'
             ),
             implode(', ', $accountNames)

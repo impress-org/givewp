@@ -19,6 +19,8 @@ use Give_Cache_Setting;
  */
 class SecretKeyStorage
 {
+    use FailsSafe;
+
     /**
      * @since TBD
      */
@@ -38,6 +40,13 @@ class SecretKeyStorage
      * @since TBD
      */
     public const KEY_SOURCE_OPTION = 'givewp_stripe_secret_keys_key_source';
+
+    /**
+     * Start of the masked key that the account details request returns in place of a secret key.
+     *
+     * @since TBD
+     */
+    public const MASK = '********';
 
     /**
      * Settings that the settings import never takes from the imported file.
@@ -63,6 +72,87 @@ class SecretKeyStorage
      * @return mixed
      */
     public function encryptSettings($settings, $storedSettings)
+    {
+        return self::failSafe(
+            function () use ($settings, $storedSettings) {
+                return $this->prepareSettings($settings, $storedSettings);
+            },
+            $settings
+        );
+    }
+
+    /**
+     * Returns the decrypted Stripe accounts. Filters "give_get_option__give_stripe_get_all_accounts".
+     * A key that cannot be decrypted is returned as stored.
+     *
+     * @since TBD
+     *
+     * @param mixed $accounts
+     *
+     * @return mixed
+     */
+    public function decryptAccounts($accounts)
+    {
+        return self::failSafe(
+            function () use ($accounts) {
+                if (!is_array($accounts)) {
+                    return $accounts;
+                }
+
+                foreach ($accounts as $slug => $account) {
+                    if (!is_array($account)) {
+                        continue;
+                    }
+
+                    foreach (self::FIELDS as $field) {
+                        if (isset($account[$field])) {
+                            $accounts[$slug][$field] = $this->decryptKey($account[$field], $field);
+                        }
+                    }
+                }
+
+                return $accounts;
+            },
+            $accounts
+        );
+    }
+
+    /**
+     * Returns a secret key decrypted, or as stored when it is not encrypted or cannot be decrypted.
+     * Also filters "give_get_option_live_secret_key" and "give_get_option_test_secret_key".
+     *
+     * @since TBD
+     *
+     * @param mixed  $value
+     * @param string $field "live_secret_key" or "test_secret_key".
+     *
+     * @return mixed
+     */
+    public function decryptKey($value, string $field)
+    {
+        return self::failSafe(
+            static function () use ($value, $field) {
+                if (!Encryption::isEncrypted($value)) {
+                    return $value;
+                }
+
+                $plaintext = Encryption::decrypt($value, $field);
+
+                return null === $plaintext ? $value : $plaintext;
+            },
+            $value
+        );
+    }
+
+    /**
+     * @since TBD
+     *
+     * @param mixed $settings
+     * @param mixed $storedSettings
+     *
+     * @return mixed
+     */
+    private function prepareSettings($settings, $storedSettings)
     {
         if (!is_array($settings)) {
             return $settings;
@@ -108,59 +198,6 @@ class SecretKeyStorage
     }
 
     /**
-     * Returns the Stripe accounts with their secret keys decrypted. Filters
-     * "give_get_option__give_stripe_get_all_accounts".
-     *
-     * @since TBD
-     *
-     * @param mixed $accounts
-     *
-     * @return mixed
-     */
-    public function decryptAccounts($accounts)
-    {
-        if (!is_array($accounts)) {
-            return $accounts;
-        }
-
-        foreach ($accounts as $slug => $account) {
-            if (!is_array($account)) {
-                continue;
-            }
-
-            foreach (self::FIELDS as $field) {
-                if (isset($account[$field])) {
-                    $accounts[$slug][$field] = $this->decryptKey($account[$field], $field);
-                }
-            }
-        }
-
-        return $accounts;
-    }
-
-    /**
-     * Returns a secret key decrypted, or as stored when it is not encrypted or cannot be decrypted.
-     * Also filters "give_get_option_live_secret_key" and "give_get_option_test_secret_key".
-     *
-     * @since TBD
-     *
-     * @param mixed  $value
-     * @param string $field "live_secret_key" or "test_secret_key".
-     *
-     * @return mixed
-     */
-    public function decryptKey($value, string $field)
-    {
-        if (!Encryption::isEncrypted($value)) {
-            return $value;
-        }
-
-        $plaintext = Encryption::decrypt($value, $field);
-
-        return null === $plaintext ? $value : $plaintext;
-    }
-
-    /**
      * Saves the GiveWP settings again when a secret key is stored in a form other than the one
      * encryptSettings() returns: without encryption, encrypted with a key that is no longer the
      * primary one, or encrypted while encryption is turned off. Runs on "admin_init" for users who
@@ -174,21 +211,27 @@ class SecretKeyStorage
             return;
         }
 
-        $settings = Give_Cache_Setting::get_option('give_settings', []);
+        self::failSafe(
+            function () {
+                $settings = Give_Cache_Setting::get_option('give_settings', []);
 
-        if (!is_array($settings) || !$settings || !$this->needsPreparing($settings)) {
-            return;
-        }
+                if (!is_array($settings) || !$settings || !$this->needsPreparing($settings)) {
+                    return;
+                }
 
-        $prepared = $this->encryptSettings($settings, $settings);
+                $prepared = $this->prepareSettings($settings, $settings);
 
-        if ($prepared !== $settings) {
-            update_option('give_settings', $prepared, false);
-        }
+                /* The marker is saved only once the stored keys match it, so a failed write is retried. */
+                if ($prepared !== $settings && !update_option('give_settings', $prepared, false)) {
+                    return;
+                }
 
-        if (Encryption::isEnabled()) {
-            update_option(self::KEY_SOURCE_OPTION, Encryption::primaryKeySource());
-        }
+                if (Encryption::isEnabled()) {
+                    update_option(self::KEY_SOURCE_OPTION, Encryption::primaryKeySource());
+                }
+            },
+            null
+        );
     }
 
     /**
@@ -306,19 +349,7 @@ class SecretKeyStorage
             return '';
         }
 
-        $mask = str_repeat('*', 8);
-
-        return Encryption::isEncrypted($key) ? $mask : $mask . substr($key, -4);
-    }
-
-    /**
-     * Whether the value has the shape of a Stripe secret or restricted key.
-     *
-     * @since TBD
-     */
-    public static function isStripeKey(string $value): bool
-    {
-        return 1 === preg_match('/^[rs]k_(live|test)_[A-Za-z0-9_]+$/', $value);
+        return Encryption::isEncrypted($key) ? self::MASK : self::MASK . substr($key, -4);
     }
 
     /**
@@ -338,15 +369,20 @@ class SecretKeyStorage
             return $value;
         }
 
-        /*
-         * A value that is neither encrypted nor shaped like a Stripe key, such as the masked key the
-         * account details request returns, keeps the stored key.
-         */
+        /* The masked key that the account details request returns keeps the stored key. */
+        if (0 === strpos($value, self::MASK)) {
+            $value = is_string($stored) ? $stored : '';
+
+            if ('' === $value) {
+                return $value;
+            }
+        }
+
+        /* An encrypted value that cannot be decrypted never replaces a stored key that can be read. */
         if (
-            is_string($stored)
-            && '' !== $stored
-            && !Encryption::isEncrypted($value)
-            && !self::isStripeKey($value)
+            Encryption::isEncrypted($value)
+            && null === Encryption::decrypt($value, $field)
+            && $this->isReadable($stored, $field)
         ) {
             $value = $stored;
         }
@@ -365,5 +401,19 @@ class SecretKeyStorage
         }
 
         return Encryption::encrypt($value, $field) ?? $value;
+    }
+
+    /**
+     * Whether a stored key is set and either not encrypted or decrypts.
+     *
+     * @since TBD
+     *
+     * @param mixed $value
+     */
+    private function isReadable($value, string $field): bool
+    {
+        return is_string($value)
+            && '' !== $value
+            && (!Encryption::isEncrypted($value) || null !== Encryption::decrypt($value, $field));
     }
 }

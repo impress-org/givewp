@@ -19,8 +19,11 @@ use Throwable;
  * Defining GIVE_DISABLE_ENCRYPTION as true turns encryption off. Code that stores encrypted values
  * checks isEnabled() and stores them decrypted instead.
  *
- * Values already stored follow a change to either constant on the next admin page load by a user who
- * manages GiveWP settings, or within a day through the daily scheduled event.
+ * Values already stored follow adding GIVE_ENCRYPTION_KEY, and setting or removing
+ * GIVE_DISABLE_ENCRYPTION, on the next admin page load by a user who manages GiveWP settings, or
+ * within a day through the daily scheduled event. Changing or removing GIVE_ENCRYPTION_KEY, or
+ * changing the salts (for example when a staging database is copied to production, or a security
+ * plugin regenerates them), makes values encrypted with the old key unreadable.
  *
  * @since TBD
  */
@@ -130,7 +133,8 @@ final class Encryption
     }
 
     /**
-     * Returns the value encrypted with the primary key, or null when it cannot be encrypted.
+     * Returns the value encrypted with the primary key, or null when it cannot be encrypted or the
+     * result does not decrypt back to the value.
      *
      * @since TBD
      */
@@ -145,6 +149,11 @@ final class Encryption
         try {
             $nonce = random_bytes(self::NONCE_BYTES);
             $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($value, $context, $nonce, $keys[0]);
+
+            /* A value is returned only once it decrypts back, so nothing unreadable is ever stored. */
+            if (sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ciphertext, $context, $nonce, $keys[0]) !== $value) {
+                return null;
+            }
         } catch (Throwable $exception) {
             return null;
         }

@@ -2,14 +2,17 @@
 
 namespace Give\Tests\Unit\PaymentGateways\Stripe\SecretKeys;
 
+use Closure;
 use Give\Framework\Support\Encryption;
 use Give\PaymentGateways\Gateways\Stripe\Migrations\DeleteSettingsImportBackup;
 use Give\PaymentGateways\Stripe\Models\AccountDetail;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
 use Give\PaymentGateways\Stripe\SecretKeys\SecretKeyStorage;
+use Give\PaymentGateways\Stripe\SecretKeys\UnreadableSecretKeys;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\OverridesEncryptionConstants;
 use Give_Core_Settings_Export;
+use ReflectionFunction;
 use ReflectionProperty;
 
 /**
@@ -99,7 +102,7 @@ final class SecretKeyStorageTest extends TestCase
 
         $accounts = give_stripe_get_all_accounts();
         $accounts['account_1']['live_secret_key'] = SecretKeyStorage::mask('sk_live_secret1234');
-        $accounts['account_1']['test_secret_key'] = 'not a stripe key';
+        $accounts['account_1']['test_secret_key'] = 'a value that is not masked';
         $accounts['account_1']['account_name'] = 'Renamed';
         give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
 
@@ -107,7 +110,52 @@ final class SecretKeyStorageTest extends TestCase
 
         $this->assertSame('Renamed', $account['account_name']);
         $this->assertSame('sk_live_secret1234', $account['live_secret_key']);
-        $this->assertSame('rk_test_secret5678', $account['test_secret_key']);
+        $this->assertSame('a value that is not masked', $account['test_secret_key']);
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_1']['test_secret_key']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testAnErrorWhileEncryptingFallsBackWithoutStoppingTheRequest(): void
+    {
+        give_update_option('_give_stripe_default_account', 'account_1');
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        $stored = $this->storedAccounts()['account_1']['live_secret_key'];
+        $this->throwFromSalt();
+
+        $accounts = give_stripe_get_all_accounts();
+        $gateways = ['stripe' => [], 'offline' => []];
+
+        $this->assertSame($stored, $accounts['account_1']['live_secret_key']);
+        $this->assertSame('', give_stripe_get_secret_key());
+        $this->assertSame(['offline' => []], give(UnreadableSecretKeys::class)->removeStripeGateways($gateways, 0));
+
+        $accounts['account_2'] = $this->account(['account_slug' => 'account_2']);
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
+
+        $this->assertSame($stored, $this->storedAccounts()['account_1']['live_secret_key']);
+        $this->assertSame('sk_live_secret1234', $this->storedAccounts()['account_2']['live_secret_key']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testUnreadableValueNeverReplacesAReadableKey(): void
+    {
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        $stored = $this->storedAccounts()['account_1']['live_secret_key'];
+
+        $this->changeSalt();
+        $unreadable = Encryption::encrypt('sk_live_othersite', 'live_secret_key');
+        remove_all_filters('salt');
+
+        $accounts = give_stripe_get_all_accounts();
+        $accounts['account_1']['live_secret_key'] = $unreadable;
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, $accounts);
+
+        $this->assertSame($stored, $this->storedAccounts()['account_1']['live_secret_key']);
+        $this->assertSame('sk_live_secret1234', give_stripe_get_all_accounts()['account_1']['live_secret_key']);
     }
 
     /**
@@ -268,6 +316,134 @@ final class SecretKeyStorageTest extends TestCase
     /**
      * @since TBD
      */
+    public function testChangingTheKeyConstantKeepsTheUnreadableKeysAsStored(): void
+    {
+        $this->actAsAdmin();
+        give_update_option('_give_stripe_default_account', 'account_1');
+        $this->defineEncryptionConstant('keyConstant', 'the-first-key');
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+        $settings = get_option('give_settings');
+
+        $this->defineEncryptionConstant('keyConstant', 'a-different-key');
+        $this->changeSalt();
+        $writes = did_action('update_option_give_settings');
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertSame($writes, did_action('update_option_give_settings'));
+        $this->assertSame($settings, get_option('give_settings'));
+        $this->assertTrue(UnreadableSecretKeys::isUnreadable());
+        $this->assertSame('constant', get_option(SecretKeyStorage::KEY_SOURCE_OPTION));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testRemovingTheKeyConstantKeepsTheUnreadableKeysAndUpdatesTheMarker(): void
+    {
+        $this->actAsAdmin();
+        give_update_option('_give_stripe_default_account', 'account_1');
+        $this->defineEncryptionConstant('keyConstant', 'the-first-key');
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+        $settings = get_option('give_settings');
+
+        $this->restoreEncryptionConstants();
+        $writes = did_action('update_option_give_settings');
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertSame($writes, did_action('update_option_give_settings'));
+        $this->assertSame($settings, get_option('give_settings'));
+        $this->assertTrue(UnreadableSecretKeys::isUnreadable());
+        $this->assertSame('salt', get_option(SecretKeyStorage::KEY_SOURCE_OPTION));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testEncryptedKeysWithoutAMarkerGetOneWithoutAWrite(): void
+    {
+        $this->actAsAdmin();
+        give_update_option(SecretKeyStorage::ACCOUNTS_SETTING, ['account_1' => $this->account()]);
+        delete_option(SecretKeyStorage::KEY_SOURCE_OPTION);
+        $settings = get_option('give_settings');
+        $writes = did_action('update_option_give_settings');
+
+        give(SecretKeyStorage::class)->encryptStoredKeys();
+
+        $this->assertSame($writes, did_action('update_option_give_settings'));
+        $this->assertSame($settings, get_option('give_settings'));
+        $this->assertSame('salt', get_option(SecretKeyStorage::KEY_SOURCE_OPTION));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testStoredKeysAreEncryptedByTheDailyEventAndAdminPageLoads(): void
+    {
+        $this->storeLegacyPlaintextSettings();
+        add_filter('wp_doing_cron', '__return_true');
+        $this->runStorageCallbacks('give_daily_scheduled_events');
+        remove_filter('wp_doing_cron', '__return_true');
+
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_1']['live_secret_key']);
+
+        $this->storeLegacyPlaintextSettings();
+        wp_set_current_user(0);
+        $this->runStorageCallbacks('admin_init');
+
+        $this->assertSame('sk_live_secret1234', $this->storedAccounts()['account_1']['live_secret_key']);
+
+        $this->actAsAdmin();
+        $this->runStorageCallbacks('admin_init');
+
+        $this->assertStringStartsWith(Encryption::PREFIX, $this->storedAccounts()['account_1']['live_secret_key']);
+    }
+
+    /**
+     * Runs the callbacks that Hooks registered on the hook for SecretKeyStorage, and no others, since
+     * firing every admin_init callback more than once is not possible in one test process.
+     *
+     * @since TBD
+     */
+    private function runStorageCallbacks(string $hook): void
+    {
+        $ran = 0;
+
+        foreach ($GLOBALS['wp_filter'][$hook]->callbacks as $callbacks) {
+            foreach ($callbacks as $callback) {
+                if (!$callback['function'] instanceof Closure) {
+                    continue;
+                }
+
+                $variables = (new ReflectionFunction($callback['function']))->getStaticVariables();
+
+                if (SecretKeyStorage::class === ($variables['class'] ?? null)) {
+                    ($callback['function'])();
+                    $ran++;
+                }
+            }
+        }
+
+        $this->assertSame(1, $ran, "SecretKeyStorage is hooked once on $hook");
+    }
+
+    /**
+     * @since TBD
+     */
+    private function throwFromSalt(): void
+    {
+        add_filter(
+            'salt',
+            static function () {
+                throw new \RuntimeException('The salt cannot be read.');
+            }
+        );
+    }
+
+    /**
+     * @since TBD
+     */
     private function actAsAdmin(): void
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
@@ -279,12 +455,15 @@ final class SecretKeyStorageTest extends TestCase
     private function storeLegacyPlaintextSettings(): void
     {
         $this->storeRawSettings(
-            [
-                SecretKeyStorage::ACCOUNTS_SETTING => ['account_1' => $this->account()],
-                'live_secret_key' => 'sk_live_legacy1111',
-                'test_secret_key' => 'sk_test_legacy2222',
-                'other_setting' => 'kept',
-            ]
+            array_merge(
+                (array)get_option('give_settings', []),
+                [
+                    SecretKeyStorage::ACCOUNTS_SETTING => ['account_1' => $this->account()],
+                    'live_secret_key' => 'sk_live_legacy1111',
+                    'test_secret_key' => 'sk_test_legacy2222',
+                    'other_setting' => 'kept',
+                ]
+            )
         );
     }
 
@@ -359,9 +538,5 @@ final class SecretKeyStorageTest extends TestCase
         $this->assertSame('********1234', SecretKeyStorage::mask('sk_live_secret1234'));
         $this->assertSame('********', SecretKeyStorage::mask(Encryption::PREFIX . 'abcd'));
         $this->assertSame('', SecretKeyStorage::mask(''));
-        $this->assertFalse(SecretKeyStorage::isStripeKey(SecretKeyStorage::mask('sk_live_secret1234')));
-        $this->assertTrue(SecretKeyStorage::isStripeKey('rk_live_51Hx_abc'));
-        $this->assertTrue(SecretKeyStorage::isStripeKey('sk_test_abc123'));
-        $this->assertFalse(SecretKeyStorage::isStripeKey('pk_test_abc123'));
     }
 }
