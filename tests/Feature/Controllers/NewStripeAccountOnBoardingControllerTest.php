@@ -13,6 +13,7 @@ use Give\Tests\TestTraits\InterruptsRedirects;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\Unit\PaymentGateways\Stripe\Webhooks\Support\UsesFakeStripeApi;
 use Give_Cache_Setting;
+use Give_Notices;
 
 class NewStripeAccountOnBoardingControllerTest extends TestCase
 {
@@ -47,6 +48,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
 
         $this->removeStripeAccounts();
 
+        $this->registeredNotices()->setValue(null, []);
         $this->requestUri = $_SERVER['REQUEST_URI'] ?? null;
         $this->actingAsSettingsManager();
     }
@@ -199,6 +201,31 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     /**
      * @since TBD
      */
+    public function testAsksTheAdminToConnectAgainWhenAStripeReturnFailsTheCheck(): void
+    {
+        StripeConnectState::get();
+
+        $this->returnFromStripe(self::SETTINGS_PAGE, 'not-the-state');
+
+        $this->assertArrayHasKey('give-stripe-connect-state-error', $this->registeredNotices()->getValue());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShowsNoNoticeOnAnOrdinaryPageLoad(): void
+    {
+        $_GET = [];
+        $_SERVER['REQUEST_URI'] = '/wp-admin/' . self::SETTINGS_PAGE;
+
+        give(NewStripeAccountOnBoardingController::class)();
+
+        $this->assertArrayNotHasKey('give-stripe-connect-state-error', $this->registeredNotices()->getValue());
+    }
+
+    /**
+     * @since TBD
+     */
     public function testConnectsTheAccountToTheFormWhenTheStateMatches(): void
     {
         $form = DonationForm::factory()->create();
@@ -265,6 +292,19 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
 
         give_delete_option('_give_stripe_get_all_accounts');
         give_delete_option('_give_stripe_default_account');
+    }
+
+    /**
+     * The admin notices registered during the request.
+     *
+     * @since TBD
+     */
+    private function registeredNotices(): \ReflectionProperty
+    {
+        $notices = new \ReflectionProperty(Give_Notices::class, 'notices');
+        $notices->setAccessible(true);
+
+        return $notices;
     }
 
     /**

@@ -31,7 +31,8 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
-     * @since TBD Require the single-use connect state of the current user before reading the returned account.
+     * @since TBD Require the single-use connect state of the current user before reading the returned account, and
+     *            show a notice when a Stripe return fails that check.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
      * @since 3.4.0 Handle Stripe connect account on-boarding redirect on specific pages.
      *
@@ -49,10 +50,28 @@ class NewStripeAccountOnBoardingController
             return;
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the single-use connect state replaces a nonce, which cannot survive the round trip through Stripe.
+        /*
+         * The connect state works in place of a nonce. It belongs to the current user and is deleted when it is
+         * used, so a return URL cannot be used a second time.
+         */
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified by StripeConnectState::consume() below.
         $state = isset($_GET[StripeConnectState::QUERY_ARG]) ? sanitize_text_field(wp_unslash($_GET[StripeConnectState::QUERY_ARG])) : '';
 
         if (! StripeConnectState::consume($state)) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only checks that Stripe values are present, to tell the admin to try again.
+            if (isset($_GET['stripe_user_id'])) {
+                give()->notices->register_notice(
+                    [
+                        'id' => 'give-stripe-connect-state-error',
+                        'type' => 'error',
+                        'description' => esc_html__(
+                            'We couldn\'t confirm this Stripe connection. Please click Connect with Stripe again.',
+                            'give'
+                        ),
+                    ]
+                );
+            }
+
             return;
         }
 
