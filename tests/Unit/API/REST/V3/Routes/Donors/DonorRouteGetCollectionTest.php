@@ -656,6 +656,101 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchEmailWhenUserCannotViewDonors()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+
+        $this->assertCount(0, $this->searchDonors('zebra'));
+        $this->assertCount(0, $this->searchDonors('zebra.walker@example.com'));
+
+        $data = $this->searchDonors('A A');
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+        $this->assertEquals('', $data[0]['email']);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchEmailForSubscriber()
+    {
+        wp_set_current_user($this->factory()->user->create(['role' => 'subscriber']));
+
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+
+        $this->assertCount(0, $this->searchDonors('zebra'));
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldMatchEmailWhenUserCanViewDonors()
+    {
+        wp_set_current_user($this->factory()->user->create(['role' => 'administrator']));
+
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation();
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        $data = $this->searchDonors('zebra');
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldTreatPercentAndUnderscoreAsPlainCharacters()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation();
+        $donor2->name = 'B_%B';
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        foreach (['%', '_'] as $search) {
+            $data = $this->searchDonors($search);
+            $this->assertCount(1, $data, "Search: $search");
+            $this->assertEquals($donor2->id, $data[0]['id'], "Search: $search");
+        }
+
+        wp_set_current_user($this->factory()->user->create(['role' => 'administrator']));
+
+        foreach (['%', '_'] as $search) {
+            $data = $this->searchDonors($search);
+            $this->assertCount(1, $data, "Admin search: $search");
+            $this->assertEquals($donor2->id, $data[0]['id'], "Admin search: $search");
+        }
+    }
+
+    /**
      * @since 4.19.0.1
      *
      * @throws Exception
@@ -1118,6 +1213,21 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         }
 
         return Donor::find($donor3->id);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function searchDonors(string $search): array
+    {
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE;
+        $request = new WP_REST_Request(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['search' => $search]);
+
+        $response = $this->dispatchRequest($request);
+        $this->assertEquals(200, $response->get_status());
+
+        return $response->get_data();
     }
 
     /**
