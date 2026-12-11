@@ -5,6 +5,7 @@ namespace Give\PaymentGateways\Stripe\Controllers;
 use Give\PaymentGateways\Stripe\DataTransferObjects\NewStripeAccountOnBoardingDto;
 use Give\PaymentGateways\Stripe\Models\AccountDetail as AccountDetailModel;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
+use Give\PaymentGateways\Stripe\StripeConnectState;
 use Give_Admin_Settings;
 use Stripe\Stripe;
 
@@ -30,6 +31,7 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
+     * @since TBD Require the single-use connect state of the current user before reading the returned account.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
      * @since 3.4.0 Handle Stripe connect account on-boarding redirect on specific pages.
      *
@@ -47,7 +49,14 @@ class NewStripeAccountOnBoardingController
             return;
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Stripe Connect return for an admin with manage_give_settings; it only connects an account when Stripe sends valid tokens, and Stripe cannot send a WordPress nonce.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the single-use connect state replaces a nonce, which cannot survive the round trip through Stripe.
+        $state = isset($_GET[StripeConnectState::QUERY_ARG]) ? sanitize_text_field(wp_unslash($_GET[StripeConnectState::QUERY_ARG])) : '';
+
+        if (! StripeConnectState::consume($state)) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified by the connect state above.
         $requestedData = NewStripeAccountOnBoardingDto::fromArray(give_clean($_GET));
 
         if (! $requestedData->hasValidateData()) {
