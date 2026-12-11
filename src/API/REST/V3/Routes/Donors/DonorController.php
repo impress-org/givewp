@@ -14,6 +14,7 @@ use Give\API\REST\V3\Support\Item;
 use Give\Donors\DonorsQuery;
 use Give\Donors\Models\Donor;
 use Give\Donors\ValueObjects\DonorAddress;
+use Give\Framework\Database\DB;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -109,6 +110,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
+     * @since TBD Match the search on email only for users who can view donors, and treat % and _ in the search as plain characters.
      * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
      * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
@@ -131,12 +133,19 @@ class DonorController extends WP_REST_Controller
         $query = new DonorsQuery();
 
         if ($request->get_param('search')) {
-            $search = '%%' . $request->get_param('search') . '%%';
+            $search = '%' . DB::esc_like($request->get_param('search')) . '%';
+            $canSearchEmail = DonorPermissions::canView();
 
-            // Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
-            $query->where(function ($builder) use ($search) {
+            /*
+             * Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
+             * Only users who can view donors match on email, because the response hides it from everyone else.
+             */
+            $query->where(function ($builder) use ($search, $canSearchEmail) {
                 $builder->whereLike('name', $search);
-                $builder->orWhereLike('email', $search);
+
+                if ($canSearchEmail) {
+                    $builder->orWhereLike('email', $search);
+                }
             });
         }
 
@@ -590,6 +599,7 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
+     * @since TBD Describe which users the search matches on email for.
      * @since 4.8.0 Re-add search parameter
      * @since 4.4.0
      */
@@ -647,7 +657,7 @@ class DonorController extends WP_REST_Controller
                 'default' => 0,
             ],
             'search' => [
-                'description' => __('Search donors by name or email.', 'give'),
+                'description' => __('Search donors by name. Users who can view donors can also search by email.', 'give'),
                 'type' => 'string',
             ],
         ];
