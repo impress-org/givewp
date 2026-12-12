@@ -14,9 +14,10 @@ on:
                 description: Which add-ons to install, from the give-qa catalog
                 type: choice
                 default: pr
-                options: [pr, nightly, feature, gateway, integration]
+                options: [pr, nightly, feature, gateway, integration, legacy]
     workflow_call:
-    # The nightly run: every add-on in the catalog, a job per kind, against develop.
+    # The nightly run: every add-on in the catalog, a job per kind plus one for the legacy add-ons
+    # that only work with v2 forms, against develop.
     schedule:
         -   cron: '17 6 * * *'
 
@@ -32,15 +33,16 @@ jobs:
     e2e:
         # Which add-ons run next to core comes from impress-org/give-qa's catalog.yml. Pull requests
         # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
-        # can, one job per kind, so a red job names a smaller set to look through. The pull request
-        # job keeps the name e2e, which the branch ruleset requires.
+        # can, one job per kind, so a red job names a smaller set to look through. Legacy add-ons
+        # that only work with v2 forms get a job of their own that runs only the v2 specs. The pull
+        # request job keeps the name e2e, which the branch ruleset requires.
         name: ${{ matrix.addons == 'pr' && 'e2e' || format('e2e ({0} add-ons)', matrix.addons) }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
 
         strategy:
             fail-fast: false
             matrix:
-                addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration"]' || format('["{0}"]', inputs.addons || 'pr')) }}
+                addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
@@ -156,6 +158,8 @@ jobs:
                     npm ci --prefix "$RUNNER_TEMP/give-qa" --no-audit --no-fund --silent
                     if [ "$GROUP" = pr ]; then
                         addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --tier pr)
+                    elif [ "$GROUP" = legacy ]; then
+                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --forms v2)
                     else
                         addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --kind "$GROUP")
                     fi
@@ -212,8 +216,14 @@ jobs:
             -   name: Install Playwright browsers
                 run: npx playwright install chromium --with-deps
 
+            # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
+            # admin screens, where an old add-on breaking against this core shows up.
             -   name: Run E2E tests
-                run: npm run test:e2e
+                env:
+                    SPECS: ${{ matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '' }}
+                run: |
+                    # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
+                    npm run test:e2e -- $SPECS
 
             -   name: Upload artifacts on failure
                 uses: actions/upload-artifact@v7

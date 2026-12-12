@@ -375,8 +375,10 @@ any error, with no baseline.
 the private `impress-org/give-qa` repository next to core before starting wp-env, so the whole
 Playwright suite runs with them active. Pull requests and pushes install the add-ons the catalog
 marks `tier: pr`. A nightly run on develop installs every add-on CI can install, in one job per kind
-(feature, gateway, integration), so a red job names a smaller set to look through; run it from any
-branch with the workflow's `addons` input. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
+(feature, gateway, integration), so a red job names a smaller set to look through. Legacy add-ons
+that only work with v2 forms (the catalog marks them `forms: v2`) run in a fourth job, `legacy`,
+which runs only the v2 donation spec and the admin screens spec, since the rest of the suite drives
+v3 forms they never touch. Run any of these from a branch with the workflow's `addons` input. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,
