@@ -5,8 +5,8 @@ import {wp, wpEvalStdin} from './wp-cli';
 /**
  * Pays through Stripe's sandbox with the Stripe Payment Element, the v3 forms' Stripe gateway.
  *
- * The keys come from `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`: 1Password through `op run`
- * locally, GitHub environment secrets in CI. They never go on a command line, into a log line, a
+ * The account comes from `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY` and `STRIPE_ACCOUNT_ID`:
+ * 1Password through `op run` locally, GitHub environment secrets in CI. They never go on a command line, into a log line, a
  * file or a screen a test records. The site gets them over WP-CLI's STDIN (`wpEvalStdin()`), Stripe
  * gets the secret key in a request header sent from Node, and nothing here opens the Stripe settings
  * screen.
@@ -24,27 +24,30 @@ const BACKUP_OPTION = 'givewp_e2e_stripe_sandbox_backup';
 const SETTINGS = ['_give_stripe_get_all_accounts', '_give_stripe_default_account', 'gateways_v3', 'test_mode'];
 
 /**
- * The sandbox keys from the environment. Fails naming a variable that is unset, and refuses
- * anything but test-mode keys, so a live key can never be used by mistake.
+ * The sandbox account from the environment: a Give Connect account's id, and its test-mode access
+ * token and publishable key. Fails naming a variable that is unset, and refuses anything but
+ * test-mode keys, so a live key can never be used by mistake.
  */
-function sandboxKeys(): {publishableKey: string; secretKey: string} {
+function sandboxAccount(): {publishableKey: string; secretKey: string; accountId: string} {
     const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY ?? '';
     const secretKey = process.env.STRIPE_SECRET_KEY ?? '';
+    const accountId = process.env.STRIPE_ACCOUNT_ID ?? '';
 
     for (const [name, value, prefix] of [
         ['STRIPE_PUBLISHABLE_KEY', publishableKey, /^pk_test_/],
         ['STRIPE_SECRET_KEY', secretKey, /^(sk|rk)_test_/],
+        ['STRIPE_ACCOUNT_ID', accountId, /^acct_/],
     ] as const) {
         if (!value) {
-            throw new Error(`${name} is not set. Run with the Stripe sandbox keys as described in docs/testing.md.`);
+            throw new Error(`${name} is not set. Run with the Stripe sandbox account as described in docs/testing.md.`);
         }
 
         if (!prefix.test(value)) {
-            throw new Error(`${name} is not a Stripe test-mode key. Only sandbox keys may be used here.`);
+            throw new Error(`${name} is not a Stripe sandbox value. Only test-mode keys and an acct_ id may be used here.`);
         }
     }
 
-    return {publishableKey, secretKey};
+    return {publishableKey, secretKey, accountId};
 }
 
 // A PHP single-quoted string literal, in which only the backslash and the quote need escaping.
@@ -53,22 +56,24 @@ function phpString(value: string): string {
 }
 
 /**
- * Calls the Stripe API with the sandbox secret key and returns the response body.
+ * Calls the Stripe API as the sandbox account, the way the site does, and returns the response body.
  *
  * Node's fetch rather than Playwright's request fixture, because that fixture records its requests,
  * headers included, in the trace. A failure names Stripe's error type and code but not its message,
  * which can quote part of the key.
  */
 export async function stripeApi<T = any>(path: string): Promise<T> {
+    const {secretKey, accountId} = sandboxAccount();
     const response = await fetch(`https://api.stripe.com/v1/${path}`, {
-        headers: {Authorization: `Bearer ${sandboxKeys().secretKey}`},
+        headers: {Authorization: `Bearer ${secretKey}`, 'Stripe-Account': accountId},
     });
     const body = await response.json();
 
     if (!response.ok) {
         throw new Error(
             `Stripe answered ${response.status} (${body?.error?.type ?? 'unknown'}: ${body?.error?.code ?? 'no code'}) to GET /v1/${path.split('?')[0]}.` +
-                (response.status === 401 ? ' It does not accept STRIPE_SECRET_KEY.' : '')
+                (response.status === 401 ? ' It does not accept STRIPE_SECRET_KEY.' : '') +
+                (response.status === 403 ? ' Check that STRIPE_SECRET_KEY belongs to STRIPE_ACCOUNT_ID.' : '')
         );
     }
 
@@ -76,8 +81,14 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
 }
 
 /**
- * Saves the sandbox keys as the site's default Stripe account, enables the Stripe Payment Element for
- * v3 forms and puts the site in test mode. Returns a function that puts back the settings it changed.
+ * Saves the sandbox account as the site's default Stripe account, enables the Stripe Payment Element
+ * for v3 forms and puts the site in test mode. Returns a function that puts back the settings it
+ * changed.
+ *
+ * The account is saved as a Give Connect account, the way `NewStripeAccountOnBoardingController`
+ * saves one, because that is how real sites connect and the only kind Stripe takes GiveWP's platform
+ * fee on: GiveWP adds the fee on unlicensed sites, and Stripe accepts it only on a payment made for a
+ * connected account.
  *
  * The keys go in through `give_update_option()`, which encrypts the secret key the way a key saved in
  * the settings screen is. The settings they replace are kept in a site option, not in Node, so a
@@ -88,7 +99,7 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
  * @since TBD
  */
 export function connectStripeSandbox(): () => void {
-    const {publishableKey, secretKey} = sandboxKeys();
+    const {publishableKey, secretKey, accountId} = sandboxAccount();
 
     wpEvalStdin(
         `<?php
@@ -105,12 +116,12 @@ export function connectStripeSandbox(): () => void {
 
             give_update_option('_give_stripe_get_all_accounts', [
                 '${ACCOUNT}' => [
-                    'type' => 'manual',
+                    'type' => 'connect',
                     'account_name' => 'E2E Stripe sandbox',
                     'account_slug' => '${ACCOUNT}',
                     'account_email' => '',
                     'account_country' => '',
-                    'account_id' => '',
+                    'account_id' => ${phpString(accountId)},
                     'live_secret_key' => '',
                     'live_publishable_key' => '',
                     'test_secret_key' => ${phpString(secretKey)},
@@ -125,7 +136,7 @@ export function connectStripeSandbox(): () => void {
             fwrite(STDERR, get_class($e) . ': ' . $e->getMessage() . PHP_EOL);
             exit(1);
         }`,
-        [publishableKey, secretKey]
+        [publishableKey, secretKey, accountId]
     );
 
     return () => {

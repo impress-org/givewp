@@ -19,12 +19,13 @@ import {
  * webhook listener. A key that no longer decrypts, a PaymentIntent built wrong, or a listener that
  * stops matching the donation all show up here and nowhere else.
  *
- * It needs Stripe sandbox keys in STRIPE_PUBLISHABLE_KEY and STRIPE_SECRET_KEY, so it skips without
- * them: the normal suite and pull requests from forks, which get no secrets, are unaffected.
+ * It needs a Stripe sandbox account in STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_ACCOUNT_ID,
+ * so it skips without the secret key: the normal suite and pull requests from forks, which get no
+ * secrets, are unaffected.
  */
 test.skip(
     !process.env.STRIPE_SECRET_KEY,
-    'Needs Stripe sandbox keys in STRIPE_PUBLISHABLE_KEY and STRIPE_SECRET_KEY; see docs/testing.md.'
+    'Needs a Stripe sandbox account in STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_ACCOUNT_ID; see docs/testing.md.'
 );
 
 test.use({

@@ -183,8 +183,12 @@ suite runs against and nothing else should.
 
 `stripe-sandbox.spec.ts` is the one spec that pays a real processor: a v3 form paid with Stripe's
 4242 test card in the Stripe Payment Element, through to a completed donation. It needs a Stripe
-sandbox account's keys in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY` and skips without them,
-so the normal suite and pull requests from forks are unaffected. The keys live in the 1Password vault
+sandbox account connected through Give Connect: its id in `STRIPE_ACCOUNT_ID`, and its test-mode
+publishable key and access token in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`. It skips
+without them, so the normal suite and pull requests from forks are unaffected. A Give Connect account,
+not plain API keys, because that is how real sites connect and the only kind Stripe takes GiveWP's
+platform fee on: GiveWP adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
+not made for a connected account. The values live in the 1Password vault
 "GiveWP QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
 a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
 set as in "Using the helpers outside this suite"), in a terminal where 1Password is unlocked:
@@ -196,7 +200,7 @@ op run --env-file <give-qa>/sandbox.env.tpl -- npx playwright test tests/e2e/str
 CI gets the same variable names from the `qa-sandbox-pr` and `qa-sandbox-nightly` environments on
 this repository.
 
-`utils/stripe.ts` saves the keys as the site's default Stripe account, enables the Payment Element
+`utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
 for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
 line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
 `wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
