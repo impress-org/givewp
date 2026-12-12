@@ -378,9 +378,9 @@ marks `tier: pr`. A nightly run on develop installs every add-on CI can install,
 (feature, gateway, integration), so a red job names a smaller set to look through. Legacy add-ons
 that only work with v2 forms (the catalog marks them `forms: v2`) run in a fourth job, `legacy`,
 which runs only the v2 donation spec and the admin screens spec, since the rest of the suite drives
-v3 forms they never touch. Two more nightly jobs run the pull request add-ons on other WordPress
+v3 forms they never touch. Three more nightly jobs run the pull request add-ons on other WordPress
 versions: the newest release of the previous major, worked out from WordPress's version API at run
-time, and WordPress nightly. The nightly WordPress job is early warning only and can go red without
+time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress nightly. The nightly WordPress job is early warning only and can go red without
 failing the run. Run any of these from a branch with the workflow's `addons` and `wordpress` inputs. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen

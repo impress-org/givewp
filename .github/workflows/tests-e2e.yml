@@ -19,11 +19,11 @@ on:
                 description: Which WordPress to run on
                 type: choice
                 default: latest
-                options: [latest, previous, nightly]
+                options: [latest, previous, minimum, nightly]
     workflow_call:
     # The nightly run: every add-on in the catalog, a job per kind plus one for the legacy add-ons
-    # that only work with v2 forms, and the pull request add-ons on the previous WordPress major and
-    # on WordPress nightly, against develop.
+    # that only work with v2 forms, and the pull request add-ons on the previous WordPress major, the
+    # minimum supported WordPress and WordPress nightly, against develop.
     schedule:
         -   cron: '17 6 * * *'
 
@@ -45,7 +45,8 @@ jobs:
         #
         # Every job runs on the latest WordPress unless it says otherwise. The nightly run adds the
         # pull request add-ons on the newest release of the previous major, which many sites still
-        # run, and on WordPress nightly, to see a coming release break things before it ships.
+        # run, on the oldest WordPress readme.txt says is supported, as wordpress.yml does for
+        # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
         name: ${{ (matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -56,7 +57,7 @@ jobs:
             matrix:
                 addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
-                include: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"nightly"}]' || '[]') }}
+                include: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]' || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
@@ -209,28 +210,35 @@ jobs:
                     cat .wp-env.override.json
                     echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
 
-            # wp-env takes WordPress from a zip URL. The previous major is worked out from
-            # WordPress's own version API at run time, so it moves on by itself when a new major
-            # ships: the newest release of the second-newest major (7.1.5 while 7.2 is current).
-            -   name: Point wp-env at the WordPress under test
+            # WP_ENV_CORE tells wp-env which WordPress zip to install, as in wordpress.yml. `minimum`
+            # is the "Requires at least" line of readme.txt, the oldest version the plugin says it
+            # supports. `previous` is the newest release of the second-newest major (7.1.5 while
+            # 7.2 is current), worked out from WordPress's version API so it moves on by itself.
+            -   name: Choose the WordPress under test
                 if: matrix.wordpress != 'latest'
                 env:
                     WORDPRESS: ${{ matrix.wordpress }}
                 run: |
-                    if [ "$WORDPRESS" = nightly ]; then
-                        url=https://wordpress.org/nightly-builds/wordpress-latest.zip
-                    else
-                        url=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '
-                            [.offers[].version] | unique as $v
-                            | ($v | map(capture("^(?<m>[0-9]+\\.[0-9]+)").m) | unique | sort_by(split(".") | map(tonumber))) as $majors
-                            | $majors[-2] as $prev
-                            | [$v[] | select(. == $prev or startswith($prev + "."))] | sort_by(split(".") | map(tonumber)) | last
-                            | "https://wordpress.org/wordpress-\(.).zip"')
-                    fi
-                    [ -f .wp-env.override.json ] || echo '{}' > .wp-env.override.json
-                    jq --arg core "$url" '. + {core: $core}' .wp-env.override.json > "$RUNNER_TEMP/override.json"
-                    mv "$RUNNER_TEMP/override.json" .wp-env.override.json
-                    echo "WordPress: $url"
+                    case "$WORDPRESS" in
+                        nightly)
+                            core=https://wordpress.org/nightly-builds/wordpress-latest.zip
+                            ;;
+                        minimum)
+                            version=$(sed -n 's/^Requires at least: *//p' readme.txt)
+                            [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "::error::No usable \"Requires at least\" in readme.txt: '$version'"; exit 1; }
+                            core=https://wordpress.org/wordpress-$version.zip
+                            ;;
+                        previous)
+                            core=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '
+                                [.offers[].version] | unique as $v
+                                | ($v | map(capture("^(?<m>[0-9]+\\.[0-9]+)").m) | unique | sort_by(split(".") | map(tonumber))) as $majors
+                                | $majors[-2] as $prev
+                                | [$v[] | select(. == $prev or startswith($prev + "."))] | sort_by(split(".") | map(tonumber)) | last
+                                | "https://wordpress.org/wordpress-\(.).zip"')
+                            ;;
+                    esac
+                    echo "WordPress: $core"
+                    echo "WP_ENV_CORE=$core" >> "$GITHUB_ENV"
 
             # Waits for the pulls started earlier, so wp-env does not start a second download of an
             # image that is still coming, and prints how long they took. Gives up after two minutes
