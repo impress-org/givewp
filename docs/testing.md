@@ -381,7 +381,12 @@ which runs only the v2 donation spec and the admin screens spec, since the rest 
 v3 forms they never touch. Three more nightly jobs run the pull request add-ons on other WordPress
 versions: the newest release of the previous major, worked out from WordPress's version API at run
 time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress nightly. The nightly WordPress job is early warning only and can go red without
-failing the run. Run any of these from a branch with the workflow's `addons` and `wordpress` inputs. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
+failing the run. Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
+
+A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
+or comments on the one already open; when the job passes again the issue is closed. The issue
+holds the run link and the failing test titles only, since the repository is public. A manual
+`nightly` run prints what it would file instead of filing it. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,

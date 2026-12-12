@@ -288,3 +288,58 @@ jobs:
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
                     retention-days: 7
+
+    # Files nightly failures where people already look: one open issue per nightly job, labelled
+    # nightly-e2e. A red job opens its issue or comments on the open one; a job that is green again
+    # closes it. The repository is public, so the issue carries only the job name, the run link and
+    # the titles of the failing tests, never log output. A manual nightly run only prints what it
+    # would do, so trying the workflow from a branch never files anything.
+    report:
+        needs: e2e
+        if: always() && (github.event_name == 'schedule' || inputs.addons == 'nightly')
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            issues: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            DRY_RUN: ${{ github.event_name != 'schedule' }}
+            RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        steps:
+            -   name: Open, update or close an issue for each nightly job
+                run: |
+                    label=nightly-e2e
+                    act() { if [ "$DRY_RUN" = true ]; then echo "Would run: $*"; else "$@"; fi; }
+
+                    act gh label create "$label" --color B60205 --description "A nightly E2E job is failing" --force
+
+                    gh run view "$GITHUB_RUN_ID" --json jobs \
+                        | jq -r '.jobs[] | select(.name | startswith("e2e (")) | [.databaseId, .name, .conclusion] | @tsv' \
+                        | while IFS=$'\t' read -r id name conclusion; do
+                            title="Nightly E2E failing: $name"
+                            open=$(gh issue list --label "$label" --state open --json number,title \
+                                | jq -r --arg title "$title" '.[] | select(.title == $title) | .number' | head -n 1)
+
+                            if [ "$conclusion" = success ]; then
+                                [ -z "$open" ] || act gh issue close "$open" --comment "Passing again in $RUN_URL."
+                                continue
+                            fi
+
+                            # Cancelled or skipped jobs say nothing about the code.
+                            [ "$conclusion" = failure ] || continue
+
+                            # Playwright's summary lists the failing tests under "N failed", then
+                            # flaky ones under "N flaky"; only the first list goes in the issue.
+                            tests=$(gh run view --job "$id" --log | cut -f3- | sed -E 's/^[0-9T:.Z-]+ //' \
+                                | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[chromium\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
+                                | sort -u)
+                            body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \
+                                "${tests:-It failed before any test reported a result; the run log has the reason.}")
+
+                            if [ -n "$open" ]; then
+                                act gh issue comment "$open" --body "$body"
+                            else
+                                act gh issue create --title "$title" --label "$label" --body "$body"
+                            fi
+                        done
