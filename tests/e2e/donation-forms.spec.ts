@@ -10,6 +10,7 @@ import {
     payWithTestGateway,
     waitForForm,
 } from '@givewp/e2e-utils/donation-form';
+import {skipUnlessMailIsCaught, waitForMail} from '@givewp/e2e-utils/mail';
 
 /**
  * A v3 donation form on the front end - the donor's half of it.
@@ -606,7 +607,101 @@ test.describe('V3 donation forms', () => {
             await expectReceipt(donationForm(page), '$10.00');
         });
     });
+
+    /**
+     * Offline Donation completes no payment: the donation waits as pending until the admin marks it
+     * paid, and the donor is told how to pay. It is enabled for v3 forms on a fresh install.
+     */
+    // Ports Ghost Inspector: "Offline Donations V3 One Time"
+    test.describe('paying offline', () => {
+        test('records a pending donation and shows the receipt', async ({page, requestUtils}) => {
+            const {formId} = await createCampaignWithForm(requestUtils);
+            const email = uniqueEmail();
+
+            await donate(page, formId, email, 'Donate with Offline Donation');
+
+            const form = donationForm(page);
+            await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
+            await expect(form.locator('.details-row--payment-status')).toContainText('Pending');
+            await expect(form.locator('.details-row--donation-total')).toContainText('$10.00');
+        });
+    });
+
+    /**
+     * The emails a donation sends, read back from the mail catcher the E2E site loads. Each donation
+     * has a donor address and a form of its own, so each test finds its own email among the rest.
+     */
+    // Ports Ghost Inspector: "01 - Do a test donation", "02 - Check Donation Receipt and New Donation emails", "Do an Offline Donation"
+    test.describe('emails', () => {
+        test.beforeEach(() => {
+            skipUnlessMailIsCaught();
+        });
+
+        test('a donation emails the donor a receipt and the admin a notice', async ({page, requestUtils}) => {
+            const {formId, title} = await createCampaignWithForm(requestUtils);
+            const email = uniqueEmail();
+
+            await donate(page, formId, email, 'Donate with Test Donation');
+            await expectReceipt(donationForm(page), '$10.00', email);
+
+            const receipt = await waitForMail(/^Donation Receipt$/, email);
+            expect(receipt.message).toContain('$10.00');
+            expect(receipt.message).toContain(title);
+
+            await waitForMail(/^New Donation - #\d+$/, title);
+        });
+
+        test('an offline donation emails the donor how to pay and the admin a notice', async ({page, requestUtils}) => {
+            test.fixme(
+                true,
+                'Both offline emails default to disabled: their status is read on init -1, before the gateway list is set up on init 10'
+            );
+
+            const {formId, title} = await createCampaignWithForm(requestUtils);
+            const email = uniqueEmail();
+            // The admin's notice names the donor but not the form, so the donor gets a name of their own.
+            const lastName = `Offline${Date.now()}`;
+
+            await donate(page, formId, email, 'Donate with Offline Donation', lastName);
+            await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
+                timeout: 30_000,
+            });
+
+            const instructions = await waitForMail(/Offline Donation Instructions$/, email);
+            expect(instructions.subject).toContain(title);
+
+            await waitForMail(/^New Pending Donation$/, lastName);
+        });
+    });
 });
+
+/**
+ * Walks the default form's three steps as a donor with `email`, and `lastName` when given, paying with
+ * `gateway`.
+ */
+async function donate(page, formId: number, email: string, gateway: string, lastName?: string): Promise<void> {
+    await page.goto(`/?post_type=give_forms&p=${formId}`);
+
+    const form = donationForm(page);
+    await waitForForm(form);
+    await form.getByRole('button', {name: 'Donate now'}).click();
+
+    await fillDonorDetails(form);
+    await form.getByLabel('Email Address').fill(email);
+
+    if (lastName) {
+        await form.getByLabel('Last name').fill(lastName);
+    }
+
+    await form.getByRole('button', {name: 'Continue'}).click();
+
+    await form.getByRole('radio', {name: gateway}).check();
+    await form.getByRole('button', {name: 'Donate now'}).click();
+}
+
+function uniqueEmail(): string {
+    return `donor${Date.now()}@example.test`;
+}
 
 /**
  * The `[data-tooltip]` handler in `give-hint.css.js` runs on every front-end page, not only one

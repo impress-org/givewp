@@ -1,0 +1,32 @@
+import {expect, test} from '@wordpress/e2e-test-utils-playwright';
+import {deleteUser, signInNewUser, SignedInUser} from '@givewp/e2e-utils/user';
+
+/**
+ * What GiveWP's roles reach in wp-admin. The capabilities are PHP, but which menu a role is shown is
+ * decided as wp-admin renders, by GiveWP's own menu registration as much as by WordPress.
+ */
+
+// Ports Ghost Inspector: "GiveWP Donor Role should only be able to access Profile and Dashboard in the backend"
+test.describe('GiveWP Donor role', () => {
+    let donor: SignedInUser;
+
+    test.beforeEach(async ({browser, requestUtils}) => {
+        donor = await signInNewUser(browser, requestUtils, 'give_donor');
+    });
+
+    test.afterEach(async ({requestUtils}) => {
+        await deleteUser(requestUtils, donor);
+    });
+
+    test('sees only Dashboard and Profile in wp-admin', async () => {
+        await donor.page.goto('/wp-admin/');
+
+        const menu = donor.page.locator('#adminmenu > li.menu-top > a .wp-menu-name');
+        await expect(menu).toHaveText(['Dashboard', 'Profile']);
+        await expect(donor.page.locator('#menu-posts-give_forms')).toHaveCount(0);
+
+        // A GiveWP screen asked for by its URL is refused, not just left out of the menu.
+        const response = await donor.page.goto('/wp-admin/edit.php?post_type=give_forms&page=give-payment-history');
+        expect(response?.status()).toBe(403);
+    });
+});

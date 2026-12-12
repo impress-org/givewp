@@ -1,11 +1,13 @@
-import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createLegacyForm} from '@givewp/e2e-utils/legacy-form';
+import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
+import {createLegacyForm, LegacyTemplate, LEVELS_GOAL_AND_COMMENTS} from '@givewp/e2e-utils/legacy-form';
 import {
     captureOffsiteRedirect,
     enableTestOffsiteGateway,
     signedReturnUrl,
     TEST_OFFSITE_GATEWAY,
 } from '@givewp/e2e-utils/offsite-gateway';
+import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * A legacy (v2) donation form on the front end, paid through an offsite gateway.
@@ -21,10 +23,10 @@ import {
  * the ampersand the signature has to survive.
  */
 
-// Donors are not logged in, and a logged-in admin's session would prefill and attach the donation.
-test.use({storageState: {cookies: [], origins: []}});
-
 test.describe('Legacy donation forms', () => {
+    // Donors are not logged in, and a logged-in admin's session would prefill and attach the donation.
+    test.use({storageState: {cookies: [], origins: []}});
+
     let formId: number;
 
     test.beforeAll(() => {
@@ -73,5 +75,81 @@ test.describe('Legacy donation forms', () => {
         await expect(receipt).toBeVisible({timeout: 30_000});
         await expect(receipt).toContainText('ada@example.test');
         await expect(receipt).toContainText('Complete');
+    });
+});
+
+/*
+ * Each template draws the same form its own way: the legacy one straight into the page, the other two
+ * inside an iframe, and each with its own markup for the goal. The multi-step template opens on an
+ * introduction with the goal, shows the levels a step later and the donor fields after that, so those
+ * are only checked to be there.
+ */
+const TEMPLATES: {template: LegacyTemplate; inIframe: boolean; goal: string; toLevels?: string}[] = [
+    {template: 'legacy', inIframe: false, goal: '.give-goal-progress'},
+    {template: 'classic', inIframe: true, goal: '.give-form-stats-panel'},
+    {
+        template: 'sequoia',
+        inIframe: true,
+        goal: '.give-progress-bar',
+        toLevels: '.give-section.introduction .advance-btn',
+    },
+];
+
+// Ports Ghost Inspector: "Check Embedded Legacy Form", "Check Legacy Markup"
+test.describe('Legacy donation form templates', () => {
+    test.use({storageState: {cookies: [], origins: []}});
+
+    for (const {template, inIframe, goal, toLevels} of TEMPLATES) {
+        test(`the ${template} template renders an embedded form with its goal, levels and comment field`, async ({
+            page,
+            admin,
+            requestUtils,
+        }) => {
+            const {formId} = createLegacyForm({template, meta: LEVELS_GOAL_AND_COMMENTS});
+            const post = await requestUtils.createPost({
+                title: `Embedded ${template} form`,
+                content: `[give_form id="${formId}"]`,
+                status: 'publish',
+            });
+            const isTestMode = wp('eval', 'echo (int) give_is_test_mode();') === '1';
+            const logEnd = debugLogEnd();
+
+            await page.goto(post.link);
+
+            const form = inIframe ? page.frameLocator('iframe[name="give-embed-form"]') : (page as Page);
+
+            await expect(form.locator(goal).first()).toBeVisible();
+
+            if (toLevels) {
+                await form.locator(toLevels).click();
+            }
+
+            // Two levels and the custom amount button.
+            await expect(form.locator('#give-donation-level-button-wrap .give-donation-level-btn')).toHaveCount(3);
+            await expect(form.locator('#give-donation-level-button-wrap')).toBeVisible();
+
+            await expect(form.locator('label[for="give-first"]')).toBeAttached();
+            await expect(form.locator('#give-comment')).toBeAttached();
+            await expect(form.locator('#give-purchase-button')).toBeAttached();
+            await expect(form.locator('#give_error_test_mode')).toHaveCount(isTestMode ? 1 : 0);
+
+            await expectNoGivewpErrors(admin, logEnd);
+        });
+    }
+});
+
+// Ports Ghost Inspector: "Check V2 Form donation amount values"
+test.describe('Legacy donation form editor', () => {
+    test('shows the amounts the form was saved with', async ({page, admin}) => {
+        const {formId} = createLegacyForm({template: 'legacy', meta: LEVELS_GOAL_AND_COMMENTS});
+
+        await admin.visitAdminPage('post.php', `post=${formId}&action=edit`);
+        await page.locator('a[href="#form_field_options"]').click();
+
+        // Stored with six decimals, shown with the currency's two.
+        await expect(page.locator('input[name="_give_donation_levels[0][_give_amount]"]')).toHaveValue('10.00');
+        await expect(page.locator('input[name="_give_donation_levels[1][_give_amount]"]')).toHaveValue('25.00');
+        await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toHaveValue('5.00');
+        await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toBeVisible();
     });
 });

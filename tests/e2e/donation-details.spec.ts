@@ -2,6 +2,8 @@ import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
 import {chooseOption} from '@givewp/e2e-utils/async-select';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {createDonation} from '@givewp/e2e-utils/donation';
+import {rowById, visitList} from '@givewp/e2e-utils/list-table';
+import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
 import {failedCalls, watchRestCalls} from '@givewp/e2e-utils/rest';
 import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
 
@@ -51,6 +53,37 @@ test.describe('Donation details', () => {
 
         await expect(page.getByText('Campaign name')).toBeVisible();
         await expect(page.getByText('No campaign', {exact: true})).toBeVisible();
+    });
+
+    // Ports Ghost Inspector: "Check individual donation for errors"
+    test('opens from the donations list, and its Records tab shows every section', async ({
+        page,
+        admin,
+        requestUtils,
+    }) => {
+        const {formId, title} = await createCampaignWithForm(requestUtils);
+        const donation = createDonation(formId);
+        const calls = watchRestCalls(page);
+        const logEnd = debugLogEnd();
+
+        await visitList(page, admin, 'post_type=give_forms&page=give-payment-history');
+        await rowById(page, donation).locator(`a[href*="id=${donation}"]`).first().click();
+
+        await expect(page).toHaveURL(new RegExp(`page=give-payment-history&id=${donation}`));
+        await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByRole('heading', {name: title})).toBeVisible({timeout: 15_000});
+
+        await page.getByRole('tab', {name: 'Records'}).click();
+
+        for (const section of ['Donation details', 'Associated donor', 'Billing details']) {
+            await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
+        }
+
+        await page.getByRole('tab', {name: 'Additional Info'}).click();
+        await expect(page.getByRole('heading', {name: 'Custom form fields', exact: true})).toBeVisible();
+
+        expect(failedCalls(calls)).toEqual([]);
+        await expectNoGivewpErrors(admin, logEnd);
     });
 });
 
