@@ -1,6 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation, SEEDED_LAST_NAME} from './utils/donation';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation, SEEDED_LAST_NAME} from '@givewp/e2e-utils/donation';
 import {
     DATE_TIME,
     expectCell,
@@ -13,9 +13,9 @@ import {
     rowWithText,
     useUsDateFormats,
     visitList,
-} from './utils/list-table';
-import {resetLayout} from './utils/user';
-import {wp} from './utils/wp-cli';
+} from '@givewp/e2e-utils/list-table';
+import {resetLayout} from '@givewp/e2e-utils/user';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Donors list.

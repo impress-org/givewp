@@ -1,5 +1,5 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {failedCalls, restCallsAfter, watchRestCalls} from './utils/rest';
+import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
 
 /**
  * Give > Tools > Data. A React list table that reads the migration log from the REST API.

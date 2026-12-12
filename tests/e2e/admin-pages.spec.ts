@@ -1,6 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {expectListMounts} from './utils/list-table';
-import {wp} from './utils/wp-cli';
+import {expectListMounts} from '@givewp/e2e-utils/list-table';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * Smoke coverage for the admin screens that mount a React app. These fail loudly when the build

@@ -1,11 +1,11 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createLegacyForm} from './utils/legacy-form';
+import {createLegacyForm} from '@givewp/e2e-utils/legacy-form';
 import {
     captureOffsiteRedirect,
     enableTestOffsiteGateway,
     signedReturnUrl,
     TEST_OFFSITE_GATEWAY,
-} from './utils/offsite-gateway';
+} from '@givewp/e2e-utils/offsite-gateway';
 
 /**
  * A legacy (v2) donation form on the front end, paid through an offsite gateway.

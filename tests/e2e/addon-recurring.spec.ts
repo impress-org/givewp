@@ -1,8 +1,8 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from './utils/donation-form';
-import {createCampaignWithForm} from './utils/campaign';
-import {amountBlock, donate, recordedDonation, setLevels} from './utils/donation-level';
-import {editForm} from './utils/form';
+import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from '@givewp/e2e-utils/donation-form';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {amountBlock, donate, recordedDonation, setLevels} from '@givewp/e2e-utils/donation-level';
+import {editForm} from '@givewp/e2e-utils/form';
 import {
     chip,
     expectListMounts,
@@ -10,10 +10,10 @@ import {
     expectStacksOnNarrowScreens,
     popover,
     visitList,
-} from './utils/list-table';
-import {createStandaloneForm} from './utils/standalone-form';
-import {resetLayout} from './utils/user';
-import {isPluginActive, wp} from './utils/wp-cli';
+} from '@givewp/e2e-utils/list-table';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
+import {resetLayout} from '@givewp/e2e-utils/user';
+import {isPluginActive, wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Recurring add-on, installed from its latest GitHub release by the E2E workflow.

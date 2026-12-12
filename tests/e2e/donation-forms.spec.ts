@@ -1,7 +1,7 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {editForm, section} from './utils/form';
-import {captureOffsiteRedirect, enableTestOffsiteGateway, signedReturnUrl} from './utils/offsite-gateway';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {editForm, section} from '@givewp/e2e-utils/form';
+import {captureOffsiteRedirect, enableTestOffsiteGateway, signedReturnUrl} from '@givewp/e2e-utils/offsite-gateway';
 import {
     DONOR,
     donationForm,
@@ -9,7 +9,7 @@ import {
     fillDonorDetails,
     payWithTestGateway,
     waitForForm,
-} from './utils/donation-form';
+} from '@givewp/e2e-utils/donation-form';
 
 /**
  * A v3 donation form on the front end - the donor's half of it.

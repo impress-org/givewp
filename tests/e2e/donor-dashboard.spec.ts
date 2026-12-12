@@ -1,7 +1,7 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import type {Page} from '@playwright/test';
-import {createDonorAccount, deleteDonorAccount, DonorAccount} from './utils/donor';
-import {failedCalls, restCallsAfter, watchRestCalls} from './utils/rest';
+import {createDonorAccount, deleteDonorAccount, DonorAccount} from '@givewp/e2e-utils/donor';
+import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
 
 /**
  * The donor dashboard, served on the front end at ?give-embed=donor-dashboard.

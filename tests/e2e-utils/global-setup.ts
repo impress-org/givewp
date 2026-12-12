@@ -1,6 +1,6 @@
 import {RequestUtils} from '@wordpress/e2e-test-utils-playwright';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
-import {wp} from './utils/wp-cli';
+import {wp} from './wp-cli';
 
 const GIVEWP_REST_NAMESPACE = 'givewp/v3';
 const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environment with WP_BASE_URL.';

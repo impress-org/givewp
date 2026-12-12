@@ -1,6 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {donationForm, fillDonorDetails, waitForForm} from './utils/donation-form';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {donationForm, fillDonorDetails, waitForForm} from '@givewp/e2e-utils/donation-form';
 
 /**
  * The form builder - the admin half of a v3 donation form.
