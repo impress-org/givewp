@@ -121,11 +121,24 @@ test.describe('V3 donation levels', () => {
         const wasEnabled = wp('eval', `echo give_get_option('enable_event_tickets', 'disabled');`);
 
         try {
+            /*
+             * The migration runner returns without doing anything while another request holds its
+             * lock, and every request runs migrations, so a request already in flight when the
+             * feature turns on can be the one creating the Event Tickets tables. Wait for them
+             * rather than creating the event against tables that are not there yet.
+             */
             const eventId = Number(
                 wp(
                     'eval',
                     `give_update_option('enable_event_tickets', 'enabled');
-                    give(\\Give\\Framework\\Migrations\\MigrationsRunner::class)->run();
+                    global $wpdb;
+                    for ($attempt = 0; $attempt < 30; $attempt++) {
+                        give(\\Give\\Framework\\Migrations\\MigrationsRunner::class)->run();
+                        if ($wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}give_events'")) {
+                            break;
+                        }
+                        sleep(1);
+                    }
                     $event = \\Give\\EventTickets\\Models\\Event::create([
                         'title' => 'Gala',
                         'description' => '',
