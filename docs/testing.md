@@ -383,6 +383,12 @@ versions: the newest release of the previous major, worked out from WordPress's 
 time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress nightly. The nightly WordPress job is early warning only and can go red without
 failing the run. Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
 
+One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's sandbox with
+`tests/e2e/stripe-sandbox.spec.ts`. It is the only job that names an environment,
+`qa-sandbox-nightly`, which holds the Give Connect sandbox account (`STRIPE_PUBLISHABLE_KEY`,
+`STRIPE_SECRET_KEY`, `STRIPE_ACCOUNT_ID`) and releases it to `develop` alone, so the secrets never
+reach a branch nobody has reviewed. Until that spec is on the branch, the job has nothing to run.
+
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue
 holds the run link and the failing test titles only, since the repository is public. A manual

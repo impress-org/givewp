@@ -48,16 +48,19 @@ jobs:
         # run, on the oldest WordPress readme.txt says is supported, as wordpress.yml does for
         # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
-        name: ${{ (matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
+        name: ${{ matrix.sandbox && format('e2e ({0} sandbox)', matrix.sandbox) || ((matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress)) }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
+        # Only the gateway sandbox job names an environment, so only it can read the sandbox secrets.
+        # qa-sandbox-nightly releases them to develop alone, where the code has been reviewed.
+        environment: ${{ matrix.sandbox && 'qa-sandbox-nightly' || '' }}
 
         strategy:
             fail-fast: false
             matrix:
                 addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
-                include: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]' || '[]') }}
+                include: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"},{"addons":"pr","wordpress":"latest","sandbox":"stripe"}]' || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
@@ -272,9 +275,16 @@ jobs:
 
             # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
             # admin screens, where an old add-on breaking against this core shows up.
+            # The Stripe sandbox job runs only the spec that pays through Stripe, with the Give Connect
+            # sandbox account from its environment. Until that spec is on the branch it has nothing
+            # to run, so it says so instead of running the whole suite again.
             -   name: Run E2E tests
+                if: matrix.sandbox != 'stripe' || hashFiles('tests/e2e/stripe-sandbox.spec.ts') != ''
                 env:
-                    SPECS: ${{ matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '' }}
+                    SPECS: ${{ matrix.sandbox == 'stripe' && 'tests/e2e/stripe-sandbox.spec.ts' || (matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '') }}
+                    STRIPE_PUBLISHABLE_KEY: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_PUBLISHABLE_KEY || '' }}
+                    STRIPE_SECRET_KEY: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_SECRET_KEY || '' }}
+                    STRIPE_ACCOUNT_ID: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_ACCOUNT_ID || '' }}
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
                     npm run test:e2e -- $SPECS
@@ -283,7 +293,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 if: failure()
                 with:
-                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}
+                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ matrix.sandbox && format('-{0}', matrix.sandbox) || '' }}
                     # Not all of artifacts/ - that directory also holds the storage state, which
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
