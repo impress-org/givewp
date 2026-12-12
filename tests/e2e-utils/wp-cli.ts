@@ -12,13 +12,44 @@ import {execFileSync} from 'child_process';
  * @since TBD Read WP_ENV_CONFIG to reach a wp-env site started from another config.
  */
 export function wp(...args: string[]): string {
-    const config = process.env.WP_ENV_CONFIG ? ['--config', process.env.WP_ENV_CONFIG] : [];
-    const output = execFileSync('npx', ['wp-env', ...config, 'run', 'cli', 'wp', ...args], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'inherit'],
-    });
+    return lastLine(
+        execFileSync('npx', wpEnvArgs(args), {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'inherit'],
+        })
+    );
+}
 
-    // wp-env wraps the command in status lines of its own; the command's result is the last line that is not one.
+/**
+ * Runs PHP code with `wp eval-file -`, which reads it from STDIN, and returns its last line of output.
+ *
+ * `wp()` puts its code on the command line, where the process list shows it and wp-env prints it in
+ * its "Starting 'wp ...'" line. Code that carries a secret, such as a gateway's sandbox key, goes
+ * through here instead: wp-env hands its STDIN to `docker compose exec`, so the code reaches WP-CLI
+ * without appearing in an argument or a log line. Output is captured rather than passed through, and
+ * an error has every one of `secrets` blanked out, so a PHP failure cannot print one.
+ *
+ * @since TBD
+ */
+export function wpEvalStdin(php: string, secrets: string[] = []): string {
+    try {
+        return lastLine(execFileSync('npx', wpEnvArgs(['eval-file', '-']), {encoding: 'utf8', input: php, stdio: 'pipe'}));
+    } catch (error: any) {
+        const output = `${error.stdout ?? ''}\n${error.stderr ?? ''}`;
+        const redacted = secrets.filter(Boolean).reduce((text, secret) => text.split(secret).join('[redacted]'), output);
+
+        throw new Error(`wp eval-file - failed:\n${redacted.trim()}`);
+    }
+}
+
+function wpEnvArgs(args: string[]): string[] {
+    const config = process.env.WP_ENV_CONFIG ? ['--config', process.env.WP_ENV_CONFIG] : [];
+
+    return ['wp-env', ...config, 'run', 'cli', 'wp', ...args];
+}
+
+// wp-env wraps the command in status lines of its own; the command's result is the last line that is not one.
+function lastLine(output: string): string {
     const lines = output.split('\n').filter((line) => line.trim() && !/^[✔✖ℹ]/.test(line.trim()));
 
     return lines.pop()?.trim() ?? '';

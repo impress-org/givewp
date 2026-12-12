@@ -179,6 +179,33 @@ and no gateway that ships enabled does that. `legacy-donation-forms.spec.ts` pay
 `GIVEWP_ENABLE_TEST_OFFSITE_GATEWAY` is defined, which `.wp-env.json` does for the environment the
 suite runs against and nothing else should.
 
+### Paying through Stripe's sandbox
+
+`stripe-sandbox.spec.ts` is the one spec that pays a real processor: a v3 form paid with Stripe's
+4242 test card in the Stripe Payment Element, through to a completed donation. It needs a Stripe
+sandbox account's keys in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY` and skips without them,
+so the normal suite and pull requests from forks are unaffected. The keys live in the 1Password vault
+"GiveWP QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
+a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
+set as in "Using the helpers outside this suite"), in a terminal where 1Password is unlocked:
+
+```bash
+op run --env-file <give-qa>/sandbox.env.tpl -- npx playwright test tests/e2e/stripe-sandbox.spec.ts
+```
+
+CI gets the same variable names from the `qa-sandbox-pr` and `qa-sandbox-nightly` environments on
+this repository.
+
+`utils/stripe.ts` saves the keys as the site's default Stripe account, enables the Payment Element
+for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
+line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
+`wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
+which encrypts the secret key as the settings screen does. Nothing opens the Stripe settings screen,
+and the spec records no trace, because a trace keeps the page's HTML and the form carries the
+publishable key. Stripe cannot reach a local site, so the spec fetches the `payment_intent.succeeded`
+event from Stripe and posts it to the webhook listener itself; the listener fetches the event again
+with the site's own key before it completes the donation.
+
 ### CI
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
