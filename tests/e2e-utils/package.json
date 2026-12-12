@@ -1,0 +1,10 @@
+{
+    "name": "@givewp/e2e-utils",
+    "private": true,
+    "description": "Playwright helpers for GiveWP: fixtures over the v3 REST API and WP-CLI, donation form steps, list table locators, and the global setup.",
+    "license": "GPL-2.0-or-later",
+    "peerDependencies": {
+        "@playwright/test": "^1.62.1",
+        "@wordpress/e2e-test-utils-playwright": "^1.53.0"
+    }
+}

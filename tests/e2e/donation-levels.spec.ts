@@ -1,8 +1,8 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {amountBlock, donate, recordedDonation, setLevels} from './utils/donation-level';
-import {editForm} from './utils/form';
-import {wp} from './utils/wp-cli';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {amountBlock, donate, recordedDonation, setLevels} from '@givewp/e2e-utils/donation-level';
+import {editForm} from '@givewp/e2e-utils/form';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The level a donation is recorded with.

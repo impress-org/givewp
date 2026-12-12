@@ -1,6 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from './utils/donation-form';
-import {createStandaloneForm} from './utils/standalone-form';
+import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from '@givewp/e2e-utils/donation-form';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
 
 /**
  * A donation form with no campaign, made from the forms list's Add form button.

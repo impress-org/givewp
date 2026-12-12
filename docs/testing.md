@@ -147,7 +147,7 @@ screen that mounts a React app, one assertion each — and its job is to be poin
 core does not control, which is what the add-on plan below builds on. Screens with a spec file of
 their own are not repeated in it.
 
-Shared helpers live in `tests/e2e/utils/`. `utils/campaign.ts` creates a campaign over the v3 REST
+Shared helpers live in `tests/e2e-utils/`, the `@givewp/e2e-utils` package, which specs import as `@givewp/e2e-utils/<file>`. `utils/campaign.ts` creates a campaign over the v3 REST
 API and hands back the donation form that came with it, so a spec that needs a v3 form makes its own
 rather than depending on what a site already has. `utils/form.ts` reads and writes that form over
 `givewp/v3/form/<id>` - the same route the builder saves through - which is how a donor-facing spec
@@ -214,11 +214,11 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 - `@wordpress/e2e-test-utils-playwright` reads `WP_BASE_URL` from the environment once at module
   load and otherwise defaults to `http://localhost:8889`, wp-env's tests environment. The `baseURL`
   passed to `RequestUtils.setup()` never reaches it, so REST API discovery would go to 8889
-  regardless of what the rest of the suite targets. `tests/e2e/environment.ts` writes the resolved
+  regardless of what the rest of the suite targets. `tests/e2e-utils/environment.ts` writes the resolved
   URL back into `process.env` to keep the two in agreement.
 - `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a
   self-signed local certificate fails the login before any spec runs — while the browser, which
-  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e/global-setup.ts` relaxes Node's
+  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e-utils/global-setup.ts` relaxes Node's
   certificate check for local HTTPS runs only; CI talks to wp-env over plain HTTP with verification
   on.
 - A WordPress install answering on the expected port is not necessarily the one under test. If
@@ -231,7 +231,7 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ### Writing tests
 
 Specs use `@wordpress/e2e-test-utils-playwright`, which supplies the `admin`, `page`, and
-`requestUtils` fixtures. `tests/e2e/global-setup.ts` logs in once and saves the session to
+`requestUtils` fixtures. `tests/e2e-utils/global-setup.ts` logs in once and saves the session to
 `artifacts/storage-states/admin.json`, so no spec pays for a login.
 
 Assertions should not depend on the site's data. CI runs against a fresh install; a developer runs
@@ -368,6 +368,24 @@ baseline file again from a fresh run on the branch.
 
 Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
 any error, with no baseline.
+
+### Using the helpers outside this suite
+
+`@givewp/e2e-utils` is a package so add-on repositories and give-qa can drive a GiveWP site with
+the same fixtures and steps core uses, instead of copying them. It is not published to npm yet:
+a consumer checks GiveWP out next to itself, as add-on CI already does, and maps the import in
+its own `tsconfig.json`, which Playwright reads:
+
+```json
+{"compilerOptions": {"baseUrl": ".", "paths": {"@givewp/e2e-utils/*": ["../give/tests/e2e-utils/*"]}}}
+```
+
+Its global setup goes in the consumer's `playwright.config.ts` as
+`globalSetup: '../give/tests/e2e-utils/global-setup.ts'`. Three environment variables point the
+helpers at a site: `WP_BASE_URL` for the browser and REST calls, `WP_ENV_CONFIG` for the wp-env
+config WP-CLI fixtures run through (give-qa writes one per stack, in `.sites/<stack>/.wp-env.json`),
+and `STORAGE_STATE_PATH` for the saved login. Without them the helpers read `.wp-env.json` in the
+working directory, as core's suite does.
 
 ## Add-on smoke tests in CI
 

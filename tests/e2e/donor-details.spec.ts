@@ -1,7 +1,7 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation} from './utils/donation';
-import {createDonorWithRenewal} from './utils/subscription';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation} from '@givewp/e2e-utils/donation';
+import {createDonorWithRenewal} from '@givewp/e2e-utils/subscription';
 
 /**
  * A donor's details page: the Recent Transactions panel on the Overview tab.
