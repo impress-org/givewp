@@ -160,7 +160,12 @@ export function connectStripeSandbox(): () => void {
  * @since TBD
  */
 export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
-    const stripe = form.frameLocator('iframe[title="Secure payment input frame"]');
+    /*
+     * Every Stripe iframe on the form shares this title, and an account with bank payments or Link
+     * adds more of them (bank search results, an accessory frame). The Payment Element itself is the
+     * one Stripe serves from its elements-inner-payment page.
+     */
+    const stripe = form.frameLocator('iframe[title="Secure payment input frame"][src*="elements-inner-payment"]');
 
     // An account with more payment methods than cards shows them as tabs; cards is the one this pays with.
     const cardTab = stripe.getByRole('tab', {name: /card/i});
