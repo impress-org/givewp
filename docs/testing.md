@@ -371,9 +371,12 @@ any error, with no baseline.
 
 ## Add-on smoke tests in CI
 
-`.github/workflows/tests-e2e.yml` installs the latest GitHub release of each add-on named in its
-`ADDONS` env next to core before starting wp-env, so the whole Playwright suite runs with them
-active. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
+`.github/workflows/tests-e2e.yml` installs the latest GitHub release of add-ons from the catalog in
+the private `impress-org/give-qa` repository next to core before starting wp-env, so the whole
+Playwright suite runs with them active. Pull requests and pushes install the add-ons the catalog
+marks `tier: pr`. A nightly run on develop installs every add-on CI can install, in one job per kind
+(feature, gateway, integration), so a red job names a smaller set to look through; run it from any
+branch with the workflow's `addons` input. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,
@@ -383,11 +386,17 @@ Recurring is active.
 
 ### Add-ons come from their release zips, not from source
 
-Every add-on publishes a single `<slug>.zip` asset on its GitHub release, built by the shared
-`givewp-release.yml` workflow. It is what customers install: `vendor/` is there, assets are
-compiled, and everything is wrapped in a `<slug>/` directory, so it unzips straight into
-`addons/`. That skips the per-add-on `composer install` and `npm run build` a source checkout
-would need, and tests the artifact people actually run.
+Every add-on publishes a zip on its GitHub release, built by the shared `givewp-release.yml`
+workflow. It is what customers install: `vendor/` is there, assets are compiled, and everything is
+wrapped in one directory, so it unzips straight into `addons/`. That skips the per-add-on
+`composer install` and `npm run build` a source checkout would need, and tests the artifact people
+actually run.
+
+The asset and the directory are usually the repository name, but not always:
+`give-authorize-gateway` ships `give-authorize-net.zip`. give-qa's `fetch` command reads the asset
+name from the catalog, also installs any wordpress.org plugin the add-on needs (WooCommerce for the
+upsells add-on), and prints the directory each zip unpacked to. The workflow uses that output
+rather than assuming names.
 
 `.wp-env.override.json` is gitignored and outranks `.wp-env.json`, so the job writes one naming
 `.` plus each unpacked add-on. wp-env activates every plugin it names. The override also turns
@@ -395,14 +404,15 @@ would need, and tests the artifact people actually run.
 JSON and with it every spec, which is a finding for the add-on, not for this suite. The job then
 exports `E2E_ADDONS` for the specs.
 
-`addons/` is gitignored too, so reproducing a CI failure locally is the same two steps:
+`addons/` is gitignored too, so reproducing a CI failure locally takes a give-qa checkout:
 
 ```sh
-gh release download --repo impress-org/give-peer-to-peer --pattern give-peer-to-peer.zip --dir addons
-unzip -q addons/give-peer-to-peer.zip -d addons
-echo '{"plugins": [".", "./addons/give-peer-to-peer"], "config": {"WP_DEBUG_DISPLAY": false}}' > .wp-env.override.json
+GIVE_QA=../give-qa   # a clone of impress-org/give-qa, after npm install
+ADDONS=$(node $GIVE_QA/bin/give-qa.ts addons --tier pr)   # or --kind gateway, or a slug
+node $GIVE_QA/bin/give-qa.ts fetch $ADDONS --dir "$PWD/addons" \
+    | jq -R . | jq -s '{plugins: (["."] + .), config: {WP_DEBUG_DISPLAY: false}}' > .wp-env.override.json
 npm run env:start
-E2E_ADDONS=give-peer-to-peer npm run test:e2e
+E2E_ADDONS="$ADDONS" npm run test:e2e
 ```
 
 ### The token
@@ -415,8 +425,9 @@ mints an installation token with `actions/create-github-app-token` from the
 organization, not to whoever created it, and each run's token expires in an hour.
 
 The installation is organization-wide on purpose, so adding an add-on never needs an org owner.
-The workflow narrows each run's token to the repositories in `ADDONS`, so the wide installation
-does not widen what a run can read.
+The workflow mints two tokens: one narrowed to `give-qa` to read the catalog, then one narrowed to
+the add-on repositories the catalog named, so the wide installation does not widen what a run can
+read.
 
 Pull requests from forks get no secrets. The add-on steps skip, `E2E_ADDONS` stays unset, the
 add-on specs skip themselves, and the suite runs against core alone. That is the only case that
@@ -425,18 +436,18 @@ quietly turn the suite into a core-only run.
 
 ### Adding an add-on
 
-1. Add its repository name to the comma-separated `ADDONS` env in
-   `.github/workflows/tests-e2e.yml`. The name is the `impress-org` repository, which is also the
-   plugin directory and the release asset name (`give-recurring` publishes `give-recurring.zip`).
-2. Run the suite locally with it first (commands above, one more `gh release download` and one
-   more entry in the override's `plugins`). Every core spec now runs with the add-on active, and
-   whatever breaks is a finding for the add-on or for core, so sort it out before opening the PR.
-3. Copy `tests/e2e/addon-peer-to-peer.spec.ts` to `addon-<slug>.spec.ts`, change `SLUG`, and point
+Every add-on in give-qa's `catalog.yml` already runs nightly. To run one on every pull request:
+
+1. Run the suite locally with it (commands above, `fetch` with its slug). Every core spec now runs
+   with the add-on active, and whatever breaks is a finding for the add-on or for core, so sort it
+   out first.
+2. Copy `tests/e2e/addon-peer-to-peer.spec.ts` to `addon-<slug>.spec.ts`, change `SLUG`, and point
    the admin page test at the add-on's own screen. Two assertions is the target: it is active, and
    its admin screen mounts. Add-on features get their own tests only when a core change has to be
-   checked against them.
-4. Open the PR. The E2E job on it runs with the add-on; the "Install the latest add-on releases"
-   step log shows the release it fetched.
+   checked against them. Merge it: the spec skips itself until the add-on is installed.
+3. Set `tier: pr` on its entry in give-qa's `catalog.yml`. It takes effect on the next run of
+   every branch, which is why the spec lands first. The "Install the latest add-on releases" step
+   log shows the override each run wrote.
 
 Nothing else. No secret, no App change, no override file in the repository.
 
