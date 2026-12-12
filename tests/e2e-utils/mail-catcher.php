@@ -13,6 +13,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// A developer who wants the site's mail to go out, to Mailpit or an SMTP plugin, sets this in .wp-env.override.json.
+if (defined('GIVEWP_E2E_SEND_MAIL') && GIVEWP_E2E_SEND_MAIL) {
+    return;
+}
+
 define('GIVEWP_E2E_MAIL_CATCHER', 'givewp_e2e_mail');
 
 add_filter('pre_wp_mail', static function ($return, array $atts) {

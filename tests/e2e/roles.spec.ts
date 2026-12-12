@@ -1,5 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {deleteUser, signInNewUser, SignedInUser} from '@givewp/e2e-utils/user';
+import {isPluginActive} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * What GiveWP's roles reach in wp-admin. The capabilities are PHP, but which menu a role is shown is
@@ -11,11 +12,16 @@ test.describe('GiveWP Donor role', () => {
     let donor: SignedInUser;
 
     test.beforeEach(async ({browser, requestUtils}) => {
+        // WooCommerce sends users who cannot edit posts from wp-admin to its My Account page.
+        test.skip(isPluginActive('woocommerce'), 'WooCommerce keeps this role out of wp-admin altogether.');
+
         donor = await signInNewUser(browser, requestUtils, 'give_donor');
     });
 
     test.afterEach(async ({requestUtils}) => {
-        await deleteUser(requestUtils, donor);
+        if (donor) {
+            await deleteUser(requestUtils, donor);
+        }
     });
 
     test('sees only Dashboard and Profile in wp-admin', async () => {

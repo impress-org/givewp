@@ -161,7 +161,8 @@ test.describe('Donor dashboard email access', () => {
         expect(link, 'The email should carry an access link').toBeTruthy();
 
         // The link leads to the dashboard page, which embeds the dashboard app signed in as the donor.
-        await page.goto(link.replace(/&amp;/g, '&'));
+        // The link sits in an HTML attribute, where WordPress writes an ampersand as either entity.
+        await page.goto(link.replace(/&amp;|&#038;/g, '&'));
 
         const dashboard = page.frameLocator('iframe[name="give-embed-donor-profile"]');
         await expect(dashboard.locator('.give-donor-dashboard-desktop-layout')).toBeVisible({timeout: 15_000});

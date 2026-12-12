@@ -188,10 +188,26 @@ mu-plugins, which keeps each email in an option instead of sending it, and `util
 back. A site without the file skips the email tests. Each test finds its own email by something only
 its donation has, such as the donor's address or the form's title, so nothing is cleared between tests.
 
+**`npm run env:start` catches all of the site's mail too**, since it uses the same `.wp-env.json`. The
+catcher answers `pre_wp_mail`, which returns before `phpmailer_init`, so an SMTP plugin or a Mailpit
+setup you point the site at receives nothing. To send mail again, set the constant in your
+`.wp-env.override.json` and restart wp-env; the email tests then skip:
+
+```json
+{"config": {"GIVEWP_E2E_SEND_MAIL": true}}
+```
+
+If your override maps a host folder over `wp-content/mu-plugins`, Docker creates an empty
+`givewp-e2e-mail-catcher.php` placeholder in that folder to mount the file onto. It is safe to ignore
+or delete; wp-env makes it again on the next start.
+
 A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns that off when it
-installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, and `utils/php-errors.ts` fails a test on a
-line GiveWP's own files wrote to `debug.log` while the page rendered, or on a database error. Lines
-from other plugins are left to those plugins.
+installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
+as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `utils/php-errors.ts`
+reads what was logged while a page rendered: with no add-ons active every new line fails the test;
+with add-ons (`E2E_ADDONS`) only GiveWP's lines do, meaning lines from its files, the `give` text
+domain's too-early translation notice and its own deprecation notices. A database error fails the
+test either way. A site that logs nowhere readable skips these checks and says so.
 
 ### CI
 

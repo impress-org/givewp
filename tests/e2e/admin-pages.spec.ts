@@ -2,7 +2,7 @@ import {Admin, expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
 import {expectListMounts, visitList} from '@givewp/e2e-utils/list-table';
 import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
 import {restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
-import {isPluginActive, wp} from '@givewp/e2e-utils/wp-cli';
+import {isPluginActive, saveOptions, wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * Smoke coverage for the admin screens that mount a React app. These fail loudly when the build
@@ -80,10 +80,7 @@ const SCREENS: {name: string; visit: (page: Page, admin: Admin) => Promise<unkno
         },
     },
     {name: 'Tools', visit: (page, admin) => admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-tools')},
-    {
-        name: 'Add-ons',
-        visit: (page, admin) => admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-add-ons'),
-    },
+    {name: 'Add-ons', visit: visitAddonsWithCachedCatalog},
 ];
 
 // Ports Ghost Inspector: "AAA Check for Notices", "Check Campaign List Page"
@@ -100,3 +97,40 @@ test.describe('GiveWP admin pages raise no PHP errors', () => {
         });
     }
 });
+
+/*
+ * The Add-ons screen reads its catalog from givewp.com on the server, where page.route cannot reach,
+ * and caches it in a transient for a day. A CI run would call out to givewp.com and depend on its
+ * answer, so the cache is filled with a catalog of the shape the screen reads, and put back after.
+ */
+const ADDONS_CATALOG = {
+    mustHaveAddons: {heading: '', description: '', addonButtonCaption: '', addons: []},
+    pricingPlans: {heading: 'E2E pricing plans', description: '', plansButtonCaption: '', plans: []},
+    additionalAddons: {heading: '', description: '', addonButtonCaption: '', allAddonsUrl: '', addons: []},
+    freeAddon: {
+        heading: '',
+        description: '',
+        reports: {icon: '', heading: '', description: [], highlights: {heading: '', items: []}},
+        form: {heading: '', submissionConfirmation: '', submitButton: ''},
+    },
+    stellarDiscounts: {heading: '', description: '', stellarLink: '', stellarLogo: '', discounts: []},
+};
+
+async function visitAddonsWithCachedCatalog(page: Page, admin: Admin): Promise<void> {
+    const transient = 'give-in-plugin-upsells';
+    const restore = saveOptions(`_transient_${transient}`, `_transient_timeout_${transient}`);
+    const catalog = Buffer.from(JSON.stringify(ADDONS_CATALOG)).toString('base64');
+
+    try {
+        wp(
+            'eval',
+            `set_transient('${transient}', serialize(json_decode(base64_decode('${catalog}'), true)), DAY_IN_SECONDS);`
+        );
+
+        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-add-ons');
+        // The screen opens on its pricing plans tab.
+        await expect(page.getByText(ADDONS_CATALOG.pricingPlans.heading)).toBeVisible();
+    } finally {
+        restore();
+    }
+}

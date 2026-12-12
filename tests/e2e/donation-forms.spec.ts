@@ -1,4 +1,4 @@
-import {expect, test} from '@wordpress/e2e-test-utils-playwright';
+import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {editForm, section} from '@givewp/e2e-utils/form';
 import {captureOffsiteRedirect, enableTestOffsiteGateway, signedReturnUrl} from '@givewp/e2e-utils/offsite-gateway';
@@ -679,7 +679,7 @@ test.describe('V3 donation forms', () => {
  * Walks the default form's three steps as a donor with `email`, and `lastName` when given, paying with
  * `gateway`.
  */
-async function donate(page, formId: number, email: string, gateway: string, lastName?: string): Promise<void> {
+async function donate(page: Page, formId: number, email: string, gateway: string, lastName?: string): Promise<void> {
     await page.goto(`/?post_type=give_forms&p=${formId}`);
 
     const form = donationForm(page);
