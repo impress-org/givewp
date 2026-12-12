@@ -9,7 +9,16 @@ on:
     pull_request:
         branches: [master, develop, epic/**, release/**]
     workflow_dispatch:
+        inputs:
+            addons:
+                description: Which add-ons to install, from the give-qa catalog
+                type: choice
+                default: pr
+                options: [pr, nightly, feature, gateway, integration]
     workflow_call:
+    # The nightly run: every add-on in the catalog, a job per kind, against develop.
+    schedule:
+        -   cron: '17 6 * * *'
 
 # A new push to a pull request cancels the run still going for the older commit; nobody reads the
 # result of a commit that is no longer the head. Only pull requests: every other run (a push to
@@ -21,16 +30,21 @@ concurrency:
 
 jobs:
     e2e:
+        # Which add-ons run next to core comes from impress-org/give-qa's catalog.yml. Pull requests
+        # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
+        # can, one job per kind, so a red job names a smaller set to look through. The pull request
+        # job keeps the name e2e, which the branch ruleset requires.
+        name: ${{ matrix.addons == 'pr' && 'e2e' || format('e2e ({0} add-ons)', matrix.addons) }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
+
+        strategy:
+            fail-fast: false
+            matrix:
+                addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration"]' || format('["{0}"]', inputs.addons || 'pr')) }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
             contents: read
-
-        env:
-            # Add-ons whose latest GitHub release is installed next to core before the suite runs.
-            # Comma-separated repository names under impress-org; each release carries <slug>.zip.
-            ADDONS: give-peer-to-peer,give-recurring,give-funds,give-currency-switcher,give-fee-recovery
 
         steps:
             -   uses: actions/checkout@v7
@@ -110,26 +124,57 @@ jobs:
             -   name: Build assets
                 run: npm run build
 
-            # The add-on repositories are private and GITHUB_TOKEN only reads this one, so an
-            # installation token from the GitHub App named in the secrets reads their releases.
-            # The token is cut down to the add-on repositories and to reading their contents,
-            # whatever the App's installation covers, so a workflow edit on a branch cannot borrow
-            # it for anything else. Only pull requests from forks skip this, because they have no
-            # secrets; anywhere else a missing secret fails the run rather than quietly testing
-            # core alone.
-            -   name: Create a token that can read the add-on releases
-                id: addons-token
+            # The add-on repositories and impress-org/give-qa are private and GITHUB_TOKEN only reads
+            # this one, so installation tokens from the GitHub App named in the secrets read them.
+            # Each token is cut down to the repositories its step reads and to reading their
+            # contents, whatever the App's installation covers, so a workflow edit on a branch cannot
+            # borrow it for anything else. Only pull requests from forks skip this, because they
+            # have no secrets; anywhere else a missing secret fails the run rather than quietly
+            # testing core alone.
+            -   name: Create a token that can read the add-on catalog
+                id: catalog-token
                 if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
                 uses: actions/create-github-app-token@v2
                 with:
                     app-id: ${{ secrets.ADDONS_APP_ID }}
                     private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
                     owner: impress-org
-                    repositories: ${{ env.ADDONS }}
+                    repositories: give-qa
                     permission-contents: read
 
-            # The release zip is what customers install: vendor/ and compiled assets included,
-            # wrapped in a <slug>/ directory, so it unzips straight into a plugins directory.
+            # give-qa's catalog says which add-ons run, and its fetch command downloads them: it
+            # knows each add-on's release asset and the wordpress.org plugins it needs, and prints
+            # the directory each zip unpacked to, which is not always the repository name. Cloned
+            # outside the workspace, because wp-env mounts the workspace into WordPress.
+            -   name: Read the add-on list from the catalog
+                if: steps.catalog-token.outputs.token != ''
+                env:
+                    GH_TOKEN: ${{ steps.catalog-token.outputs.token }}
+                    GROUP: ${{ matrix.addons }}
+                run: |
+                    gh repo clone impress-org/give-qa "$RUNNER_TEMP/give-qa" -- --depth 1 --quiet
+                    npm ci --prefix "$RUNNER_TEMP/give-qa" --no-audit --no-fund --silent
+                    if [ "$GROUP" = pr ]; then
+                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --tier pr)
+                    else
+                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --kind "$GROUP")
+                    fi
+                    echo "Add-ons: $addons"
+                    echo "ADDONS=$addons" >> "$GITHUB_ENV"
+                    echo "ADDON_REPOS=${addons// /,}" >> "$GITHUB_ENV"
+
+            -   name: Create a token that can read the add-on releases
+                id: addons-token
+                if: env.ADDONS != ''
+                uses: actions/create-github-app-token@v2
+                with:
+                    app-id: ${{ secrets.ADDONS_APP_ID }}
+                    private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
+                    owner: impress-org
+                    repositories: ${{ env.ADDON_REPOS }}
+                    permission-contents: read
+
+            # The release zip is what customers install: vendor/ and compiled assets included.
             # .wp-env.override.json outranks .wp-env.json, and wp-env activates every plugin it
             # names. WP_DEBUG_DISPLAY goes off because an add-on's PHP deprecation notice printed
             # into a REST response breaks its JSON and with it every spec, which is not the
@@ -140,15 +185,11 @@ jobs:
                 env:
                     GH_TOKEN: ${{ steps.addons-token.outputs.token }}
                 run: |
-                    mkdir -p addons
-                    plugins='"."'
-                    for slug in ${ADDONS//,/ }; do
-                        gh release download --repo "impress-org/$slug" --pattern "$slug.zip" --dir addons
-                        unzip -q "addons/$slug.zip" -d addons
-                        plugins="$plugins, \"./addons/$slug\""
-                    done
-                    echo "{\"plugins\": [$plugins], \"config\": {\"WP_DEBUG_DISPLAY\": false}}" > .wp-env.override.json
-                    echo "E2E_ADDONS=${ADDONS//,/ }" >> "$GITHUB_ENV"
+                    # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
+                    node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s '{plugins: (["."] + .), config: {WP_DEBUG_DISPLAY: false}}' > .wp-env.override.json
+                    cat .wp-env.override.json
+                    echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
 
             # Waits for the pulls started earlier, so wp-env does not start a second download of an
             # image that is still coming, and prints how long they took. Gives up after two minutes
@@ -178,7 +219,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 if: failure()
                 with:
-                    name: e2e-artifacts
+                    name: e2e-artifacts-${{ matrix.addons }}
                     # Not all of artifacts/ - that directory also holds the storage state, which
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
