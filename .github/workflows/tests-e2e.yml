@@ -197,8 +197,10 @@ jobs:
             # .wp-env.override.json outranks .wp-env.json, and wp-env activates every plugin it
             # names. WP_DEBUG_DISPLAY goes off because an add-on's PHP deprecation notice printed
             # into a REST response breaks its JSON and with it every spec, which is not the
-            # compatibility signal this run is after. E2E_ADDONS tells the specs which add-ons to
-            # expect active.
+            # compatibility signal this run is after. give-qa's mu-plugins keep the site drivable:
+            # WooCommerce's first activation otherwise arms a setup wizard redirect that makes the
+            # next WP-CLI command exit having done nothing, so wp-env leaves the next plugin
+            # inactive. E2E_ADDONS tells the specs which add-ons to expect active.
             -   name: Install the latest add-on releases
                 if: steps.addons-token.outputs.token != ''
                 env:
@@ -206,7 +208,8 @@ jobs:
                 run: |
                     # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
                     node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
-                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s '{plugins: (["."] + .), config: {WP_DEBUG_DISPLAY: false}}' > .wp-env.override.json
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg mu "$RUNNER_TEMP/give-qa/mu-plugins" \
+                        '{plugins: (["."] + .), config: {WP_DEBUG_DISPLAY: false}, mappings: {"wp-content/mu-plugins": $mu}}' > .wp-env.override.json
                     cat .wp-env.override.json
                     echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
 
