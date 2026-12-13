@@ -121,12 +121,17 @@ test.describe('V3 donation levels', () => {
         const wasEnabled = wp('eval', `echo give_get_option('enable_event_tickets', 'disabled');`);
 
         try {
+            /*
+             * Event Tickets registers its migrations only when the feature is on at boot, so the
+             * process that turns it on cannot create the tables. Turn it on in one process; the
+             * next one boots with it on and runs the migrations on init before creating the event.
+             */
+            wp('eval', `give_update_option('enable_event_tickets', 'enabled');`);
+
             const eventId = Number(
                 wp(
                     'eval',
-                    `give_update_option('enable_event_tickets', 'enabled');
-                    give(\\Give\\Framework\\Migrations\\MigrationsRunner::class)->run();
-                    $event = \\Give\\EventTickets\\Models\\Event::create([
+                    `$event = \\Give\\EventTickets\\Models\\Event::create([
                         'title' => 'Gala',
                         'description' => '',
                         'startDateTime' => new DateTime('+30 days'),

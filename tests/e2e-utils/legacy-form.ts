@@ -35,7 +35,7 @@ export type LegacyFormOptions = {
  * The template matters: the multi-step form embeds in an iframe and builds its success URL from the
  * page it is on, which is how a return URL ends up carrying a query string of its own.
  *
- * @since TBD Take the template, donation levels and further form meta as options.
+ * @since TBD Take the template, donation levels and further form meta as options, and save the template's settings as the editor does.
  */
 export function createLegacyForm({template = 'sequoia', levels, meta = {}}: LegacyFormOptions = {}): {
     title: string;
@@ -76,6 +76,23 @@ export function createLegacyForm({template = 'sequoia', levels, meta = {}}: Lega
     if (!formId) {
         throw new Error('WP-CLI did not return the id of the legacy form it was asked to create.');
     }
+
+    /*
+     * The editor saves the template's settings, at their defaults until an admin changes them, with
+     * every form it publishes, and the classic and multi-step templates read them without a fallback.
+     * Some defaults come from the form itself, which the template reads off the global post.
+     */
+    wp(
+        'eval',
+        `$GLOBALS['post'] = get_post(${formId});
+        $settings = [];
+        foreach (Give()->templates->getTemplate('${template}')->getOptionsConfig() as $section => $config) {
+            foreach ($config['fields'] as $field) {
+                $settings[$section][$field['id']] = $field['default'] ?? '';
+            }
+        }
+        give_update_meta(${formId}, '_give_${template}_form_template_settings', $settings);`
+    );
 
     return {title, formId};
 }
