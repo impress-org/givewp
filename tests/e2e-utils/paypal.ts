@@ -4,7 +4,7 @@ import {testCardExpiry} from './donation-form';
 import {phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
- * Pays through PayPal's sandbox with PayPal Donations, GiveWP's PayPal Commerce gateway.
+ * Pays through PayPal's sandbox with PayPal Donations, Give's PayPal Commerce gateway.
  *
  * The account comes from `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_MERCHANT_ID`: the
  * REST app credentials and merchant id of a PayPal sandbox business account that can take card
@@ -27,7 +27,7 @@ const STANDARD_BACKUP_OPTION = 'givewp_e2e_paypal_standard_backup';
 const ACCOUNT_OPTION = 'give_paypal_commerce_sandbox_account';
 const CLIENT_TOKEN_TRANSIENT = 'give_paypal_commerce_sandbox_client_token';
 
-// The GiveWP settings connectPayPalSandbox() changes.
+// The Give settings connectPayPalSandbox() changes.
 const SETTINGS = ['gateways', 'gateways_v3', 'paypal_payment_field_type', 'test_mode'];
 
 /**
@@ -87,7 +87,7 @@ export function connectPayPalSandbox(): () => void {
             give_update_option('gateways', array_merge((array) give_get_option('gateways', []), ['${PAYPAL_COMMERCE}' => 1]));
             give_update_option('gateways_v3', array_merge((array) give_get_option('gateways_v3', []), ['${PAYPAL_COMMERCE}' => 1]));
 
-            // The container resolved the client's mode when GiveWP booted, before test mode was set here.
+            // The container resolved the client's mode when Give booted, before test mode was set here.
             $client = new PayPalClient();
             $client->setMode('sandbox');
             $auth = new PayPalAuth($client, give(Give\\Framework\\Http\\ConnectServer\\Client\\ConnectClient::class));
@@ -212,7 +212,7 @@ export async function fillPayPalHostedFields(form: FrameLocator | Page): Promise
 export async function fillPayPalCardFields(form: FrameLocator): Promise<void> {
     const field = (name: string) => form.frameLocator(`iframe[title="paypal_card_${name}_field"]`).locator('input');
 
-    // GiveWP asks the card fields form, not the fields, whether the card is complete when the donor submits.
+    // Give asks the card fields form, not the fields, whether the card is complete when the donor submits.
     const isFormValid = () =>
         form.locator('body').evaluate(async (body, gatewayId) => {
             const gateway = (body.ownerDocument.defaultView as any).givewp.gateways.get(gatewayId);
