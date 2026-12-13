@@ -2,7 +2,7 @@ import {RequestUtils} from '@wordpress/e2e-test-utils-playwright';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
 import {restorePayPalSettings} from './paypal';
 import {restoreStripeSettings} from './stripe';
-import {wp} from './wp-cli';
+import {restoreLeftoverBackups, wp} from './wp-cli';
 
 const GIVEWP_REST_NAMESPACE = 'givewp/v3';
 const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environment with WP_BASE_URL.';
@@ -12,6 +12,7 @@ const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environme
  * through `storageState` in playwright.config.ts, so no test pays for a login round trip.
  *
  * @since TBD Put back the gateway settings an interrupted Stripe or PayPal run left on the site.
+ * @since TBD Put back the settings an interrupted run left in its save helpers' backups.
  */
 async function globalSetup(): Promise<void> {
     const requestUtils = await RequestUtils.setup({
@@ -28,6 +29,7 @@ async function globalSetup(): Promise<void> {
     await requestUtils.request.get(`${WP_BASE_URL}/wp-admin/`);
 
     await assertGiveWpIsActive(requestUtils);
+    restoreLeftoverBackups();
 
     /*
      * A Stripe or PayPal run stopped before its cleanup leaves the sandbox credentials on the site,

@@ -34,10 +34,14 @@ export function wp(...args: string[]): string {
  */
 export function wpEvalStdin(php: string, secrets: string[] = []): string {
     try {
-        return lastLine(execFileSync('npx', wpEnvArgs(['eval-file', '-']), {encoding: 'utf8', input: php, stdio: 'pipe'}));
+        return lastLine(
+            execFileSync('npx', wpEnvArgs(['eval-file', '-']), {encoding: 'utf8', input: php, stdio: 'pipe'})
+        );
     } catch (error: any) {
         const output = `${error.stdout ?? ''}\n${error.stderr ?? ''}`;
-        const redacted = secrets.filter(Boolean).reduce((text, secret) => text.split(secret).join('[redacted]'), output);
+        const redacted = secrets
+            .filter(Boolean)
+            .reduce((text, secret) => text.split(secret).join('[redacted]'), output);
 
         throw new Error(`wp eval-file - failed:\n${redacted.trim()}`);
     }
@@ -87,10 +91,77 @@ export function isEventTicketsEnabled(): boolean {
  * The save helpers below keep what they saved on the site, in an option of their own, rather than
  * reading it out and sending it back: wp-env prints every command it starts, and a saved setting
  * can hold an encrypted gateway key. Each call gets its own option, so tests running at once in
- * other workers never restore each other's values.
+ * other workers never restore each other's values. Each backup also says which helper wrote it and
+ * what it covers, so one a run left behind when it was interrupted can be put back without the
+ * function that would have restored it.
  */
+const BACKUP_PREFIX = 'givewp_e2e_backup_';
+
 function backupOptionName(): string {
-    return `givewp_e2e_backup_${randomUUID().replace(/-/g, '')}`;
+    return `${BACKUP_PREFIX}${randomUUID().replace(/-/g, '')}`;
+}
+
+/*
+ * PHP that defines `$restoreBackup($name)`, which puts back what one backup option recorded and then
+ * deletes it. A GiveWP setting is written into `give_settings` directly rather than through
+ * give_update_option(), which deletes the key when the value is empty, so a saved 0, '' or false
+ * would not come back. update_option() still runs the `pre_update_option_give_settings` filter that
+ * keeps Stripe keys encrypted.
+ */
+const RESTORE_BACKUP = `$restoreBackup = function ($name) {
+    $backup = get_option($name);
+    switch (is_array($backup) ? ($backup['kind'] ?? '') : '') {
+        case 'options':
+            foreach ($backup['options'] as $option => $saved) {
+                $saved['exists'] ? update_option($option, $saved['value']) : delete_option($option);
+            }
+            break;
+        case 'give_setting':
+            $settings = (array) get_option('give_settings', []);
+            if ($backup['exists']) {
+                $settings[$backup['name']] = $backup['value'];
+            } else {
+                unset($settings[$backup['name']]);
+            }
+            update_option('give_settings', $settings);
+            break;
+        case 'user_meta':
+            delete_user_meta($backup['user_id'], $backup['key']);
+            foreach ($backup['exists'] ? (array) $backup['values'] : [] as $value) {
+                add_user_meta($backup['user_id'], $backup['key'], $value);
+            }
+            break;
+    }
+    delete_option($name);
+};`;
+
+/**
+ * Puts back every backup a save helper left on the site, newest first so the oldest, which holds
+ * the value from before any of those runs, is the one that stays.
+ *
+ * A run stopped before its cleanup leaves its backups behind, and one of them can hold encrypted
+ * Stripe keys. Global setup calls this before any worker starts, so no running test's backup is
+ * touched.
+ *
+ * @since TBD
+ */
+export function restoreLeftoverBackups(): void {
+    wp(
+        'eval',
+        `${RESTORE_BACKUP}
+        global $wpdb;
+        $names = $wpdb->get_col($wpdb->prepare(
+            "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC",
+            $wpdb->esc_like('${BACKUP_PREFIX}') . '%'
+        ));
+        foreach ($names as $name) {
+            $restoreBackup($name);
+        }`
+    );
+}
+
+function restoreBackup(backup: string): void {
+    wp('eval', `${RESTORE_BACKUP} $restoreBackup('${backup}');`);
 }
 
 /**
@@ -99,6 +170,8 @@ function backupOptionName(): string {
  *
  * A test that changes site options calls this first and the returned function in its cleanup, so
  * a developer site keeps its own settings after a run.
+ *
+ * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveOptions(...names: string[]): () => void {
     const list = names.map((name) => `'${name}'`).join(', ');
@@ -110,18 +183,10 @@ export function saveOptions(...names: string[]): () => void {
             $value = get_option($name, null);
             $saved[$name] = $value === null ? ['exists' => false] : ['exists' => true, 'value' => $value];
         }
-        add_option('${backup}', $saved, '', false);`
+        add_option('${backup}', ['kind' => 'options', 'options' => $saved], '', false);`
     );
 
-    return () => {
-        wp(
-            'eval',
-            `foreach ((array) get_option('${backup}', []) as $name => $option) {
-                $option['exists'] ? update_option($name, $option['value']) : delete_option($name);
-            }
-            delete_option('${backup}');`
-        );
-    };
+    return () => restoreBackup(backup);
 }
 
 /**
@@ -132,7 +197,8 @@ export function saveOptions(...names: string[]): () => void {
  * call starts a container and boots WordPress, which on a slow runner costs seconds. The old value
  * is kept on the site, in an option of its own, so it never travels on a command line: wp-env
  * prints every command it starts. The new value does, so this is not for credentials; those go
- * through `wpEvalStdin`.
+ * through `wpEvalStdin`. The value is written into `give_settings` directly, for the same reason
+ * the restore is: give_update_option() would delete the key for 0, '', [] or false.
  *
  * @since TBD
  */
@@ -144,46 +210,30 @@ export function setGiveOption(name: string, value: unknown): () => void {
     wp(
         'eval',
         `$settings = (array) get_option('give_settings', []);
-        add_option('${backup}', array_key_exists('${name}', $settings) ? ['exists' => true, 'value' => $settings['${name}']] : ['exists' => false], '', false);
-        give_update_option('${name}', json_decode(base64_decode('${json}'), true));`
+        add_option('${backup}', ['kind' => 'give_setting', 'name' => '${name}'] + (array_key_exists('${name}', $settings)
+            ? ['exists' => true, 'value' => $settings['${name}']]
+            : ['exists' => false]), '', false);
+        $settings['${name}'] = json_decode(base64_decode('${json}'), true);
+        update_option('give_settings', $settings);`
     );
 
-    return () => {
-        wp(
-            'eval',
-            `$old = get_option('${backup}');
-            if (is_array($old)) {
-                $old['exists'] ? give_update_option('${name}', $old['value']) : give_delete_option('${name}');
-                delete_option('${backup}');
-            }`
-        );
-    };
+    return () => restoreBackup(backup);
 }
 
 /**
  * Saves user `userId`'s meta under `key` as it is now, and returns a function that puts it back:
  * every old value, or no meta at all when there was none.
+ *
+ * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveUserMeta(userId: number, key: string): () => void {
     const backup = backupOptionName();
     wp(
         'eval',
-        `add_option('${backup}', metadata_exists('user', ${userId}, '${key}')
+        `add_option('${backup}', ['kind' => 'user_meta', 'user_id' => ${userId}, 'key' => '${key}'] + (metadata_exists('user', ${userId}, '${key}')
             ? ['exists' => true, 'values' => get_user_meta(${userId}, '${key}', false)]
-            : ['exists' => false], '', false);`
+            : ['exists' => false]), '', false);`
     );
 
-    return () => {
-        wp(
-            'eval',
-            `$saved = get_option('${backup}');
-            if (is_array($saved)) {
-                delete_user_meta(${userId}, '${key}');
-                foreach ($saved['exists'] ? (array) $saved['values'] : [] as $value) {
-                    add_user_meta(${userId}, '${key}', $value);
-                }
-                delete_option('${backup}');
-            }`
-        );
-    };
+    return () => restoreBackup(backup);
 }

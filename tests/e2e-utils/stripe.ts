@@ -66,8 +66,20 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
  * Node's fetch rather than Playwright's request fixture, because that fixture records its requests,
  * headers included, in the trace. A failure names Stripe's error type and code but not its message,
  * which can quote part of the key.
+ *
+ * Refuses to run with Node's certificate checks off, since the request carries the secret key and an
+ * unchecked connection could hand it to anyone in between.
+ *
+ * @since TBD
  */
 export async function stripeApi<T = any>(path: string): Promise<T> {
+    if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
+        throw new Error(
+            'NODE_TLS_REJECT_UNAUTHORIZED=0 turns off certificate checks, and this request sends the Stripe secret key. ' +
+                "Unset it, and trust a local site's certificate with NODE_EXTRA_CA_CERTS instead, as docs/testing.md describes."
+        );
+    }
+
     const {secretKey, accountId} = sandboxAccount();
     const response = await fetch(`https://api.stripe.com/v1/${path}`, {
         headers: {Authorization: `Bearer ${secretKey}`, 'Stripe-Account': accountId},
