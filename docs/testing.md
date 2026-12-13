@@ -189,7 +189,7 @@ without them, so the normal suite and pull requests from forks are unaffected. A
 not plain API keys, because that is how real sites connect and the only kind Stripe takes Give's
 platform fee on: Give adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
 not made for a connected account. The values live in the 1Password vault
-"GiveWP QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
+"Give QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
 a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
 set as in "Using the helpers outside this suite"), in a terminal where 1Password is unlocked:
 
