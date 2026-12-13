@@ -184,7 +184,7 @@ suite runs against and nothing else should.
 ### Email and PHP errors
 
 wp-env has no mail server. `.wp-env.json` maps `tests/e2e-utils/mail-catcher.php` into the site's
-mu-plugins, which keeps each email in an option instead of sending it, and `utils/mail.ts` reads them
+mu-plugins, which keeps each email in an option instead of sending it, and `e2e-utils/mail.ts` reads them
 back. A site without the file skips the email tests. Each test finds its own email by something only
 its donation has, such as the donor's address or the form's title, so nothing is cleared between tests.
 
@@ -203,7 +203,7 @@ or delete; wp-env makes it again on the next start.
 
 A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns that off when it
 installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
-as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `utils/php-errors.ts`
+as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `e2e-utils/php-errors.ts`
 reads what was logged while a page rendered: with no add-ons active every new line fails the test;
 with add-ons (`E2E_ADDONS`) only GiveWP's lines do, meaning lines from its files, the `give` text
 domain's too-early translation notice and its own deprecation notices. A database error fails the

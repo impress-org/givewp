@@ -19,8 +19,8 @@ const GIVEWP_MESSAGE = /<code>give<\/code>|since GiveWP version/;
  * Where the site's debug.log ends now. Read it before the steps under test and pass it to
  * `expectNoGivewpErrors` after them.
  *
- * A site that logs nowhere readable would let every check pass without looking, so the test skips
- * and says why instead.
+ * A site that logs nowhere readable returns -1: `expectNoGivewpErrors` then checks only the page
+ * and notes on the test that the log went unchecked, rather than skipping the page checks too.
  */
 export function debugLogEnd(): number {
     const end = Number(
@@ -32,7 +32,12 @@ export function debugLogEnd(): number {
         )
     );
 
-    test.skip(end < 0, 'This site logs PHP errors nowhere readable; turn WP_DEBUG_LOG on to run this check.');
+    if (end < 0) {
+        test.info().annotations.push({
+            type: 'debug.log not checked',
+            description: 'This site logs PHP errors nowhere readable; turn WP_DEBUG_LOG on to check the log too.',
+        });
+    }
 
     return end;
 }
@@ -48,6 +53,10 @@ export function debugLogEnd(): number {
 export async function expectNoGivewpErrors(admin: Admin, logEnd: number): Promise<void> {
     expect(await admin.getPageError(), 'The page should show no PHP error').toBeNull();
     await expect(admin.page.locator('body')).not.toContainText('WordPress database error');
+
+    if (logEnd < 0) {
+        return;
+    }
 
     const {size, text, givewpDir} = JSON.parse(
         wp(
