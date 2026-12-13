@@ -66,7 +66,8 @@ test.describe('Donation details', () => {
         const calls = watchRestCalls(page);
         const logEnd = debugLogEnd();
 
-        await visitList(page, admin, 'post_type=give_forms&page=give-payment-history');
+        // createDonation() makes a test donation, which the list shows only in test mode.
+        await visitList(page, admin, 'post_type=give_forms&page=give-payment-history&give-test-mode=1');
         await rowById(page, donation).locator(`a[href*="id=${donation}"]`).first().click();
 
         await expect(page).toHaveURL(new RegExp(`page=give-payment-history&id=${donation}`));
