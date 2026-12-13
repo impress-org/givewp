@@ -28,9 +28,12 @@ test.describe('Onboarding wizard', () => {
         const restoreOptions = saveOptions('give_settings', 'give_onboarding');
 
         cleanUp = () => {
-            // Before the options are restored, which takes away the form id this reads.
-            deleteOnboardingCampaign();
-            restoreOptions();
+            try {
+                // Before the options are restored, which takes away the form id this reads.
+                deleteOnboardingCampaign();
+            } finally {
+                restoreOptions();
+            }
         };
     });
 
