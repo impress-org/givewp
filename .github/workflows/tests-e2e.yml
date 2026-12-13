@@ -250,6 +250,9 @@ jobs:
                 env:
                     WORDPRESS: ${{ matrix.wordpress }}
                 run: |
+                    # A failed version lookup must fail the step, not leave WP_ENV_CORE empty, which
+                    # wp-env ignores, so the job would quietly test the latest WordPress instead.
+                    set -o pipefail
                     case "$WORDPRESS" in
                         nightly)
                             core=https://wordpress.org/nightly-builds/wordpress-latest.zip
@@ -266,6 +269,7 @@ jobs:
                                 | $majors[-2] as $prev
                                 | [$v[] | select(. == $prev or startswith($prev + "."))] | sort_by(split(".") | map(tonumber)) | last
                                 | "https://wordpress.org/wordpress-\(.).zip"')
+                            [[ "$core" =~ ^https://wordpress\.org/wordpress-[0-9]+\.[0-9]+(\.[0-9]+)?\.zip$ ]] || { echo "::error::Could not work out the previous WordPress major: '$core'"; exit 1; }
                             ;;
                     esac
                     echo "WordPress: $core"
