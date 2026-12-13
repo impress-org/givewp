@@ -1,7 +1,7 @@
 import type {APIRequestContext, Frame, FrameLocator, Locator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
-import {phpString, wp, wpEvalStdin} from './wp-cli';
+import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
  * Pays through Stripe's sandbox with the Stripe Payment Element, the v3 forms' Stripe gateway.
@@ -131,7 +131,9 @@ export function connectStripeSandbox(): () => void {
                 foreach ([${SETTINGS.map(phpString).join(', ')}] as $name) {
                     $backup[$name] = array_key_exists($name, $settings) ? ['value' => $settings[$name]] : null;
                 }
-                add_option('${BACKUP_OPTION}', $backup, '', false);
+                if (!add_option('${BACKUP_OPTION}', $backup, '', false)) {
+                    throw new RuntimeException('The backup of the Stripe settings could not be saved.');
+                }
             }
 
             give_update_option('_give_stripe_get_all_accounts', [
@@ -168,7 +170,7 @@ export function connectStripeSandbox(): () => void {
 /**
  * Puts back the settings `connectStripeSandbox()` changed. Safe to call when it never ran or failed
  * partway: with no backup saved there is nothing to restore. Global setup calls it too, for a run
- * that was stopped before its own cleanup.
+ * that was stopped before its own cleanup. A write that fails keeps the backup.
  *
  * The settings are written into `give_settings` directly, because give_update_option() deletes a key
  * whose value is empty, so a saved 0 or '' would not come back. update_option() still runs the filter
@@ -179,7 +181,8 @@ export function connectStripeSandbox(): () => void {
 export function restoreStripeSettings(): void {
     wp(
         'eval',
-        `$backup = get_option('${BACKUP_OPTION}');
+        `${CHECK_WRITE}
+        $backup = get_option('${BACKUP_OPTION}');
         if (is_array($backup)) {
             $settings = (array) get_option('give_settings', []);
             foreach ($backup as $name => $saved) {
@@ -189,7 +192,7 @@ export function restoreStripeSettings(): void {
                     unset($settings[$name]);
                 }
             }
-            update_option('give_settings', $settings);
+            $checkWrite(update_option('give_settings', $settings), 'give_settings');
             delete_option('${BACKUP_OPTION}');
         }`
     );

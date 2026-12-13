@@ -101,6 +101,21 @@ function backupOptionName(): string {
     return `${BACKUP_PREFIX}${randomUUID().replace(/-/g, '')}`;
 }
 
+/**
+ * PHP that defines `$checkWrite($result, $what)`, which stops WP-CLI with an error when an option or
+ * meta write failed, so the code that would delete a backup after it never runs and the next global
+ * setup can try again. update_option(), delete_option() and the meta functions also return false
+ * when there was nothing to change, so only a database error counts as a failed write.
+ *
+ * @since TBD
+ */
+export const CHECK_WRITE = `$checkWrite = function ($result, $what) {
+    global $wpdb;
+    if (false === $result && $wpdb->last_error) {
+        WP_CLI::error("Could not write {$what}. Its backup is kept for the next run to put back.");
+    }
+};`;
+
 /*
  * PHP that defines `$restoreBackup($name)`, which puts back what one backup option recorded and then
  * deletes it. A Give setting is written into `give_settings` directly rather than through
@@ -108,12 +123,13 @@ function backupOptionName(): string {
  * would not come back. update_option() still runs the `pre_update_option_give_settings` filter that
  * keeps Stripe keys encrypted.
  */
-const RESTORE_BACKUP = `$restoreBackup = function ($name) {
+const RESTORE_BACKUP = `${CHECK_WRITE}
+$restoreBackup = function ($name) use ($checkWrite) {
     $backup = get_option($name);
     switch (is_array($backup) ? ($backup['kind'] ?? '') : '') {
         case 'options':
             foreach ($backup['options'] as $option => $saved) {
-                $saved['exists'] ? update_option($option, $saved['value']) : delete_option($option);
+                $checkWrite($saved['exists'] ? update_option($option, $saved['value']) : delete_option($option), $option);
             }
             break;
         case 'give_setting':
@@ -123,12 +139,12 @@ const RESTORE_BACKUP = `$restoreBackup = function ($name) {
             } else {
                 unset($settings[$backup['name']]);
             }
-            update_option('give_settings', $settings);
+            $checkWrite(update_option('give_settings', $settings), 'give_settings');
             break;
         case 'user_meta':
-            delete_user_meta($backup['user_id'], $backup['key']);
+            $checkWrite(delete_user_meta($backup['user_id'], $backup['key']), $backup['key']);
             foreach ($backup['exists'] ? (array) $backup['values'] : [] as $value) {
-                add_user_meta($backup['user_id'], $backup['key'], $value);
+                $checkWrite(add_user_meta($backup['user_id'], $backup['key'], $value), $backup['key']);
             }
             break;
     }
@@ -183,7 +199,7 @@ export function saveOptions(...names: string[]): () => void {
             $value = get_option($name, null);
             $saved[$name] = $value === null ? ['exists' => false] : ['exists' => true, 'value' => $value];
         }
-        add_option('${backup}', ['kind' => 'options', 'options' => $saved], '', false);`
+        add_option('${backup}', ['kind' => 'options', 'options' => $saved], '', false) || WP_CLI::error('Could not save the backup ${backup}.');`
     );
 
     return () => restoreBackup(backup);
@@ -212,7 +228,7 @@ export function setGiveOption(name: string, value: unknown): () => void {
         `$settings = (array) get_option('give_settings', []);
         add_option('${backup}', ['kind' => 'give_setting', 'name' => '${name}'] + (array_key_exists('${name}', $settings)
             ? ['exists' => true, 'value' => $settings['${name}']]
-            : ['exists' => false]), '', false);
+            : ['exists' => false]), '', false) || WP_CLI::error('Could not save the backup ${backup}.');
         $settings['${name}'] = json_decode(base64_decode('${json}'), true);
         update_option('give_settings', $settings);`
     );
@@ -232,7 +248,7 @@ export function saveUserMeta(userId: number, key: string): () => void {
         'eval',
         `add_option('${backup}', ['kind' => 'user_meta', 'user_id' => ${userId}, 'key' => '${key}'] + (metadata_exists('user', ${userId}, '${key}')
             ? ['exists' => true, 'values' => get_user_meta(${userId}, '${key}', false)]
-            : ['exists' => false]), '', false);`
+            : ['exists' => false]), '', false) || WP_CLI::error('Could not save the backup ${backup}.');`
     );
 
     return () => restoreBackup(backup);
