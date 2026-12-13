@@ -1,7 +1,7 @@
 import type {FrameLocator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
-import {phpString, wp, wpEvalStdin} from './wp-cli';
+import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
  * Pays through PayPal's sandbox with PayPal Donations, Give's PayPal Commerce gateway.
@@ -79,7 +79,9 @@ export function connectPayPalSandbox(): () => void {
                 foreach ([${SETTINGS.map(phpString).join(', ')}] as $name) {
                     $backup['settings'][$name] = array_key_exists($name, $settings) ? ['value' => $settings[$name]] : null;
                 }
-                add_option('${BACKUP_OPTION}', $backup, '', false);
+                if (!add_option('${BACKUP_OPTION}', $backup, '', false)) {
+                    throw new RuntimeException('The backup of the PayPal settings could not be saved.');
+                }
             }
 
             give_update_option('test_mode', 'enabled');
@@ -146,7 +148,7 @@ export function connectPayPalSandbox(): () => void {
 /**
  * Puts back what `connectPayPalSandbox()` and `enablePayPalStandard()` changed. Safe to call when
  * neither ran or one failed partway: with no backup saved there is nothing to restore. Global setup
- * calls it too, for a run that was stopped before its own cleanup.
+ * calls it too, for a run that was stopped before its own cleanup. A write that fails keeps the backups.
  *
  * The settings are written into `give_settings` directly, because give_update_option() deletes a key
  * whose value is empty, so a saved 0 or '' would not come back.
@@ -156,7 +158,8 @@ export function connectPayPalSandbox(): () => void {
 export function restorePayPalSettings(): void {
     wp(
         'eval',
-        `$settings = (array) get_option('give_settings', []);
+        `${CHECK_WRITE}
+        $settings = (array) get_option('give_settings', []);
         $restored = [];
         foreach (['${STANDARD_BACKUP_OPTION}', '${BACKUP_OPTION}'] as $option) {
             $backup = get_option($option);
@@ -171,13 +174,13 @@ export function restorePayPalSettings(): void {
                 }
             }
             if (array_key_exists('account', $backup)) {
-                null === $backup['account'] ? delete_option('${ACCOUNT_OPTION}') : update_option('${ACCOUNT_OPTION}', $backup['account']);
+                $checkWrite(null === $backup['account'] ? delete_option('${ACCOUNT_OPTION}') : update_option('${ACCOUNT_OPTION}', $backup['account']), '${ACCOUNT_OPTION}');
                 delete_transient('${CLIENT_TOKEN_TRANSIENT}');
             }
             $restored[] = $option;
         }
         if ($restored) {
-            update_option('give_settings', $settings);
+            $checkWrite(update_option('give_settings', $settings), 'give_settings');
             array_map('delete_option', $restored);
         }`
     );
@@ -262,7 +265,7 @@ export function enablePayPalStandard(email: string): () => void {
             foreach (['gateways', 'paypal_email', 'test_mode'] as $name) {
                 $backup['settings'][$name] = array_key_exists($name, $settings) ? ['value' => $settings[$name]] : null;
             }
-            add_option('${STANDARD_BACKUP_OPTION}', $backup, '', false);
+            add_option('${STANDARD_BACKUP_OPTION}', $backup, '', false) || WP_CLI::error('Could not save the backup of the PayPal Standard settings.');
         }
         give_update_option('gateways', array_merge((array) give_get_option('gateways', []), ['${PAYPAL_STANDARD}' => 1]));
         give_update_option('paypal_email', ${phpString(email)});
