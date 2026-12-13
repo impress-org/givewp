@@ -4,6 +4,7 @@ import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {donationForm, fillDonorDetails, waitForForm} from '@givewp/e2e-utils/donation-form';
 import {
     connectStripeSandbox,
+    restoreStripeSettings,
     deliverPaymentSucceededEvent,
     fillStripeTestCard,
     STRIPE_PAYMENT_ELEMENT,
@@ -68,7 +69,6 @@ async function receiptFrame(page: Page): Promise<Frame> {
 }
 
 test.describe('Stripe Payment Element', () => {
-    let restoreSettings: (() => void) | undefined;
     let campaignId: number;
     let formId: number;
 
@@ -76,12 +76,12 @@ test.describe('Stripe Payment Element', () => {
         // Fail on a bad key here, with Stripe's answer, before the site's settings change.
         await stripeApi('events?limit=1');
 
-        restoreSettings = connectStripeSandbox();
+        connectStripeSandbox();
         ({campaignId, formId} = await createCampaignWithForm(requestUtils));
     });
 
     test.afterAll(() => {
-        restoreSettings?.();
+        restoreStripeSettings();
     });
 
     test('takes a card donation through to a completed donation', async ({page, request, requestUtils}) => {

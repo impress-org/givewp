@@ -139,18 +139,26 @@ export function connectStripeSandbox(): () => void {
         [publishableKey, secretKey, accountId]
     );
 
-    return () => {
-        wp(
-            'eval',
-            `$backup = get_option('${BACKUP_OPTION}');
-            if (is_array($backup)) {
-                foreach ($backup as $name => $saved) {
-                    $saved ? give_update_option($name, $saved['value']) : give_delete_option($name);
-                }
-                delete_option('${BACKUP_OPTION}');
-            }`
-        );
-    };
+    return restoreStripeSettings;
+}
+
+/**
+ * Puts back the settings `connectStripeSandbox()` changed. Safe to call when it never ran or failed
+ * partway: with no backup saved there is nothing to restore.
+ *
+ * @since TBD
+ */
+export function restoreStripeSettings(): void {
+    wp(
+        'eval',
+        `$backup = get_option('${BACKUP_OPTION}');
+        if (is_array($backup)) {
+            foreach ($backup as $name => $saved) {
+                $saved ? give_update_option($name, $saved['value']) : give_delete_option($name);
+            }
+            delete_option('${BACKUP_OPTION}');
+        }`
+    );
 }
 
 /**
@@ -169,22 +177,26 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
 
     // An account with more payment methods than cards shows them as tabs; cards is the one this pays with.
     const cardTab = stripe.getByRole('tab', {name: /card/i});
+    const cardNumber = stripe.locator('[name="number"]');
+    await cardNumber.or(cardTab).first().waitFor();
     if (await cardTab.isVisible()) {
         await cardTab.click();
     }
 
-    await stripe.locator('[name="number"]').fill('4242 4242 4242 4242');
+    await cardNumber.fill('4242 4242 4242 4242');
     await stripe.locator('[name="expiry"]').fill(`12 / ${(new Date().getFullYear() + 5) % 100}`);
     await stripe.locator('[name="cvc"]').fill('123');
 
-    // Stripe asks for a postal code only for some countries, and picks the country from the donor's IP.
+    /*
+     * Stripe asks for a postal code only for some countries, and picks the country from the donor's IP.
+     * Choosing the US re-renders the fields with a postal code, so wait for it rather than checking once.
+     */
     const country = stripe.locator('[name="country"]');
+    const postalCode = stripe.locator('[name="postalCode"]');
     if (await country.isVisible()) {
         await country.selectOption('US');
-    }
-
-    const postalCode = stripe.locator('[name="postalCode"]');
-    if (await postalCode.isVisible()) {
+        await postalCode.fill('10001');
+    } else if (await postalCode.isVisible()) {
         await postalCode.fill('10001');
     }
 }

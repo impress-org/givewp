@@ -197,10 +197,10 @@ set as in "Using the helpers outside this suite"), in a terminal where 1Password
 op run --env-file <give-qa>/sandbox.env.tpl -- npx playwright test tests/e2e/stripe-sandbox.spec.ts
 ```
 
-CI gets the same variable names from the `qa-sandbox-pr` and `qa-sandbox-nightly` environments on
-this repository.
+In CI, the nightly run reads the same variable names from this repository's `qa-sandbox-nightly`
+environment.
 
-`utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
+`e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
 for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
 line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
 `wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
