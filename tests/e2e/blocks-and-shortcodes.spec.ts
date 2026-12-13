@@ -3,6 +3,7 @@ import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {createDonation} from '@givewp/e2e-utils/donation';
 import {createLegacyForm, LEVELS_GOAL_AND_COMMENTS} from '@givewp/e2e-utils/legacy-form';
 import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
+import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
 import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
@@ -13,7 +14,15 @@ import {wp} from '@givewp/e2e-utils/wp-cli';
  * with no PHP error printed into it or logged, is what a site visitor needs from each one.
  */
 
-type Case = {name: string; content: () => string; shows: string[]; fixme?: string; skip?: () => string | false};
+type Case = {
+    name: string;
+    content: () => string;
+    shows: string[];
+    // The REST route a block that renders in the browser fetches its records from.
+    rest?: string;
+    fixme?: string;
+    skip?: () => string | false;
+};
 
 // Visitors are not logged in, and a logged-in admin sees some of these differently.
 test.use({storageState: {cookies: [], origins: []}});
@@ -34,8 +43,14 @@ test.describe('Blocks and shortcodes', () => {
             name: 'campaign grid block',
             content: () => '<!-- wp:givewp/campaign-grid /-->',
             shows: ['.givewp-campaign-grid'],
+            rest: '/givewp/v3/campaigns',
         },
-        {name: '[givewp_campaign_grid]', content: () => '[givewp_campaign_grid]', shows: ['.givewp-campaign-grid']},
+        {
+            name: '[givewp_campaign_grid]',
+            content: () => '[givewp_campaign_grid]',
+            shows: ['.givewp-campaign-grid'],
+            rest: '/givewp/v3/campaigns',
+        },
         {name: 'donor wall block', content: () => '<!-- wp:give/donor-wall /-->', shows: ['.give-wrap .give-donor']},
         {name: '[give_donor_wall]', content: () => '[give_donor_wall]', shows: ['.give-wrap .give-donor']},
         {
@@ -78,7 +93,7 @@ test.describe('Blocks and shortcodes', () => {
         },
     ];
 
-    for (const {name, content, shows, fixme, skip} of cases) {
+    for (const {name, content, shows, rest, fixme, skip} of cases) {
         test(`${name} renders`, async ({page, admin, requestUtils}) => {
             test.fixme(Boolean(fixme), fixme);
 
@@ -87,11 +102,16 @@ test.describe('Blocks and shortcodes', () => {
 
             const post = await requestUtils.createPost({title: name, content: content(), status: 'publish'});
             const logEnd = debugLogEnd();
+            const calls = watchRestCalls(page);
 
             await page.goto(post.link);
 
             for (const selector of shows) {
                 await expect(page.locator(selector).first()).toBeVisible();
+            }
+
+            if (rest) {
+                expect(failedCalls(await restCallsAfter(calls, rest))).toEqual([]);
             }
 
             await expectNoGivewpErrors(admin, logEnd);
@@ -101,7 +121,8 @@ test.describe('Blocks and shortcodes', () => {
     test('a [give_form_grid] card opens its form in a modal', async ({page, requestUtils}) => {
         const post = await requestUtils.createPost({
             title: 'Form grid',
-            content: '[give_form_grid]',
+            // Only this form, so newer forms on a developer's site cannot push its card off the first page.
+            content: `[give_form_grid ids="${formId}"]`,
             status: 'publish',
         });
 
