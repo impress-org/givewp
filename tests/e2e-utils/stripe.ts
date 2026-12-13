@@ -255,11 +255,25 @@ export async function fillStripeCardElement(
      * By title, not by the field that holds them: Stripe Link can add an iframe of its own to the card
      * number field, and then "the iframe in that field" is two.
      */
-    const field = (title: string) => scope.frameLocator(`iframe[title="${title}"]`);
+    const fill = async (title: string, input: string, value: string) => {
+        const iframe = `iframe[title="${title}"]`;
 
-    await field('Secure card number input frame').locator('input[name="cardnumber"]').fill(card);
-    await field('Secure expiration date input frame').locator('input[name="exp-date"]').fill(testCardExpiry());
-    await field('Secure CVC input frame').locator('input[name="cvc"]').fill('123');
+        /*
+         * Choosing the gateway can mount the fields again, and a value typed into an iframe that is
+         * being replaced is lost, so the form says the card is incomplete. Stripe marks the field's
+         * mount point complete once it accepts the value, so fill until it does.
+         */
+        await expect(async () => {
+            await scope.frameLocator(iframe).locator(`input[name="${input}"]`).fill(value);
+            await expect(scope.locator(`.StripeElement:has(${iframe})`)).toHaveClass(/StripeElement--complete/, {
+                timeout: 2_000,
+            });
+        }).toPass({timeout: 20_000});
+    };
+
+    await fill('Secure card number input frame', 'cardnumber', card);
+    await fill('Secure expiration date input frame', 'exp-date', testCardExpiry());
+    await fill('Secure CVC input frame', 'cvc', '123');
 
     // Typed rather than filled: Stripe Checkout's modal enables its Donate button on the name field's keyup.
     await scope.locator('input[name="card_name"]').pressSequentially('Ada Lovelace');
