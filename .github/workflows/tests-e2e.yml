@@ -73,6 +73,20 @@ jobs:
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 
+            # The sandbox spec skips every test when its keys are missing, which would leave the job
+            # green having paid for nothing, so a missing environment secret fails it up front.
+            # The values stay in env and are only tested for being empty, never printed.
+            -   name: Check the Stripe sandbox secrets
+                if: matrix.sandbox == 'stripe'
+                env:
+                    STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+                    STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+                    STRIPE_ACCOUNT_ID: ${{ secrets.STRIPE_ACCOUNT_ID }}
+                run: |
+                    for name in STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY STRIPE_ACCOUNT_ID; do
+                        [ -n "${!name}" ] || { echo "::error::$name is not set in the qa-sandbox-nightly environment."; exit 1; }
+                    done
+
             # Some Blacksmith hosts do not start the Docker daemon for a job that declares no
             # service containers, so start it here and wait until it answers.
             -   name: Start Docker
@@ -149,12 +163,12 @@ jobs:
             # this one, so installation tokens from the GitHub App named in the secrets read them.
             # Each token is cut down to the repositories its step reads and to reading their
             # contents, whatever the App's installation covers, so a workflow edit on a branch cannot
-            # borrow it for anything else. Only pull requests from forks skip this, because they
-            # have no secrets; anywhere else a missing secret fails the run rather than quietly
-            # testing core alone.
+            # borrow it for anything else. Pull requests from forks and Dependabot's runs skip this,
+            # because neither gets Actions secrets; anywhere else a missing secret fails the run
+            # rather than quietly testing core alone.
             -   name: Create a token that can read the add-on catalog
                 id: catalog-token
-                if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+                if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork)
                 uses: actions/create-github-app-token@v2
                 with:
                     app-id: ${{ secrets.ADDONS_APP_ID }}
@@ -359,7 +373,10 @@ jobs:
                             # flaky ones under "N flaky"; only the first list goes in the issue.
                             # gh run view --log refuses while the run is in progress, which this job's
                             # own run always is; the API serves a finished job's log either way.
-                            tests=$(gh api "repos/$GH_REPO/actions/jobs/$id/logs" | sed -E 's/^[0-9T:.Z-]+ //' \
+                            # Job logs carry terminal colour codes, which gh refuses to print
+                            # without the flag; the output only feeds sed, which strips them.
+                            tests=$(gh api --allow-escape-sequences "repos/$GH_REPO/actions/jobs/$id/logs" \
+                                | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
                                 | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[chromium\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
                                 | sort -u)
                             body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \

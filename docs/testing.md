@@ -389,7 +389,8 @@ One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's s
 `qa-sandbox-nightly`, which holds the Give Connect sandbox account (`STRIPE_PUBLISHABLE_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_ACCOUNT_ID`) and releases it to `develop` alone, so the secrets never
 reach a branch nobody has reviewed. A nightly run on any other branch leaves this job out. Until
-that spec is on the branch, Playwright finds no tests and the job fails.
+that spec is on the branch, Playwright finds no tests and the job fails. A missing secret fails it
+too, before anything runs, because the spec would otherwise skip every test and pass.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue
@@ -458,10 +459,10 @@ The workflow mints two tokens: one narrowed to `give-qa` to read the catalog, th
 the add-on repositories the catalog named, so the wide installation does not widen what a run can
 read.
 
-Pull requests from forks get no secrets. The add-on steps skip, `E2E_ADDONS` stays unset, the
-add-on specs skip themselves, and the suite runs against core alone. That is the only case that
-skips: on any other trigger a missing secret fails the token step, so a deleted secret cannot
-quietly turn the suite into a core-only run.
+Pull requests from forks and Dependabot's runs get no Actions secrets. The add-on steps skip,
+`E2E_ADDONS` stays unset, the add-on specs skip themselves, and the suite runs against core alone.
+Those are the only cases that skip: on any other trigger a missing secret fails the token step, so
+a deleted secret cannot quietly turn the suite into a core-only run.
 
 ### Adding an add-on
 
