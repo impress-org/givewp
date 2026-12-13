@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: GiveWP E2E mail catcher
+ * Plugin Name: Give E2E mail catcher
  * Description: Keeps every email WordPress sends in an option instead of sending it, so Playwright can read it back.
  *
  * wp-env has no mail server, so wp_mail() would fail and the email would be lost. `.wp-env.json` maps

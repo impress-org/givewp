@@ -2,7 +2,7 @@ import {Admin, expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {wp} from './wp-cli';
 
 /**
- * Checks for the PHP errors and database errors GiveWP raises while a page renders.
+ * Checks for the PHP errors and database errors Give raises while a page renders.
  *
  * A notice printed into a page is the visible half, and it shows only while `WP_DEBUG_DISPLAY` is on.
  * CI turns that off when it installs add-ons, because an add-on's notice inside a REST response
@@ -10,7 +10,7 @@ import {wp} from './wp-cli';
  */
 
 /**
- * Messages that are GiveWP's own even though WordPress logs them against `wp-includes`: the
+ * Messages that are Give's own even though WordPress logs them against `wp-includes`: the
  * translation-loading notice for the `give` text domain, and `_give_deprecated_function()`.
  */
 const GIVEWP_MESSAGE = /<code>give<\/code>|since GiveWP version/;
@@ -52,7 +52,7 @@ export function debugLogEnd(): number {
  * Fails on a PHP error displayed on the page, a database error shown on it, or a line written to
  * debug.log after `logEnd`.
  *
- * With no add-ons active every new line counts. With add-ons (`E2E_ADDONS`) only GiveWP's lines do:
+ * With no add-ons active every new line counts. With add-ons (`E2E_ADDONS`) only Give's lines do:
  * those from its own files or with its own messages, so an add-on's notice stays a finding for that
  * add-on. Database errors count either way.
  */

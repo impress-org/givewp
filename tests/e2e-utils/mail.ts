@@ -24,7 +24,7 @@ export function skipUnlessMailIsCaught(): void {
  * Waits for an email whose subject matches `subject` and that mentions `needle`, in its recipients or
  * its body, and returns it.
  *
- * GiveWP sends its emails in the request that completes the donation, but that request can still be
+ * Give sends its emails in the request that completes the donation, but that request can still be
  * running when the browser shows the receipt, so this polls. A donor's receipt is found by the
  * donor's address and an admin notice by something only that donation has, such as its form's title,
  * which keeps one test from reading another's email without clearing anything.

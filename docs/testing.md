@@ -131,7 +131,7 @@ slow test with a worse failure message.
 `donor-dashboard.spec.ts`, `donor-details.spec.ts`, `donors-list.spec.ts`, `form-builder.spec.ts`, `forms-list.spec.ts`,
 `legacy-donation-forms.spec.ts`, `onboarding-wizard.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`,
 `tools-migrations.spec.ts`. `blocks-and-shortcodes.spec.ts` holds the front-end pages that show one block or
-shortcode each, and `roles.spec.ts` what each GiveWP role reaches in wp-admin.
+shortcode each, and `roles.spec.ts` what each Give role reaches in wp-admin.
 The shared list filters follow the same rule: each screen's filter tests sit in that screen's file.
 
 A v3 donation form is two screens, not one: the form builder that edits it in wp-admin and the
@@ -205,7 +205,7 @@ A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns
 installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
 as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `e2e-utils/php-errors.ts`
 reads what was logged while a page rendered: with no add-ons active every new line fails the test;
-with add-ons (`E2E_ADDONS`) only GiveWP's lines do, meaning lines from its files, the `give` text
+with add-ons (`E2E_ADDONS`) only Give's lines do, meaning lines from its files, the `give` text
 domain's too-early translation notice and its own deprecation notices. A database error fails the
 test either way. On a site that logs nowhere readable, only the page is checked, and the test notes that the log was not.
 

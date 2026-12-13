@@ -84,7 +84,7 @@ const SCREENS: {name: string; visit: (page: Page, admin: Admin) => Promise<unkno
 ];
 
 // Ports Ghost Inspector: "AAA Check for Notices", "Check Campaign List Page"
-test.describe('GiveWP admin pages raise no PHP errors', () => {
+test.describe('Give admin pages raise no PHP errors', () => {
     for (const screen of SCREENS) {
         test(screen.name, async ({page, admin}) => {
             test.skip(Boolean(screen.plugin) && !isPluginActive(screen.plugin), `${screen.plugin} is not active`);

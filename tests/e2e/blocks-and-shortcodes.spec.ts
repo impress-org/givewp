@@ -6,7 +6,7 @@ import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
 import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
- * GiveWP's blocks and shortcodes on the front end, each on a page of its own.
+ * Give's blocks and shortcodes on the front end, each on a page of its own.
  *
  * Most of them render on the server from legacy code that PHPUnit reaches only in pieces, and the
  * campaign grid renders in the browser from a REST request. A page that shows the block's markup,
