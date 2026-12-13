@@ -75,26 +75,35 @@ export function saveOptions(...names: string[]): () => void {
  * function that puts it back: the old value, or no key at all when it was not set.
  *
  * One WP-CLI call each way, where `saveOptions('give_settings')` and a write would take two: every
- * call starts a container and boots WordPress, which on a slow runner costs seconds.
+ * call starts a container and boots WordPress, which on a slow runner costs seconds. The old value
+ * is kept on the site, in an option of its own, so it never travels on a command line: wp-env
+ * prints every command it starts. The new value does, so this is not for credentials; those go
+ * through `wpEvalStdin`.
  *
  * @since TBD
  */
 export function setGiveOption(name: string, value: unknown): () => void {
+    const backup = `givewp_e2e_setting_backup_${name}`;
     // Base64 keeps quotes in the value out of the PHP string it is read from.
     const json = Buffer.from(JSON.stringify(value)).toString('base64');
-    const saved = wp(
+
+    wp(
         'eval',
         `$settings = (array) get_option('give_settings', []);
-        $old = array_key_exists('${name}', $settings) ? ['exists' => true, 'value' => $settings['${name}']] : ['exists' => false];
-        give_update_option('${name}', json_decode(base64_decode('${json}'), true));
-        echo base64_encode(serialize($old));`
+        if (false === get_option('${backup}')) {
+            add_option('${backup}', array_key_exists('${name}', $settings) ? ['exists' => true, 'value' => $settings['${name}']] : ['exists' => false], '', false);
+        }
+        give_update_option('${name}', json_decode(base64_decode('${json}'), true));`
     );
 
     return () => {
         wp(
             'eval',
-            `$old = unserialize(base64_decode('${saved}'));
-            $old['exists'] ? give_update_option('${name}', $old['value']) : give_delete_option('${name}');`
+            `$old = get_option('${backup}');
+            if (is_array($old)) {
+                $old['exists'] ? give_update_option('${name}', $old['value']) : give_delete_option('${name}');
+                delete_option('${backup}');
+            }`
         );
     };
 }
