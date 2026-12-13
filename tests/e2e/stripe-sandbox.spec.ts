@@ -211,7 +211,16 @@ test.describe('Stripe card fields on v2 forms', () => {
         await expect(modal).toBeVisible();
 
         await fillStripeCardElement(modal);
-        await modal.locator('.give-stripe-checkout-modal-sequoia-donate-button').click();
+
+        /*
+         * The modal is fixed inside the form's iframe, which grows to the form's full height, so
+         * scrolling the button into view moves nothing and the page stays at the form's bottom with
+         * the button above it. Scroll the page to the button, as a donor would.
+         */
+        const donate = modal.locator('.give-stripe-checkout-modal-sequoia-donate-button');
+        const {y} = (await donate.boundingBox())!;
+        await page.evaluate((top) => window.scrollBy(0, top - 200), y);
+        await donate.click();
 
         await expect(form.locator('.give-receipt-classic')).toBeVisible({timeout: 30_000});
 
