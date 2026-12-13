@@ -197,11 +197,12 @@ set as in "Using the helpers outside this suite"), in a terminal where 1Password
 op run --env-file <give-qa>/sandbox.env.tpl -- npx playwright test tests/e2e/stripe-sandbox.spec.ts
 ```
 
-In CI, the nightly run reads the same variable names from this repository's `qa-sandbox-nightly`
-environment.
+CI does not run it yet. A nightly run that reads the same variable names from this repository's
+`qa-sandbox-nightly` environment arrives with the catalog-driven E2E change.
 
 `e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
-for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
+for v3 forms, and puts every setting it changed back after the run. Global setup puts them back too,
+for a run that was stopped before its cleanup. The keys never go on a command
 line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
 `wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
 which encrypts the secret key as the settings screen does. Nothing opens the Stripe settings screen,
@@ -219,8 +220,11 @@ PaymentIntent while the form submits, so they complete without the webhook.
 sandbox business account's REST app in `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` and its merchant
 id in `PAYPAL_MERCHANT_ID`, and skips without them. `e2e-utils/paypal.ts` saves the account the way
 PayPal's onboarding does when it returns to the site, over `wpEvalStdin()` like the Stripe keys,
-because onboarding itself needs a person at PayPal's screens. Paying with a PayPal account needs a
-sandbox buyer to log in at PayPal, so no test does. The PayPal Standard test in the same file needs no
+because onboarding itself needs a person at PayPal's screens. Onboarding is also where the site
+learns the account's email, which every order names as its payee, so the helper reads it off an order
+it creates and never pays. The PayPal button test logs a sandbox buyer in at PayPal and needs
+`PAYPAL_BUYER_EMAIL` and `PAYPAL_BUYER_PASSWORD` as well; the spec records no video or screenshot,
+because PayPal's popup shows the buyer's email. The PayPal Standard test in the same file needs no
 account: it stops the donor at the hand-off to PayPal and checks what the site sent.
 
 ### CI

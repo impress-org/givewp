@@ -1,6 +1,7 @@
-import type {APIRequestContext, FrameLocator, Locator, Page} from '@playwright/test';
+import type {APIRequestContext, Frame, FrameLocator, Locator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
-import {wp, wpEvalStdin} from './wp-cli';
+import {testCardExpiry} from './donation-form';
+import {phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
  * Pays through Stripe's sandbox with the Stripe Payment Element, the v3 forms' Stripe gateway.
@@ -17,9 +18,6 @@ export const STRIPE_PAYMENT_ELEMENT = 'stripe_payment_element';
 // The v2 forms' Stripe gateways: card fields on the form, and the same card fields in Stripe Checkout's modal.
 export const STRIPE_CREDIT_CARD = 'stripe';
 export const STRIPE_CHECKOUT = 'stripe_checkout';
-
-// The account slug the sandbox keys are saved under while a spec runs.
-const ACCOUNT = 'givewp_e2e_stripe_sandbox';
 
 // The site option holding the settings connectStripeSandbox() replaced, until the restore puts them back.
 const BACKUP_OPTION = 'givewp_e2e_stripe_sandbox_backup';
@@ -60,11 +58,6 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
     }
 
     return {publishableKey, secretKey, accountId};
-}
-
-// A PHP single-quoted string literal, in which only the backslash and the quote need escaping.
-function phpString(value: string): string {
-    return `'${value.replace(/[\\']/g, '\\$&')}'`;
 }
 
 /**
@@ -130,10 +123,10 @@ export function connectStripeSandbox(): () => void {
             }
 
             give_update_option('_give_stripe_get_all_accounts', [
-                '${ACCOUNT}' => [
+                ${phpString(accountId)} => [
                     'type' => 'connect',
                     'account_name' => 'E2E Stripe sandbox',
-                    'account_slug' => '${ACCOUNT}',
+                    'account_slug' => ${phpString(accountId)},
                     'account_email' => '',
                     'account_country' => '',
                     'account_id' => ${phpString(accountId)},
@@ -143,7 +136,7 @@ export function connectStripeSandbox(): () => void {
                     'test_publishable_key' => ${phpString(publishableKey)},
                 ],
             ]);
-            give_update_option('_give_stripe_default_account', '${ACCOUNT}');
+            give_update_option('_give_stripe_default_account', ${phpString(accountId)});
             give_update_option('gateways_v3', array_merge((array) give_get_option('gateways_v3', []), ['${STRIPE_PAYMENT_ELEMENT}' => 1]));
             give_update_option('gateways', array_merge((array) give_get_option('gateways', []), ['${STRIPE_CREDIT_CARD}' => 1, '${STRIPE_CHECKOUT}' => 1]));
             give_update_option('stripe_checkout_type', 'modal');
@@ -162,7 +155,12 @@ export function connectStripeSandbox(): () => void {
 
 /**
  * Puts back the settings `connectStripeSandbox()` changed. Safe to call when it never ran or failed
- * partway: with no backup saved there is nothing to restore.
+ * partway: with no backup saved there is nothing to restore. Global setup calls it too, for a run
+ * that was stopped before its own cleanup.
+ *
+ * The settings are written into `give_settings` directly, because give_update_option() deletes a key
+ * whose value is empty, so a saved 0 or '' would not come back. update_option() still runs the filter
+ * that keeps Stripe keys encrypted.
  *
  * @since TBD
  */
@@ -171,9 +169,15 @@ export function restoreStripeSettings(): void {
         'eval',
         `$backup = get_option('${BACKUP_OPTION}');
         if (is_array($backup)) {
+            $settings = (array) get_option('give_settings', []);
             foreach ($backup as $name => $saved) {
-                $saved ? give_update_option($name, $saved['value']) : give_delete_option($name);
+                if ($saved) {
+                    $settings[$name] = $saved['value'];
+                } else {
+                    unset($settings[$name]);
+                }
             }
+            update_option('give_settings', $settings);
             delete_option('${BACKUP_OPTION}');
         }`
     );
@@ -208,7 +212,7 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
     }
 
     await cardNumber.fill(STRIPE_TEST_CARD);
-    await stripe.locator('[name="expiry"]').fill(`12 / ${(new Date().getFullYear() + 5) % 100}`);
+    await stripe.locator('[name="expiry"]').fill(testCardExpiry());
     await stripe.locator('[name="cvc"]').fill('123');
 
     /*
@@ -235,12 +239,48 @@ export async function fillStripeCardElement(
     scope: FrameLocator | Page | Locator,
     card: string = STRIPE_TEST_CARD
 ): Promise<void> {
-    const expiry = `12 / ${(new Date().getFullYear() + 5) % 100}`;
+    /*
+     * By title, not by the field that holds them: Stripe Link can add an iframe of its own to the card
+     * number field, and then "the iframe in that field" is two.
+     */
+    const field = (title: string) => scope.frameLocator(`iframe[title="${title}"]`);
 
-    await scope.frameLocator('[id^="give-card-number-field-"] iframe').locator('input[name="cardnumber"]').fill(card);
-    await scope.frameLocator('[id^="give-card-expiration-field-"] iframe').locator('input[name="exp-date"]').fill(expiry);
-    await scope.frameLocator('[id^="give-card-cvc-field-"] iframe').locator('input[name="cvc"]').fill('123');
-    await scope.locator('input[name="card_name"]').fill('Ada Lovelace');
+    await field('Secure card number input frame').locator('input[name="cardnumber"]').fill(card);
+    await field('Secure expiration date input frame').locator('input[name="exp-date"]').fill(testCardExpiry());
+    await field('Secure CVC input frame').locator('input[name="cvc"]').fill('123');
+
+    // Typed rather than filled: Stripe Checkout's modal enables its Donate button on the name field's keyup.
+    await scope.locator('input[name="card_name"]').pressSequentially('Ada Lovelace');
+}
+
+/**
+ * The frame the receipt rendered in.
+ *
+ * Stripe.js sends the donor on to the return URL from inside the form's iframe, so where the receipt
+ * renders depends on how it follows that URL. Look in every frame rather than assume one.
+ *
+ * @since TBD
+ */
+export async function receiptFrame(page: Page): Promise<Frame> {
+    let receipt: Frame | undefined;
+
+    await expect
+        .poll(
+            async () => {
+                for (const frame of page.frames()) {
+                    if (await frame.locator('.details-row--email-address').isVisible().catch(() => false)) {
+                        receipt = frame;
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+            {message: 'The donation receipt should show after Stripe confirms the payment', timeout: 60_000}
+        )
+        .toBe(true);
+
+    return receipt!;
 }
 
 /**
@@ -269,6 +309,41 @@ export async function deliverPaymentSucceededEvent(request: APIRequestContext, p
                 return Boolean(event);
             },
             {message: `Stripe should record payment_intent.succeeded for ${paymentIntentId}`, timeout: 30_000}
+        )
+        .toBe(true);
+
+    const response = await request.post('/?give-listener=stripe', {data: event});
+
+    expect(response.ok(), `The webhook listener answered ${response.status()}: ${await response.text()}`).toBe(true);
+}
+
+/**
+ * Delivers Stripe's `invoice.payment_succeeded` event for subscription `subscriptionId` to the site's
+ * webhook listener, which is what completes a Stripe subscription's first donation:
+ * `payment_intent.succeeded` does not. Looked up and posted the same way as
+ * `deliverPaymentSucceededEvent()`.
+ *
+ * @since TBD
+ */
+export async function deliverInvoicePaidEvent(request: APIRequestContext, subscriptionId: string): Promise<void> {
+    type InvoiceEvent = {
+        id: string;
+        data: {object: {subscription?: string; parent?: {subscription_details?: {subscription?: string}}}};
+    };
+    let event: InvoiceEvent | undefined;
+
+    await expect
+        .poll(
+            async () => {
+                const {data} = await stripeApi<{data: InvoiceEvent[]}>('events?type=invoice.payment_succeeded&limit=100');
+                // Newer Stripe API versions moved the subscription off the invoice and under its parent.
+                event = data.find(({data: {object}}) =>
+                    [object.subscription, object.parent?.subscription_details?.subscription].includes(subscriptionId)
+                );
+
+                return Boolean(event);
+            },
+            {message: `Stripe should record invoice.payment_succeeded for ${subscriptionId}`, timeout: 30_000}
         )
         .toBe(true);
 

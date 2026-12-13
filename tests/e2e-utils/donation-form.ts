@@ -95,3 +95,12 @@ export async function expectReceipt(form: FrameLocator, total: string, email: st
     await expect(form.locator('.details-row--payment-status')).toContainText('Completed');
     await expect(form.locator('.details-row--donation-total')).toContainText(total);
 }
+
+/**
+ * A card expiry date five years ahead, as MM / YY, which every gateway's test cards accept.
+ *
+ * @since TBD
+ */
+export function testCardExpiry(): string {
+    return `12 / ${(new Date().getFullYear() + 5) % 100}`;
+}

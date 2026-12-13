@@ -1,5 +1,7 @@
 import {RequestUtils} from '@wordpress/e2e-test-utils-playwright';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
+import {restorePayPalSettings} from './paypal';
+import {restoreStripeSettings} from './stripe';
 import {wp} from './wp-cli';
 
 const GIVEWP_REST_NAMESPACE = 'givewp/v3';
@@ -8,6 +10,8 @@ const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environme
 /**
  * Logs in once as the wp-env admin and writes the session to disk. Every spec reuses that state
  * through `storageState` in playwright.config.ts, so no test pays for a login round trip.
+ *
+ * @since TBD Put back the gateway settings an interrupted Stripe or PayPal run left on the site.
  */
 async function globalSetup(): Promise<void> {
     const requestUtils = await RequestUtils.setup({
@@ -24,6 +28,13 @@ async function globalSetup(): Promise<void> {
     await requestUtils.request.get(`${WP_BASE_URL}/wp-admin/`);
 
     await assertGiveWpIsActive(requestUtils);
+
+    /*
+     * A Stripe or PayPal run stopped before its cleanup leaves the sandbox credentials on the site,
+     * the Stripe secret key among them. Both restores do nothing when no backup is waiting.
+     */
+    restoreStripeSettings();
+    restorePayPalSettings();
     dismissFormBuilderTours();
 }
 

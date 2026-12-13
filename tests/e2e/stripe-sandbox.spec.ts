@@ -1,4 +1,4 @@
-import type {Frame, Page} from '@playwright/test';
+import type {Page} from '@playwright/test';
 import {expect, RequestUtils, test} from '@wordpress/e2e-test-utils-playwright';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {donationForm, fillDonorDetails, waitForForm} from '@givewp/e2e-utils/donation-form';
@@ -11,6 +11,7 @@ import {
     restoreStripeSettings,
     fillStripeCardElement,
     fillStripeTestCard,
+    receiptFrame,
     STRIPE_CHECKOUT,
     STRIPE_CREDIT_CARD,
     STRIPE_DECLINED_CARD,
@@ -58,34 +59,6 @@ test.beforeAll(async () => {
 test.afterAll(() => {
     restoreStripeSettings();
 });
-
-/**
- * The frame the receipt rendered in.
- *
- * Stripe.js sends the donor on to the return URL from inside the form's iframe, so where the receipt
- * renders depends on how it follows that URL. Look in every frame rather than assume one.
- */
-async function receiptFrame(page: Page): Promise<Frame> {
-    let receipt: Frame | undefined;
-
-    await expect
-        .poll(
-            async () => {
-                for (const frame of page.frames()) {
-                    if (await frame.locator('.details-row--email-address').isVisible().catch(() => false)) {
-                        receipt = frame;
-                        return true;
-                    }
-                }
-
-                return false;
-            },
-            {message: 'The donation receipt should show after Stripe confirms the payment', timeout: 60_000}
-        )
-        .toBe(true);
-
-    return receipt!;
-}
 
 /**
  * Pays a new v3 form on `designId` with the Payment Element through to a completed donation, and
@@ -139,6 +112,8 @@ async function donateWithPaymentElement(
     expect(donation.gatewayTransactionId).toMatch(/^pi_/);
 
     // Until Stripe's event arrives the donation is processing; the event is what completes it.
+    expect(donation.status).toBe('processing');
+
     await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
 
     const completed = await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`});
