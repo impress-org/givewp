@@ -45,25 +45,32 @@ export function enableTestOffsiteGateway(formVersion: 2 | 3): void {
  * redirect to the plain success page. Coming back through `page.goto()` instead is the arrival a
  * returning donor makes.
  *
- * It waits for the aborted request to fail, not for it to be sent. Playwright reports a request before
- * it hands it to the route, so unrouting on the report alone can let the request through to the site.
+ * It waits for the route to have aborted the request, not for the request to be reported. Playwright
+ * reports a request before it hands it to the route, so unrouting on the report alone can let the
+ * request through to the site.
  *
  * @since TBD Wait for the abort before unrouting, so the redirect never reaches the site.
  */
 export async function captureOffsiteRedirect(page: Page, submit: () => Promise<void>): Promise<string> {
-    await page.route(OFFSITE_REDIRECT, (route) => route.abort());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let aborted: (url: string) => void = () => {};
+    const redirect = new Promise<string>((resolve, reject) => {
+        aborted = resolve;
+        timer = setTimeout(() => reject(new Error('The gateway never redirected the donor offsite')), 30_000);
+    });
+
+    await page.route(OFFSITE_REDIRECT, async (route) => {
+        const url = route.request().url();
+        await route.abort();
+        aborted(url);
+    });
 
     try {
-        const [request] = await Promise.all([
-            page.waitForEvent('requestfailed', {
-                predicate: (request) => OFFSITE_REDIRECT.test(request.url()),
-                timeout: 30_000,
-            }),
-            submit(),
-        ]);
+        const [url] = await Promise.all([redirect, submit()]);
 
-        return request.url();
+        return url;
     } finally {
+        clearTimeout(timer);
         await page.unroute(OFFSITE_REDIRECT);
     }
 }
