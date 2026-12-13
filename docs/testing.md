@@ -218,9 +218,9 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
   URL back into `process.env` to keep the two in agreement.
 - `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a
   self-signed local certificate fails the login before any spec runs — while the browser, which
-  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e-utils/global-setup.ts` relaxes Node's
-  certificate check for local HTTPS runs only; CI talks to wp-env over plain HTTP with verification
-  on.
+  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e-utils/environment.ts` relaxes Node's
+  certificate check for local HTTPS runs only. CI keeps verification on: core's CI talks to wp-env
+  over plain HTTP, and add-on CI trusts its proxy's root certificate (below).
 - A WordPress install answering on the expected port is not necessarily the one under test. If
   another wp-env environment holds the port, every spec would run green against an unrelated site.
   `global-setup.ts` checks that the REST API exposes the `givewp/v3` namespace and fails with that
@@ -377,6 +377,13 @@ Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks Gi
 add-on's specs into its `tests/e2e/`, and runs them with core's Playwright config, so they import
 `@givewp/e2e-utils/<file>` exactly as core's specs do and share core's `node_modules`. Run an
 add-on's specs locally the same way: copy them into a GiveWP checkout's `tests/e2e/`.
+
+Add-on CI serves the site over HTTPS by default, at `https://localhost:8443`, because some gateways
+refuse plain HTTP: Square shows no card fields unless `is_ssl()`, and Authorize.net's Accept.js stops
+on an `http:` page. Caddy terminates TLS with its own local CA in front of wp-env, an mu-plugin gives
+WordPress that URL and trusts the proxy's scheme, and `NODE_EXTRA_CA_CERTS` makes Node trust Caddy's
+root certificate, so REST calls keep certificate checks on. WP-CLI fixtures do not go through the
+proxy. A caller that needs plain HTTP sets the workflow's `https` input to `false`.
 
 Three environment variables point the helpers at a site other than the one core's `.wp-env.json`
 starts: `WP_BASE_URL` for the browser and REST calls, `WP_ENV_CONFIG` for the wp-env config WP-CLI

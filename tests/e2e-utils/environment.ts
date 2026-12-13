@@ -37,8 +37,9 @@ process.env.WP_BASE_URL = WP_BASE_URL;
  * `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a local
  * TLS proxy with a self-signed certificate fails every REST call it makes - in global setup and in
  * the worker-scoped `requestUtils` fixture alike, which are separate processes. Both load this
- * module through playwright.config.ts, so relaxing it here covers both. Local runs only; CI talks
- * to wp-env over plain HTTP and keeps verification on.
+ * module through playwright.config.ts, so relaxing it here covers both. Local runs only; CI keeps
+ * verification on. Core's CI talks to wp-env over plain HTTP, and add-on CI serves the site over
+ * HTTPS and hands Node its proxy's root certificate through NODE_EXTRA_CA_CERTS.
  */
 if (!process.env.CI && WP_BASE_URL.startsWith('https://')) {
     process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
