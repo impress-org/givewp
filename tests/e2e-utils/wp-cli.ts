@@ -71,6 +71,35 @@ export function saveOptions(...names: string[]): () => void {
 }
 
 /**
+ * Sets the GiveWP setting `name`, one key of the `give_settings` option, to `value`, and returns a
+ * function that puts it back: the old value, or no key at all when it was not set.
+ *
+ * One WP-CLI call each way, where `saveOptions('give_settings')` and a write would take two: every
+ * call starts a container and boots WordPress, which on a slow runner costs seconds.
+ *
+ * @since TBD
+ */
+export function setGiveOption(name: string, value: unknown): () => void {
+    // Base64 keeps quotes in the value out of the PHP string it is read from.
+    const json = Buffer.from(JSON.stringify(value)).toString('base64');
+    const saved = wp(
+        'eval',
+        `$settings = (array) get_option('give_settings', []);
+        $old = array_key_exists('${name}', $settings) ? ['exists' => true, 'value' => $settings['${name}']] : ['exists' => false];
+        give_update_option('${name}', json_decode(base64_decode('${json}'), true));
+        echo base64_encode(serialize($old));`
+    );
+
+    return () => {
+        wp(
+            'eval',
+            `$old = unserialize(base64_decode('${saved}'));
+            $old['exists'] ? give_update_option('${name}', $old['value']) : give_delete_option('${name}');`
+        );
+    };
+}
+
+/**
  * Saves user `userId`'s meta under `key` as it is now, and returns a function that puts it back:
  * every old value, or no meta at all when there was none.
  */

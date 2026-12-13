@@ -1,7 +1,7 @@
 import {expect, FrameLocator, Page, test} from '@wordpress/e2e-test-utils-playwright';
 
 /**
- * Helpers shared by the specs that donate through a v3 form.
+ * Helpers shared by the specs that donate through a form, most of them a v3 form.
  */
 
 export const DONOR = {
@@ -48,6 +48,21 @@ export async function fillDonorDetails(form: FrameLocator): Promise<string> {
     await email.fill(DONOR.email);
 
     return DONOR.email;
+}
+
+/**
+ * Fills the donor fields of a v2 form, on any template: the page for the Legacy template, which
+ * renders inline, or the embed iframe for the others.
+ *
+ * @since TBD
+ */
+export async function fillLegacyDonorDetails(
+    form: Page | FrameLocator,
+    donor: {firstName: string; lastName: string; email: string} = DONOR
+): Promise<void> {
+    await form.locator('#give-first').fill(donor.firstName);
+    await form.locator('#give-last').fill(donor.lastName);
+    await form.locator('#give-email').fill(donor.email);
 }
 
 /**
