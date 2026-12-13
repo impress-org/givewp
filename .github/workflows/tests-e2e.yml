@@ -119,7 +119,7 @@ jobs:
             # produced by Composer's post-install-cmd. PHP 7.4 matches the version the release
             # zip is built on.
             -   name: Set Up PHP
-                uses: shivammathur/setup-php@v2
+                uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
                 with:
                     php-version: 7.4
                     coverage: none
@@ -127,7 +127,7 @@ jobs:
                     use_builds_cache: true
 
             -   name: Install Composer dependencies
-                uses: ramsey/composer-install@v4
+                uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
                 with:
                     composer-options: --no-dev
 
@@ -188,7 +188,7 @@ jobs:
                     GROUP: ${{ matrix.addons }}
                 run: |
                     gh repo clone impress-org/give-qa "$RUNNER_TEMP/give-qa" -- --depth 1 --quiet
-                    npm ci --prefix "$RUNNER_TEMP/give-qa" --no-audit --no-fund --silent
+                    npm ci --prefix "$RUNNER_TEMP/give-qa" --ignore-scripts --no-audit --no-fund --silent
                     if [ "$GROUP" = pr ]; then
                         addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --tier pr)
                     elif [ "$GROUP" = legacy ]; then

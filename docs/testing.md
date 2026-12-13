@@ -449,10 +449,12 @@ E2E_ADDONS="$ADDONS" npm run test:e2e
 
 The add-on repositories are private and `GITHUB_TOKEN` is scoped to this repository, so the job
 mints an installation token with `actions/create-github-app-token` from the
-`givewp-ci-add-on-reader` GitHub App, installed on every `impress-org` repository with
-`Contents: read` and nothing else. Two repository secrets carry it: `ADDONS_APP_ID` and
-`ADDONS_APP_PRIVATE_KEY`. An App rather than a personal token because it belongs to the
-organization, not to whoever created it, and each run's token expires in an hour.
+`givewp-ci-add-on-reader` GitHub App, installed with `Contents: read` and nothing else on the
+repositories the tests read. Two organization secrets carry it, `ADDONS_APP_ID` and
+`ADDONS_APP_PRIVATE_KEY`, shared only with the repositories that run these tests: any workflow in a
+repository that can see the private key can mint a token for every repository the App can read. An
+App rather than a personal token because it belongs to the organization, not to whoever created it,
+and each run's token expires in an hour.
 
 The installation is organization-wide on purpose, so adding an add-on never needs an org owner.
 The workflow mints two tokens: one narrowed to `give-qa` to read the catalog, then one narrowed to
