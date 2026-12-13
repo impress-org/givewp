@@ -1,3 +1,4 @@
+import type {FrameLocator, Page} from '@playwright/test';
 import {wp} from './wp-cli';
 
 /**
@@ -5,14 +6,54 @@ import {wp} from './wp-cli';
  * wp-admin any more - the classic "Add New" screen redirects to campaigns.
  */
 
+export type LegacyTemplate = {name: string; id: 'legacy' | 'classic' | 'sequoia'};
+
 /**
- * Creates a published v2 form on the multi-step (Sequoia) template with one set amount.
+ * The three v2 form templates, named as the form editor names them.
+ *
+ * @since TBD
+ */
+export const TEMPLATES: LegacyTemplate[] = [
+    {name: 'Legacy', id: 'legacy'},
+    {name: 'Classic', id: 'classic'},
+    {name: 'Multistep', id: 'sequoia'},
+];
+
+export type LegacyFormOptions = {
+    // Defaults to the multi-step (Sequoia) template.
+    template?: LegacyTemplate['id'];
+    // Donation levels shown as buttons, the first picked by default. Without them the form asks a set $10.
+    levels?: number[];
+    // Further form meta, written in the shape the form editor saves it. It wins over the defaults above.
+    meta?: Record<string, unknown>;
+};
+
+/**
+ * Creates a published v2 form and returns its title and id: by default on the multi-step (Sequoia)
+ * template with one set amount.
  *
  * The template matters: the multi-step form embeds in an iframe and builds its success URL from the
  * page it is on, which is how a return URL ends up carrying a query string of its own.
+ *
+ * @since TBD Take the template, donation levels and further form meta as options.
  */
-export function createLegacyForm(): {title: string; formId: number} {
+export function createLegacyForm({template = 'sequoia', levels, meta = {}}: LegacyFormOptions = {}): {
+    title: string;
+    formId: number;
+} {
     const title = `E2E legacy form ${Date.now()}`;
+    const price = levels
+        ? {
+              _give_price_option: 'multi',
+              _give_display_style: 'buttons',
+              _give_donation_levels: levels.map((amount, index) => ({
+                  _give_id: {level_id: index + 1},
+                  _give_amount: amount.toFixed(6),
+                  _give_text: '',
+                  ...(index === 0 ? {_give_default: 'default'} : {}),
+              })),
+          }
+        : {_give_price_option: 'set', _give_set_price: '10.00'};
 
     const formId = Number(
         wp(
@@ -22,11 +63,11 @@ export function createLegacyForm(): {title: string; formId: number} {
             '--post_status=publish',
             `--post_title=${title}`,
             `--meta_input=${JSON.stringify({
-                _give_form_template: 'sequoia',
-                _give_price_option: 'set',
-                _give_set_price: '10.00',
+                _give_form_template: template,
+                ...price,
                 // Without this the donor fields are not rendered at all; the editor saves it as 'none' by default.
                 _give_show_register_form: 'none',
+                ...meta,
             })}`,
             '--porcelain'
         )
@@ -37,4 +78,38 @@ export function createLegacyForm(): {title: string; formId: number} {
     }
 
     return {title, formId};
+}
+
+/**
+ * Opens a v2 form as a visitor and returns where its fields are: the page itself for the Legacy
+ * template, which renders inline, and the embed iframe for the others.
+ *
+ * The Multistep template opens on an introduction, so it is walked to the amount step, or on to the
+ * donor's details with `toStep: 'details'`.
+ *
+ * @since TBD
+ */
+export async function openLegacyForm(
+    page: Page,
+    template: LegacyTemplate,
+    formId: number,
+    {toStep = 'amount'}: {toStep?: 'amount' | 'details'} = {}
+): Promise<Page | FrameLocator> {
+    await page.goto(`/?post_type=give_forms&p=${formId}`);
+
+    if (template.id === 'legacy') {
+        return page;
+    }
+
+    const form = page.frameLocator('iframe[name="give-embed-form"]');
+
+    if (template.id === 'sequoia') {
+        await form.locator('.give-section.introduction .advance-btn').click();
+
+        if (toStep === 'details') {
+            await form.locator('.give-section.choose-amount .advance-btn').click();
+        }
+    }
+
+    return form;
 }

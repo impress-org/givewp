@@ -44,12 +44,23 @@ export function enableTestOffsiteGateway(formVersion: 2 | 3): void {
  * still looks like form processing to `Helpers\Form\Utils::isProcessingForm()`, which rewrites the
  * redirect to the plain success page. Coming back through `page.goto()` instead is the arrival a
  * returning donor makes.
+ *
+ * It waits for the aborted request to fail, not for it to be sent. Playwright reports a request before
+ * it hands it to the route, so unrouting on the report alone can let the request through to the site.
+ *
+ * @since TBD Wait for the abort before unrouting, so the redirect never reaches the site.
  */
 export async function captureOffsiteRedirect(page: Page, submit: () => Promise<void>): Promise<string> {
     await page.route(OFFSITE_REDIRECT, (route) => route.abort());
 
     try {
-        const [request] = await Promise.all([page.waitForRequest(OFFSITE_REDIRECT, {timeout: 30_000}), submit()]);
+        const [request] = await Promise.all([
+            page.waitForEvent('requestfailed', {
+                predicate: (request) => OFFSITE_REDIRECT.test(request.url()),
+                timeout: 30_000,
+            }),
+            submit(),
+        ]);
 
         return request.url();
     } finally {
