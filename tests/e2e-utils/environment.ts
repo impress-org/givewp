@@ -7,14 +7,16 @@ import path from 'path';
  * This suite is written for CI, where the workflow starts wp-env on the port declared in
  * `.wp-env.json` and nothing else is in play. Reading that port here rather than hardcoding it
  * keeps the two from drifting apart. `WP_BASE_URL` overrides everything, which is what a local
- * run against a different port, host, or TLS proxy uses.
+ * run against a different port, host, or TLS proxy uses. `WP_ENV_CONFIG` names the config the
+ * WP-CLI fixtures run through, so its port is read too: the browser and the fixtures then reach
+ * the same site.
  */
 function resolveBaseUrl(): string {
     if (process.env.WP_BASE_URL) {
         return process.env.WP_BASE_URL;
     }
 
-    const configPath = path.join(process.cwd(), '.wp-env.json');
+    const configPath = process.env.WP_ENV_CONFIG ?? path.join(process.cwd(), '.wp-env.json');
     const port = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8'))?.port : null;
 
     return `http://localhost:${port ?? 8888}`;
