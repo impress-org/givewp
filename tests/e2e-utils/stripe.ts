@@ -1,4 +1,4 @@
-import type {APIRequestContext, FrameLocator} from '@playwright/test';
+import type {APIRequestContext, FrameLocator, Locator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
 import {wp, wpEvalStdin} from './wp-cli';
 
@@ -14,6 +14,10 @@ import {wp, wpEvalStdin} from './wp-cli';
 
 export const STRIPE_PAYMENT_ELEMENT = 'stripe_payment_element';
 
+// The v2 forms' Stripe gateways: card fields on the form, and the same card fields in Stripe Checkout's modal.
+export const STRIPE_CREDIT_CARD = 'stripe';
+export const STRIPE_CHECKOUT = 'stripe_checkout';
+
 // The account slug the sandbox keys are saved under while a spec runs.
 const ACCOUNT = 'givewp_e2e_stripe_sandbox';
 
@@ -21,7 +25,15 @@ const ACCOUNT = 'givewp_e2e_stripe_sandbox';
 const BACKUP_OPTION = 'givewp_e2e_stripe_sandbox_backup';
 
 // The GiveWP settings connectStripeSandbox() changes.
-const SETTINGS = ['_give_stripe_get_all_accounts', '_give_stripe_default_account', 'gateways_v3', 'test_mode'];
+const SETTINGS = [
+    '_give_stripe_get_all_accounts',
+    '_give_stripe_default_account',
+    'gateways',
+    'gateways_v3',
+    'stripe_checkout_type',
+    'stripe_cc_fields_format',
+    'test_mode',
+];
 
 /**
  * The sandbox account from the environment: a Give Connect account's id, and its test-mode access
@@ -82,8 +94,8 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
 
 /**
  * Saves the sandbox account as the site's default Stripe account, enables the Stripe Payment Element
- * for v3 forms and puts the site in test mode. Returns a function that puts back the settings it
- * changed.
+ * for v3 forms and the card and Checkout gateways for v2 forms, and puts the site in test mode.
+ * Returns a function that puts back the settings it changed.
  *
  * The account is saved as a Give Connect account, the way `NewStripeAccountOnBoardingController`
  * saves one, because that is how real sites connect and the only kind Stripe takes GiveWP's platform
@@ -95,6 +107,9 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
  * developer's own Stripe account never crosses to the test runner, and the restore needs no secret on
  * its command line. A backup left by an earlier run that never restored is kept, because it holds the
  * site's real settings and the current ones are this helper's.
+ *
+ * Stripe Checkout opens as a modal on the form, and the card fields are separate number, expiry and
+ * CVC fields, which are the defaults a site gets and what `fillStripeCardElement()` fills.
  *
  * @since TBD
  */
@@ -130,6 +145,9 @@ export function connectStripeSandbox(): () => void {
             ]);
             give_update_option('_give_stripe_default_account', '${ACCOUNT}');
             give_update_option('gateways_v3', array_merge((array) give_get_option('gateways_v3', []), ['${STRIPE_PAYMENT_ELEMENT}' => 1]));
+            give_update_option('gateways', array_merge((array) give_get_option('gateways', []), ['${STRIPE_CREDIT_CARD}' => 1, '${STRIPE_CHECKOUT}' => 1]));
+            give_update_option('stripe_checkout_type', 'modal');
+            give_update_option('stripe_cc_fields_format', 'multi');
             give_update_option('test_mode', 'enabled');
         } catch (\\Throwable $e) {
             // The class and message only: a stack trace prints the arguments, and one of them is the key.
@@ -162,6 +180,12 @@ export function restoreStripeSettings(): void {
 }
 
 /**
+ * Stripe's public test cards: one that pays, and one the issuer declines.
+ */
+export const STRIPE_TEST_CARD = '4242 4242 4242 4242';
+export const STRIPE_DECLINED_CARD = '4000 0000 0000 0002';
+
+/**
  * Pays with Stripe's 4242 test card in the Payment Element, which renders in an iframe of Stripe's
  * own inside the form's iframe.
  *
@@ -183,7 +207,7 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
         await cardTab.click();
     }
 
-    await cardNumber.fill('4242 4242 4242 4242');
+    await cardNumber.fill(STRIPE_TEST_CARD);
     await stripe.locator('[name="expiry"]').fill(`12 / ${(new Date().getFullYear() + 5) % 100}`);
     await stripe.locator('[name="cvc"]').fill('123');
 
@@ -199,6 +223,24 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
     } else if (await postalCode.isVisible()) {
         await postalCode.fill('10001');
     }
+}
+
+/**
+ * Fills the card fields of a v2 form, the separate number, expiry and CVC fields Stripe.js mounts in
+ * an iframe each. `scope` is the form, or the Stripe Checkout modal that holds the same fields.
+ *
+ * @since TBD
+ */
+export async function fillStripeCardElement(
+    scope: FrameLocator | Page | Locator,
+    card: string = STRIPE_TEST_CARD
+): Promise<void> {
+    const expiry = `12 / ${(new Date().getFullYear() + 5) % 100}`;
+
+    await scope.frameLocator('[id^="give-card-number-field-"] iframe').locator('input[name="cardnumber"]').fill(card);
+    await scope.frameLocator('[id^="give-card-expiration-field-"] iframe').locator('input[name="exp-date"]').fill(expiry);
+    await scope.frameLocator('[id^="give-card-cvc-field-"] iframe').locator('input[name="cvc"]').fill('123');
+    await scope.locator('input[name="card_name"]').fill('Ada Lovelace');
 }
 
 /**

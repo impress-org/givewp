@@ -210,6 +210,19 @@ publishable key. Stripe cannot reach a local site, so the spec fetches the `paym
 event from Stripe and posts it to the webhook listener itself; the listener fetches the event again
 with the site's own key before it completes the donation.
 
+The same spec pays v2 forms with Stripe's card fields and Stripe Checkout's modal. Those confirm the
+PaymentIntent while the form submits, so they complete without the webhook.
+
+### Paying through PayPal's sandbox
+
+`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields. It needs a PayPal
+sandbox business account's REST app in `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` and its merchant
+id in `PAYPAL_MERCHANT_ID`, and skips without them. `e2e-utils/paypal.ts` saves the account the way
+PayPal's onboarding does when it returns to the site, over `wpEvalStdin()` like the Stripe keys,
+because onboarding itself needs a person at PayPal's screens. Paying with a PayPal account needs a
+sandbox buyer to log in at PayPal, so no test does. The PayPal Standard test in the same file needs no
+account: it stops the donor at the hand-off to PayPal and checks what the site sent.
+
 ### CI
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
