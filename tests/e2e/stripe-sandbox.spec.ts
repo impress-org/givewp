@@ -218,6 +218,7 @@ test.describe('Stripe card fields on v2 forms', () => {
          * the button above it. Scroll the page to the button, as a donor would.
          */
         const donate = modal.locator('.give-stripe-checkout-modal-sequoia-donate-button');
+        await expect(donate).toBeVisible();
         const {y} = (await donate.boundingBox())!;
         await page.evaluate((top) => window.scrollBy(0, top - 200), y);
         await donate.click();
