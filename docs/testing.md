@@ -209,6 +209,18 @@ front of it, `--auto-port` picking something else — point the run at it:
 WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ```
 
+Over HTTPS with a certificate from a local CA, also point `NODE_EXTRA_CA_CERTS` at that CA's root
+certificate. The browser ignores certificate errors, but `RequestUtils` builds its own request
+context with no way to pass `ignoreHTTPSErrors`, so without it the login fails before any spec runs.
+The suite never turns Node's certificate check off, because the gateway helpers send sandbox secret
+keys to the processors' APIs from the same process. Add-on CI trusts its proxy's root certificate
+the same way (below). For Caddy's local CA on macOS:
+
+```bash
+NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Caddy/pki/authorities/local/root.crt" \
+    WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
+```
+
 ### Two things the setup handles for you
 
 - `@wordpress/e2e-test-utils-playwright` reads `WP_BASE_URL` from the environment once at module
@@ -216,11 +228,6 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
   passed to `RequestUtils.setup()` never reaches it, so REST API discovery would go to 8889
   regardless of what the rest of the suite targets. `tests/e2e-utils/environment.ts` writes the resolved
   URL back into `process.env` to keep the two in agreement.
-- `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a
-  self-signed local certificate fails the login before any spec runs — while the browser, which
-  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e-utils/environment.ts` relaxes Node's
-  certificate check for local HTTPS runs only. CI keeps verification on: core's CI talks to wp-env
-  over plain HTTP, and add-on CI trusts its proxy's root certificate (below).
 - A WordPress install answering on the expected port is not necessarily the one under test. If
   another wp-env environment holds the port, every spec would run green against an unrelated site.
   `global-setup.ts` checks that the REST API exposes the `givewp/v3` namespace and fails with that

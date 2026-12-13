@@ -34,16 +34,12 @@ export const WP_BASE_URL = resolveBaseUrl();
 process.env.WP_BASE_URL = WP_BASE_URL;
 
 /*
+ * Node keeps certificate checks on for every request the suite makes, local runs included.
  * `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a local
- * TLS proxy with a self-signed certificate fails every REST call it makes - in global setup and in
- * the worker-scoped `requestUtils` fixture alike, which are separate processes. Both load this
- * module through playwright.config.ts, so relaxing it here covers both. Local runs only; CI keeps
- * verification on. Core's CI talks to wp-env over plain HTTP, and add-on CI serves the site over
- * HTTPS and hands Node its proxy's root certificate through NODE_EXTRA_CA_CERTS.
+ * TLS proxy with a self-signed certificate needs Node to trust its root certificate through
+ * NODE_EXTRA_CA_CERTS, as add-on CI does. Turning verification off for the process instead would
+ * also turn it off for the gateway helpers, which send sandbox secret keys to the processors' APIs.
  */
-if (!process.env.CI && WP_BASE_URL.startsWith('https://')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 export const STORAGE_STATE_PATH =
     process.env.STORAGE_STATE_PATH ?? path.join(process.cwd(), 'artifacts/storage-states/admin.json');
