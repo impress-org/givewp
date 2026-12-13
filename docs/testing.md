@@ -435,7 +435,7 @@ the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 ```sh
 GIVE_QA=../give-qa   # a clone of impress-org/give-qa, after npm install
 ADDONS=$(node $GIVE_QA/bin/give-qa.ts addons --tier pr)   # or --kind gateway, or a slug
-TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require GiveWP look for a folder named give
+TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require Give look for a folder named give
 node $GIVE_QA/bin/give-qa.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
 jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$(cd $GIVE_QA && pwd)/mu-plugins" \
     '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' \
