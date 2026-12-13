@@ -155,7 +155,7 @@ sets up the variation it needs without driving the builder to get there. `e2e-ut
 holds the embed iframe locator and the steps every donating spec repeats. `e2e-utils/rest.ts` records the REST calls a page makes and
 asserts it reached the route it owns with nothing failing. `e2e-utils/legacy-form.ts` creates a v2 form
 and enables a gateway for it through `e2e-utils/wp-cli.ts`, because neither has a REST route: a v2 form
-is a post with protected meta, and GiveWP's settings are one option. `e2e-utils/donation.ts` records a
+is a post with protected meta, and Give's settings are one option. `e2e-utils/donation.ts` records a
 completed test donation the same way, because the REST route that creates one wants a donor and no
 route creates a donor; the list and details specs use it so they do not drive the donate flow for each
 donation they need. `e2e-utils/subscription.ts` records a donor with a subscription and one renewal, for
@@ -186,8 +186,8 @@ suite runs against and nothing else should.
 sandbox account connected through Give Connect: its id in `STRIPE_ACCOUNT_ID`, and its test-mode
 publishable key and access token in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`. It skips
 without them, so the normal suite and pull requests from forks are unaffected. A Give Connect account,
-not plain API keys, because that is how real sites connect and the only kind Stripe takes GiveWP's
-platform fee on: GiveWP adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
+not plain API keys, because that is how real sites connect and the only kind Stripe takes Give's
+platform fee on: Give adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
 not made for a connected account. The values live in the 1Password vault
 "GiveWP QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
 a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
@@ -431,12 +431,12 @@ any error, with no baseline.
 
 ### Using the helpers outside this suite
 
-`@givewp/e2e-utils` is a package so add-on repositories and give-qa can drive a GiveWP site with
+`@givewp/e2e-utils` is a package so add-on repositories and give-qa can drive a Give site with
 the same fixtures and steps core uses, instead of copying them. It is not published to npm yet.
-Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks GiveWP out, copies the
+Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks out Give, copies the
 add-on's specs into its `tests/e2e/`, and runs them with core's Playwright config, so they import
 `@givewp/e2e-utils/<file>` exactly as core's specs do and share core's `node_modules`. Run an
-add-on's specs locally the same way: copy them into a GiveWP checkout's `tests/e2e/`.
+add-on's specs locally the same way: copy them into a Give checkout's `tests/e2e/`.
 
 Add-on CI serves the site over HTTPS by default, at `https://localhost:8443`, because some gateways
 refuse plain HTTP: Square shows no card fields unless `is_ssl()`, and Authorize.net's Accept.js stops

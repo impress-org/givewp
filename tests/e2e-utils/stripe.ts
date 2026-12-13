@@ -22,7 +22,7 @@ export const STRIPE_CHECKOUT = 'stripe_checkout';
 // The site option holding the settings connectStripeSandbox() replaced, until the restore puts them back.
 const BACKUP_OPTION = 'givewp_e2e_stripe_sandbox_backup';
 
-// The GiveWP settings connectStripeSandbox() changes.
+// The Give settings connectStripeSandbox() changes.
 const SETTINGS = [
     '_give_stripe_get_all_accounts',
     '_give_stripe_default_account',
@@ -103,8 +103,8 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
  * Returns a function that puts back the settings it changed.
  *
  * The account is saved as a Give Connect account, the way `NewStripeAccountOnBoardingController`
- * saves one, because that is how real sites connect and the only kind Stripe takes GiveWP's platform
- * fee on: GiveWP adds the fee on unlicensed sites, and Stripe accepts it only on a payment made for a
+ * saves one, because that is how real sites connect and the only kind Stripe takes Give's platform
+ * fee on: Give adds the fee on unlicensed sites, and Stripe accepts it only on a payment made for a
  * connected account.
  *
  * The keys go in through `give_update_option()`, which encrypts the secret key the way a key saved in

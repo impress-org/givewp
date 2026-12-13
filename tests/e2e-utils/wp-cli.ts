@@ -103,7 +103,7 @@ function backupOptionName(): string {
 
 /*
  * PHP that defines `$restoreBackup($name)`, which puts back what one backup option recorded and then
- * deletes it. A GiveWP setting is written into `give_settings` directly rather than through
+ * deletes it. A Give setting is written into `give_settings` directly rather than through
  * give_update_option(), which deletes the key when the value is empty, so a saved 0, '' or false
  * would not come back. update_option() still runs the `pre_update_option_give_settings` filter that
  * keeps Stripe keys encrypted.
@@ -190,7 +190,7 @@ export function saveOptions(...names: string[]): () => void {
 }
 
 /**
- * Sets the GiveWP setting `name`, one key of the `give_settings` option, to `value`, and returns a
+ * Sets the Give setting `name`, one key of the `give_settings` option, to `value`, and returns a
  * function that puts it back: the old value, or no key at all when it was not set.
  *
  * One WP-CLI call each way, where `saveOptions('give_settings')` and a write would take two: every
