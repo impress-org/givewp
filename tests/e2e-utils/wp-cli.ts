@@ -215,12 +215,13 @@ export function setGiveOption(name: string, value: unknown): () => void {
 
     wp(
         'eval',
-        `$settings = (array) get_option('give_settings', []);
+        `${CHECK_WRITE}
+        $settings = (array) get_option('give_settings', []);
         add_option('${backup}', ['kind' => 'give_setting', 'name' => '${name}'] + (array_key_exists('${name}', $settings)
             ? ['exists' => true, 'value' => $settings['${name}']]
             : ['exists' => false]), '', false) || WP_CLI::error('Could not save the backup ${backup}.');
         $settings['${name}'] = json_decode(base64_decode('${json}'), true);
-        update_option('give_settings', $settings);`
+        $checkWrite(update_option('give_settings', $settings), 'give_settings');`
     );
 
     return () => restoreBackup(backup);
