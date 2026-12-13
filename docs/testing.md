@@ -380,19 +380,23 @@ that only work with v2 forms (the catalog marks them `forms: v2`) run in a fourt
 which runs only the v2 donation spec and the admin screens spec, since the rest of the suite drives
 v3 forms they never touch. Three more nightly jobs run the pull request add-ons on other WordPress
 versions: the newest release of the previous major, worked out from WordPress's version API at run
-time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress nightly. The nightly WordPress job is early warning only and can go red without
-failing the run. Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
+time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress
+nightly. The nightly WordPress job is early warning only and can go red without failing the run.
+Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
 
 One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's sandbox with
 `tests/e2e/stripe-sandbox.spec.ts`. It is the only job that names an environment,
 `qa-sandbox-nightly`, which holds the Give Connect sandbox account (`STRIPE_PUBLISHABLE_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_ACCOUNT_ID`) and releases it to `develop` alone, so the secrets never
-reach a branch nobody has reviewed. Until that spec is on the branch, the job has nothing to run.
+reach a branch nobody has reviewed. A nightly run on any other branch leaves this job out. Until
+that spec is on the branch, Playwright finds no tests and the job fails.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue
 holds the run link and the failing test titles only, since the repository is public. A manual
-`nightly` run prints what it would file instead of filing it. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
+`nightly` run prints what it would file instead of filing it.
+
+A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,
@@ -415,19 +419,28 @@ upsells add-on), and prints the directory each zip unpacked to. The workflow use
 rather than assuming names.
 
 `.wp-env.override.json` is gitignored and outranks `.wp-env.json`, so the job writes one naming
-`.` plus each unpacked add-on. wp-env activates every plugin it names. The override also turns
-`WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation notice printed into a REST response breaks its
-JSON and with it every spec, which is a finding for the add-on, not for this suite. The job then
-exports `E2E_ADDONS` for the specs.
+core plus each unpacked add-on. Core goes in through a symlink named `give`, because an add-on that
+declares `Requires Plugins: give` will not activate next to a folder named anything else. wp-env
+activates every plugin it names but exits 0 when one fails, so the job activates them again after
+it starts and fails naming the plugin. The override maps give-qa's mu-plugins, which keep
+WooCommerce's setup wizard redirect from swallowing the next WP-CLI command, and raises
+`WP_MEMORY_LIMIT` to 256M, what most hosts give a site, since a dozen add-ons with WooCommerce run
+out of wp-env's 128M. The override also turns `WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation
+notice printed into a REST response breaks its JSON and with it every spec, which is a finding for
+the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 
 `addons/` is gitignored too, so reproducing a CI failure locally takes a give-qa checkout:
 
 ```sh
 GIVE_QA=../give-qa   # a clone of impress-org/give-qa, after npm install
 ADDONS=$(node $GIVE_QA/bin/give-qa.ts addons --tier pr)   # or --kind gateway, or a slug
-node $GIVE_QA/bin/give-qa.ts fetch $ADDONS --dir "$PWD/addons" \
-    | jq -R . | jq -s '{plugins: (["."] + .), config: {WP_DEBUG_DISPLAY: false}}' > .wp-env.override.json
+TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require GiveWP look for a folder named give
+node $GIVE_QA/bin/give-qa.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
+jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$(cd $GIVE_QA && pwd)/mu-plugins" \
+    '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' \
+    > .wp-env.override.json
 npm run env:start
+npx wp-env run cli wp plugin activate $(xargs -n 1 basename < "$TMP/plugins.txt")
 E2E_ADDONS="$ADDONS" npm run test:e2e
 ```
 
