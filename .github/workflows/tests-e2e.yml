@@ -52,7 +52,8 @@ jobs:
         runs-on: blacksmith-4vcpu-ubuntu-2404
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
         # Only the gateway sandbox job names an environment, so only it can read the sandbox secrets.
-        # qa-sandbox-nightly releases them to develop alone, where the code has been reviewed.
+        # qa-sandbox-nightly releases them to develop alone, where the code has been reviewed, so the
+        # matrix leaves the job out of a nightly run on any other branch rather than let it fail there.
         environment: ${{ matrix.sandbox && 'qa-sandbox-nightly' || '' }}
 
         strategy:
@@ -60,7 +61,7 @@ jobs:
             matrix:
                 addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
-                include: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"},{"addons":"pr","wordpress":"latest","sandbox":"stripe"}]' || '[]') }}
+                include: ${{ fromJSON(((github.event_name == 'schedule' || inputs.addons == 'nightly') && github.ref == 'refs/heads/develop' && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"},{"addons":"pr","wordpress":"latest","sandbox":"stripe"}]') || ((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
@@ -183,7 +184,11 @@ jobs:
                     fi
                     echo "Add-ons: $addons"
                     echo "ADDONS=$addons" >> "$GITHUB_ENV"
-                    echo "ADDON_REPOS=${addons// /,}" >> "$GITHUB_ENV"
+                    # The token step wants repository names, which the catalog's repo field holds;
+                    # an add-on's catalog key need not match it.
+                    # shellcheck disable=SC2086 # addons is a space-separated list on purpose.
+                    repos=$(cd "$RUNNER_TEMP/give-qa" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
+                    echo "ADDON_REPOS=$repos" >> "$GITHUB_ENV"
 
             -   name: Create a token that can read the add-on releases
                 id: addons-token
@@ -268,6 +273,15 @@ jobs:
             -   name: Start WordPress environment
                 run: npx wp-env start
 
+            # wp-env activates the plugins it names in one chain and exits 0 even when one fails,
+            # which leaves it and every plugin after it inactive. Activating them again fails the
+            # job and names the plugin.
+            -   name: Check the add-ons are active
+                if: steps.addons-token.outputs.token != ''
+                run: |
+                    # shellcheck disable=SC2046 # one plugin directory name per word on purpose.
+                    npx wp-env run cli wp plugin activate $(xargs -n 1 basename < "$RUNNER_TEMP/plugins.txt")
+
             # Not cached on purpose: restoring the binary plus installing its OS libraries takes
             # longer than the plain install.
             -   name: Install Playwright browsers
@@ -276,10 +290,9 @@ jobs:
             # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
             # admin screens, where an old add-on breaking against this core shows up.
             # The Stripe sandbox job runs only the spec that pays through Stripe, with the Give Connect
-            # sandbox account from its environment. Until that spec is on the branch it has nothing
-            # to run, so it says so instead of running the whole suite again.
+            # sandbox account from its environment. Without that spec on the branch Playwright finds
+            # no tests and fails the job, so a missing spec never passes as a green run.
             -   name: Run E2E tests
-                if: matrix.sandbox != 'stripe' || hashFiles('tests/e2e/stripe-sandbox.spec.ts') != ''
                 env:
                     SPECS: ${{ matrix.sandbox == 'stripe' && 'tests/e2e/stripe-sandbox.spec.ts' || (matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '') }}
                     STRIPE_PUBLISHABLE_KEY: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_PUBLISHABLE_KEY || '' }}
@@ -319,6 +332,9 @@ jobs:
         steps:
             -   name: Open, update or close an issue for each nightly job
                 run: |
+                    # Without it a failing gh call at the head of a pipeline goes unnoticed and every
+                    # issue gets the fallback text.
+                    set -o pipefail
                     label=nightly-e2e
                     act() { if [ "$DRY_RUN" = true ]; then echo "Would run: $*"; else "$@"; fi; }
 
@@ -329,7 +345,7 @@ jobs:
                         | while IFS=$'\t' read -r id name conclusion; do
                             title="Nightly E2E failing: $name"
                             open=$(gh issue list --label "$label" --state open --json number,title \
-                                | jq -r --arg title "$title" '.[] | select(.title == $title) | .number' | head -n 1)
+                                | jq -r --arg title "$title" 'map(select(.title == $title))[0].number // empty')
 
                             if [ "$conclusion" = success ]; then
                                 [ -z "$open" ] || act gh issue close "$open" --comment "Passing again in $RUN_URL."
@@ -341,7 +357,9 @@ jobs:
 
                             # Playwright's summary lists the failing tests under "N failed", then
                             # flaky ones under "N flaky"; only the first list goes in the issue.
-                            tests=$(gh run view --job "$id" --log | cut -f3- | sed -E 's/^[0-9T:.Z-]+ //' \
+                            # gh run view --log refuses while the run is in progress, which this job's
+                            # own run always is; the API serves a finished job's log either way.
+                            tests=$(gh api "repos/$GH_REPO/actions/jobs/$id/logs" | sed -E 's/^[0-9T:.Z-]+ //' \
                                 | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[chromium\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
                                 | sort -u)
                             body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \
