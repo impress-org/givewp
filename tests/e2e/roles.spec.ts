@@ -8,7 +8,7 @@ import {isPluginActive} from '@givewp/e2e-utils/wp-cli';
  */
 
 // Ports Ghost Inspector: "GiveWP Donor Role should only be able to access Profile and Dashboard in the backend"
-test.describe('GiveWP Donor role', () => {
+test.describe('Give Donor role', () => {
     let donor: SignedInUser;
 
     test.beforeEach(async ({browser, requestUtils}) => {
