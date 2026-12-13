@@ -198,6 +198,6 @@ jobs:
                 uses: impress-org/givewp-github-actions/.github/actions/release-announcement@master
                 with:
                     webhook: ${{ secrets.SLACK_ANNOUNCEMENT_WEBHOOK }}
-                    name: ${{ github.event.repository.name }}
+                    name: Give
                     version: ${{ steps.merge.outputs.version }}
                     release_url: ${{ steps.release.outputs.release-url }}
