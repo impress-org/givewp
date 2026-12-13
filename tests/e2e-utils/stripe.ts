@@ -158,7 +158,8 @@ export function connectStripeSandbox(): () => void {
 
 /**
  * Puts back the settings `connectStripeSandbox()` changed. Safe to call when it never ran or failed
- * partway: with no backup saved there is nothing to restore. A write that fails keeps the backup.
+ * partway: with no backup saved there is nothing to restore. Global setup calls it too, for a run
+ * that was stopped before its own cleanup. A write that fails keeps the backup.
  *
  * @since TBD
  */
