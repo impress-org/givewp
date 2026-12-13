@@ -186,8 +186,8 @@ suite runs against and nothing else should.
 sandbox account connected through Give Connect: its id in `STRIPE_ACCOUNT_ID`, and its test-mode
 publishable key and access token in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`. It skips
 without them, so the normal suite and pull requests from forks are unaffected. A Give Connect account,
-not plain API keys, because that is how real sites connect and the only kind Stripe takes GiveWP's
-platform fee on: GiveWP adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
+not plain API keys, because that is how real sites connect and the only kind Stripe takes Give's
+platform fee on: Give adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
 not made for a connected account. The values live in the 1Password vault
 "GiveWP QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
 a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
