@@ -194,8 +194,13 @@ a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL
 set as in "Using the helpers outside this suite"), in a terminal where 1Password is unlocked:
 
 ```bash
-op run --env-file <give-qa>/sandbox.env.tpl -- npx playwright test tests/e2e/stripe-sandbox.spec.ts
+op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e -- tests/e2e/stripe-sandbox.spec.ts
 ```
+
+`npm run test:e2e` runs the `chromium` project alone. A bare `npx playwright test` also runs the
+`headed` project, which makes a second real payment. The spec refuses to send the secret key to
+Stripe with `NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS`
+instead, as "Running locally" describes.
 
 In CI, the nightly run reads the same variable names from this repository's `qa-sandbox-nightly`
 environment.

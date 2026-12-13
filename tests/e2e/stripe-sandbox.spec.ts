@@ -111,6 +111,8 @@ test.describe('Stripe Payment Element', () => {
         expect(donation.gatewayTransactionId).toMatch(/^pi_/);
 
         // Until Stripe's event arrives the donation is processing; the event is what completes it.
+        expect(donation.status).toBe('processing');
+
         await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
 
         const completed = await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`});
