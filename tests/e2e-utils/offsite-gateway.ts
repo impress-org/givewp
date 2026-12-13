@@ -45,19 +45,17 @@ export function enableTestOffsiteGateway(formVersion: 2 | 3): void {
  * redirect to the plain success page. Coming back through `page.goto()` instead is the arrival a
  * returning donor makes.
  *
- * It waits for the route to have aborted the request, not for the request to be reported. Playwright
- * reports a request before it hands it to the route, so unrouting on the report alone can let the
- * request through to the site.
+ * A v3 form sends the donor offsite from script, so the route catches that navigation and this waits
+ * until the route has aborted it: Playwright reports a request before it hands it to the route, so
+ * unrouting on the report alone would let it through. A v2 form gets there through the server's
+ * redirect after the form posts, and Playwright never routes a redirected request, so there the
+ * redirect is only observed, and the site does load the return route once.
  *
- * @since TBD Wait for the abort before unrouting, so the redirect never reaches the site.
+ * @since TBD Wait for the route to abort a script navigation before unrouting.
  */
 export async function captureOffsiteRedirect(page: Page, submit: () => Promise<void>): Promise<string> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let aborted: (url: string) => void = () => {};
-    const redirect = new Promise<string>((resolve, reject) => {
-        aborted = resolve;
-        timer = setTimeout(() => reject(new Error('The gateway never redirected the donor offsite')), 30_000);
-    });
+    const routed = new Promise<string>((resolve) => (aborted = resolve));
 
     await page.route(OFFSITE_REDIRECT, async (route) => {
         const url = route.request().url();
@@ -65,12 +63,19 @@ export async function captureOffsiteRedirect(page: Page, submit: () => Promise<v
         aborted(url);
     });
 
+    const redirected = page
+        .waitForRequest((request) => OFFSITE_REDIRECT.test(request.url()) && request.redirectedFrom() !== null, {
+            timeout: 30_000,
+        })
+        .then((request) => request.url());
+    // Whichever way the donor left, the other wait is abandoned; its timeout must not surface later.
+    redirected.catch(() => {});
+
     try {
-        const [url] = await Promise.all([redirect, submit()]);
+        const [url] = await Promise.all([Promise.race([routed, redirected]), submit()]);
 
         return url;
     } finally {
-        clearTimeout(timer);
         await page.unroute(OFFSITE_REDIRECT);
     }
 }
