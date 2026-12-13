@@ -200,6 +200,27 @@ class TestLegacyLicenseCompatibility extends TestCase
     }
 
     /**
+     * Add-ons construct Give_License on plugins_loaded, before translations may load, so the
+     * constructor must not resolve Harbor features.
+     *
+     * @since TBD
+     */
+    public function testConstructorDoesNotCheckHarbor(): void
+    {
+        set_current_screen('dashboard');
+        $licensedAddons = new \ReflectionProperty(\Give_License::class, 'licensed_addons');
+        $licensedAddons->setAccessible(true);
+        $before = $licensedAddons->getValue();
+
+        new \Give_License(WP_PLUGIN_DIR . '/give-recurring/give-recurring.php', 'Recurring Donations', '2.0.0', 'GiveWP');
+
+        $licensedAddons->setValue(null, $before);
+        set_current_screen('front');
+
+        $this->assertSame(0, HarborStubs::$featureChecks);
+    }
+
+    /**
      * @since 4.19.0
      */
     public function testLicensesTabShowsHarborCoveredAddonAsLicensed(): void

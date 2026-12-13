@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where sites with GiveWP add-ons logged a translation
+  loading notice on every admin page
+timestamp: 2026-12-13T05:06:16.492Z
