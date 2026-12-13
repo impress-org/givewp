@@ -207,7 +207,7 @@ as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop i
 reads what was logged while a page rendered: with no add-ons active every new line fails the test;
 with add-ons (`E2E_ADDONS`) only GiveWP's lines do, meaning lines from its files, the `give` text
 domain's too-early translation notice and its own deprecation notices. A database error fails the
-test either way. A site that logs nowhere readable skips these checks and says so.
+test either way. On a site that logs nowhere readable, only the page is checked, and the test notes that the log was not.
 
 ### CI
 
