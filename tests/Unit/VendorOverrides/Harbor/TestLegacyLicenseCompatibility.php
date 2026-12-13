@@ -212,10 +212,13 @@ class TestLegacyLicenseCompatibility extends TestCase
         $licensedAddons->setAccessible(true);
         $before = $licensedAddons->getValue();
 
-        new \Give_License(WP_PLUGIN_DIR . '/give-recurring/give-recurring.php', 'Recurring Donations', '2.0.0', 'GiveWP');
-
-        $licensedAddons->setValue(null, $before);
-        set_current_screen('front');
+        // Restored even if the constructor throws, so later tests do not inherit is_admin().
+        try {
+            new \Give_License(WP_PLUGIN_DIR . '/give-recurring/give-recurring.php', 'Recurring Donations', '2.0.0', 'GiveWP');
+        } finally {
+            $licensedAddons->setValue(null, $before);
+            set_current_screen('front');
+        }
 
         $this->assertSame(0, HarborStubs::$featureChecks);
     }
