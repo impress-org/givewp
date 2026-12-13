@@ -1,6 +1,6 @@
 import type {FrameLocator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
-import type {LegacyTemplate} from './legacy-form';
+import {LegacyTemplate, openLegacyForm, TEMPLATES} from './legacy-form';
 import {wp} from './wp-cli';
 
 /**
@@ -20,18 +20,11 @@ import {wp} from './wp-cli';
  */
 export async function startLegacyDonation(
     page: Page,
-    template: LegacyTemplate,
+    template: LegacyTemplate['id'],
     formId: number,
     gatewayId: string
 ): Promise<FrameLocator | Page> {
-    await page.goto(`/?post_type=give_forms&p=${formId}`);
-
-    const form = template === 'legacy' ? page : page.frameLocator('iframe[name="give-embed-form"]');
-
-    if (template === 'sequoia') {
-        await form.locator('.give-section.introduction .advance-btn').click();
-        await form.locator('.give-section.choose-amount .advance-btn').click();
-    }
+    const form = await openLegacyForm(page, TEMPLATES.find(({id}) => id === template)!, formId, {toStep: 'details'});
 
     // A gateway that is already the selected one is not reloaded.
     if (!(await form.locator(`#give-gateway-${gatewayId}-${formId}-1`).isChecked())) {
