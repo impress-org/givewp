@@ -27,6 +27,9 @@ const STANDARD_BACKUP_OPTION = 'givewp_e2e_paypal_standard_backup';
 const ACCOUNT_OPTION = 'give_paypal_commerce_sandbox_account';
 const CLIENT_TOKEN_TRANSIENT = 'give_paypal_commerce_sandbox_client_token';
 
+// Where PayPal Donations keeps the errors it last saw on the sandbox account, which the setup clears.
+const ACCOUNT_ERRORS_OPTION = 'give_paypal_commerce_sandbox_account_errors';
+
 // The Give settings connectPayPalSandbox() changes.
 const SETTINGS = ['gateways', 'gateways_v3', 'paypal_payment_field_type', 'test_mode'];
 
@@ -75,7 +78,11 @@ export function connectPayPalSandbox(): () => void {
             $settings = (array) get_option('give_settings', []);
 
             if (false === get_option('${BACKUP_OPTION}')) {
-                $backup = ['settings' => [], 'account' => get_option('${ACCOUNT_OPTION}', null)];
+                $backup = [
+                    'settings' => [],
+                    'account' => get_option('${ACCOUNT_OPTION}', null),
+                    'account_errors' => get_option('${ACCOUNT_ERRORS_OPTION}', null),
+                ];
                 foreach ([${SETTINGS.map(phpString).join(', ')}] as $name) {
                     $backup['settings'][$name] = array_key_exists($name, $settings) ? ['value' => $settings[$name]] : null;
                 }
@@ -176,6 +183,9 @@ export function restorePayPalSettings(): void {
             if (array_key_exists('account', $backup)) {
                 $checkWrite(null === $backup['account'] ? delete_option('${ACCOUNT_OPTION}') : update_option('${ACCOUNT_OPTION}', $backup['account']), '${ACCOUNT_OPTION}');
                 delete_transient('${CLIENT_TOKEN_TRANSIENT}');
+            }
+            if (array_key_exists('account_errors', $backup)) {
+                $checkWrite(null === $backup['account_errors'] ? delete_option('${ACCOUNT_ERRORS_OPTION}') : update_option('${ACCOUNT_ERRORS_OPTION}', $backup['account_errors']), '${ACCOUNT_ERRORS_OPTION}');
             }
             $restored[] = $option;
         }

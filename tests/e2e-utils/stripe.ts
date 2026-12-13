@@ -173,8 +173,9 @@ export function connectStripeSandbox(): () => void {
  * that was stopped before its own cleanup. A write that fails keeps the backup.
  *
  * The settings are written into `give_settings` directly, because give_update_option() deletes a key
- * whose value is empty, so a saved 0 or '' would not come back. update_option() still runs the filter
- * that keeps Stripe keys encrypted.
+ * whose value is empty, so a saved 0 or '' would not come back. The backup holds them as they were
+ * stored, keys already encrypted, so that write keeps them exactly as saved: the filter that encrypts
+ * keys on save would swap a key it cannot decrypt for the readable sandbox key stored at the same slug.
  *
  * @since TBD
  */
@@ -192,7 +193,12 @@ export function restoreStripeSettings(): void {
                     unset($settings[$name]);
                 }
             }
+            $asSaved = function () use ($settings) {
+                return $settings;
+            };
+            add_filter('pre_update_option_give_settings', $asSaved, PHP_INT_MAX);
             $checkWrite(update_option('give_settings', $settings), 'give_settings');
+            remove_filter('pre_update_option_give_settings', $asSaved, PHP_INT_MAX);
             delete_option('${BACKUP_OPTION}');
         }`
     );
