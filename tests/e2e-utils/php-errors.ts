@@ -16,6 +16,12 @@ import {wp} from './wp-cli';
 const GIVEWP_MESSAGE = /<code>give<\/code>|since GiveWP version/;
 
 /**
+ * WordPress core's own cron race: two requests rescheduling the same event at once fail to save
+ * the cron option and log it. It says nothing about the page under test.
+ */
+const WORDPRESS_CRON_RACE = /Cron (?:reschedule|unschedule) event error for hook/;
+
+/**
  * Where the site's debug.log ends now. Read it before the steps under test and pass it to
  * `expectNoGivewpErrors` after them.
  *
@@ -77,7 +83,7 @@ export async function expectNoGivewpErrors(admin: Admin, logEnd: number): Promis
     );
 
     const hasAddons = (process.env.E2E_ADDONS ?? '').trim() !== '';
-    const lines = text.split('\n').filter((line) => line.trim() !== '');
+    const lines = text.split('\n').filter((line) => line.trim() !== '' && !WORDPRESS_CRON_RACE.test(line));
     const counted = hasAddons
         ? lines.filter(
               (line) =>

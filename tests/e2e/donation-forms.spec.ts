@@ -11,6 +11,7 @@ import {
     waitForForm,
 } from '@givewp/e2e-utils/donation-form';
 import {skipUnlessMailIsCaught, waitForMail} from '@givewp/e2e-utils/mail';
+import {uniquePerson} from '@givewp/e2e-utils/donor';
 
 /**
  * A v3 donation form on the front end - the donor's half of it.
@@ -616,7 +617,7 @@ test.describe('V3 donation forms', () => {
     test.describe('paying offline', () => {
         test('records a pending donation and shows the receipt', async ({page, requestUtils}) => {
             const {formId} = await createCampaignWithForm(requestUtils);
-            const email = uniqueEmail();
+            const {email} = uniquePerson();
 
             await donate(page, formId, email, 'Donate with Offline Donation');
 
@@ -639,7 +640,7 @@ test.describe('V3 donation forms', () => {
 
         test('a donation emails the donor a receipt and the admin a notice', async ({page, requestUtils}) => {
             const {formId, title} = await createCampaignWithForm(requestUtils);
-            const email = uniqueEmail();
+            const {email} = uniquePerson();
 
             await donate(page, formId, email, 'Donate with Test Donation');
             await expectReceipt(donationForm(page), '$10.00', email);
@@ -658,9 +659,8 @@ test.describe('V3 donation forms', () => {
             );
 
             const {formId, title} = await createCampaignWithForm(requestUtils);
-            const email = uniqueEmail();
             // The admin's notice names the donor but not the form, so the donor gets a name of their own.
-            const lastName = `Offline${Date.now()}`;
+            const {email, lastName} = uniquePerson('Offline');
 
             await donate(page, formId, email, 'Donate with Offline Donation', lastName);
             await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
@@ -677,7 +677,7 @@ test.describe('V3 donation forms', () => {
 
 /**
  * Walks the default form's three steps as a donor with `email`, and `lastName` when given, paying with
- * `gateway`.
+ * `gateway`. A site that has turned that gateway off skips the test rather than failing it.
  */
 async function donate(page: Page, formId: number, email: string, gateway: string, lastName?: string): Promise<void> {
     await page.goto(`/?post_type=give_forms&p=${formId}`);
@@ -695,12 +695,16 @@ async function donate(page: Page, formId: number, email: string, gateway: string
 
     await form.getByRole('button', {name: 'Continue'}).click();
 
-    await form.getByRole('radio', {name: gateway}).check();
-    await form.getByRole('button', {name: 'Donate now'}).click();
-}
+    await expect(form.locator('.givewp-fields-gateways__list')).toBeVisible();
 
-function uniqueEmail(): string {
-    return `donor${Date.now()}@example.test`;
+    const radio = form.getByRole('radio', {name: gateway});
+
+    if ((await radio.count()) === 0) {
+        test.skip(true, `"${gateway}" is not enabled on this site.`);
+    }
+
+    await radio.check();
+    await form.getByRole('button', {name: 'Donate now'}).click();
 }
 
 /**

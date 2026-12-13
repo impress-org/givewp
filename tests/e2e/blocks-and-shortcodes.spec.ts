@@ -3,6 +3,7 @@ import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {createDonation} from '@givewp/e2e-utils/donation';
 import {createLegacyForm, LEVELS_GOAL_AND_COMMENTS} from '@givewp/e2e-utils/legacy-form';
 import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * GiveWP's blocks and shortcodes on the front end, each on a page of its own.
@@ -11,6 +12,8 @@ import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
  * campaign grid renders in the browser from a REST request. A page that shows the block's markup,
  * with no PHP error printed into it or logged, is what a site visitor needs from each one.
  */
+
+type Case = {name: string; content: () => string; shows: string[]; fixme?: string; skip?: () => string | false};
 
 // Visitors are not logged in, and a logged-in admin sees some of these differently.
 test.use({storageState: {cookies: [], origins: []}});
@@ -22,11 +25,11 @@ test.describe('Blocks and shortcodes', () => {
     test.beforeAll(async ({requestUtils}) => {
         // A campaign for the campaign grid, and a v2 form with a goal and a donation for the rest.
         await createCampaignWithForm(requestUtils);
-        ({formId} = createLegacyForm({template: 'legacy', meta: LEVELS_GOAL_AND_COMMENTS}));
+        ({formId} = createLegacyForm({template: 'legacy', ...LEVELS_GOAL_AND_COMMENTS}));
         createDonation(formId);
     });
 
-    const cases: {name: string; content: () => string; shows: string[]; fixme?: string}[] = [
+    const cases: Case[] = [
         {
             name: 'campaign grid block',
             content: () => '<!-- wp:givewp/campaign-grid /-->',
@@ -60,7 +63,14 @@ test.describe('Blocks and shortcodes', () => {
         },
         {name: '[give_login]', content: () => '[give_login]', shows: ['#give-login-form fieldset']},
         // With no donation in the session, the receipt asks the visitor to verify their email.
-        {name: '[give_receipt]', content: () => '[give_receipt]', shows: ['#give-email-access-form']},
+        {
+            name: '[give_receipt]',
+            content: () => '[give_receipt]',
+            shows: ['#give-email-access-form'],
+            skip: () =>
+                wp('eval', "echo (int) give_is_setting_enabled(give_get_option('email_access'));") !== '1' &&
+                'Email access is turned off on this site.',
+        },
         {
             name: '[give_donor_dashboard]',
             content: () => '[give_donor_dashboard]',
@@ -68,9 +78,12 @@ test.describe('Blocks and shortcodes', () => {
         },
     ];
 
-    for (const {name, content, shows, fixme} of cases) {
+    for (const {name, content, shows, fixme, skip} of cases) {
         test(`${name} renders`, async ({page, admin, requestUtils}) => {
             test.fixme(Boolean(fixme), fixme);
+
+            const skipReason = skip?.();
+            test.skip(Boolean(skipReason), skipReason || undefined);
 
             const post = await requestUtils.createPost({title: name, content: content(), status: 'publish'});
             const logEnd = debugLogEnd();

@@ -1,5 +1,5 @@
 import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
-import {saveOptions} from '@givewp/e2e-utils/wp-cli';
+import {saveOptions, wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The onboarding wizard a new site is sent to after activation.
@@ -11,15 +11,32 @@ import {saveOptions} from '@givewp/e2e-utils/wp-cli';
 
 // Ports Ghost Inspector: "New Onboarding Wizard Test"
 test.describe('Onboarding wizard', () => {
-    let restoreOptions: () => void = () => undefined;
+    let cleanUp: () => void = () => undefined;
 
     test.beforeEach(() => {
+        /*
+         * The wizard sets up its own campaign, form and page the first time, and rewrites that form
+         * every time after. A site that already has one would keep the rewrite, so only a site without
+         * one runs this, and gets the campaign deleted again afterwards.
+         */
+        test.skip(
+            onboardingFormId() !== 0,
+            'This site already has an onboarding form, which the wizard would rewrite.'
+        );
+
         // The wizard writes the admin's answers into the site's settings; put them back afterwards.
-        restoreOptions = saveOptions('give_settings', 'give_onboarding');
+        const restoreOptions = saveOptions('give_settings', 'give_onboarding');
+
+        cleanUp = () => {
+            // Before the options are restored, which takes away the form id this reads.
+            deleteOnboardingCampaign();
+            restoreOptions();
+        };
     });
 
     test.afterEach(() => {
-        restoreOptions();
+        cleanUp();
+        cleanUp = () => undefined;
     });
 
     test('walks every step and hands the admin to setup', async ({page, admin}) => {
@@ -76,4 +93,36 @@ async function onboardingResponse(page: Page, route: string): Promise<void> {
     const response = await page.waitForResponse((response) => response.url().includes(route));
 
     expect(response.ok(), `${route} should succeed`).toBe(true);
+}
+
+// The PHP that reads the onboarding form id the way the wizard does: unset, deleted or trashed is none.
+const ONBOARDING_FORM_ID = `$id = (int) (((array) get_option('give_onboarding', []))['form_id'] ?? 0);
+    $status = $id ? get_post_status($id) : false;
+    $id = $status && $status !== 'trash' ? $id : 0;`;
+
+function onboardingFormId(): number {
+    return Number(wp('eval', `${ONBOARDING_FORM_ID} echo $id;`));
+}
+
+/**
+ * Deletes the campaign the wizard set up, with its forms and page.
+ */
+function deleteOnboardingCampaign(): void {
+    wp(
+        'eval',
+        `${ONBOARDING_FORM_ID}
+        $campaign = $id ? Give\\Campaigns\\Models\\Campaign::findByFormId($id) : null;
+        if ($campaign) {
+            // Campaign::forms() returns the read-only v2 model, which cannot delete; the v3 one can.
+            foreach ($campaign->forms()->getAll() ?: [] as $form) {
+                $donationForm = Give\\DonationForms\\Models\\DonationForm::find($form->id);
+                $donationForm ? $donationForm->delete() : wp_delete_post($form->id, true);
+            }
+            Give\\Framework\\Database\\DB::table('give_campaign_forms')->where('campaign_id', $campaign->id)->delete();
+            if ($campaign->pageId) {
+                wp_delete_post($campaign->pageId, true);
+            }
+            $campaign->delete();
+        }`
+    );
 }

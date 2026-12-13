@@ -1,3 +1,4 @@
+import {randomUUID} from 'crypto';
 import {execFileSync} from 'child_process';
 
 /**
@@ -12,13 +13,48 @@ import {execFileSync} from 'child_process';
  * @since TBD Read WP_ENV_CONFIG to reach a wp-env site started from another config.
  */
 export function wp(...args: string[]): string {
-    const config = process.env.WP_ENV_CONFIG ? ['--config', process.env.WP_ENV_CONFIG] : [];
-    const output = execFileSync('npx', ['wp-env', ...config, 'run', 'cli', 'wp', ...args], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'inherit'],
-    });
+    return lastLine(
+        execFileSync('npx', wpEnvArgs(args), {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'inherit'],
+        })
+    );
+}
 
-    // wp-env wraps the command in status lines of its own; the command's result is the last line that is not one.
+/**
+ * Runs PHP code with `wp eval-file -`, which reads it from STDIN, and returns its last line of output.
+ *
+ * `wp()` puts its code on the command line, where the process list shows it and wp-env prints it in
+ * its "Starting 'wp ...'" line. Code that carries a secret, such as a gateway's sandbox key, goes
+ * through here instead: wp-env hands its STDIN to `docker compose exec`, so the code reaches WP-CLI
+ * without appearing in an argument or a log line. Output is captured rather than passed through, and
+ * an error has every one of `secrets` blanked out, so a PHP failure cannot print one.
+ *
+ * @since TBD
+ */
+export function wpEvalStdin(php: string, secrets: string[] = []): string {
+    try {
+        return lastLine(
+            execFileSync('npx', wpEnvArgs(['eval-file', '-']), {encoding: 'utf8', input: php, stdio: 'pipe'})
+        );
+    } catch (error: any) {
+        const output = `${error.stdout ?? ''}\n${error.stderr ?? ''}`;
+        const redacted = secrets
+            .filter(Boolean)
+            .reduce((text, secret) => text.split(secret).join('[redacted]'), output);
+
+        throw new Error(`wp eval-file - failed:\n${redacted.trim()}`);
+    }
+}
+
+function wpEnvArgs(args: string[]): string[] {
+    const config = process.env.WP_ENV_CONFIG ? ['--config', process.env.WP_ENV_CONFIG] : [];
+
+    return ['wp-env', ...config, 'run', 'cli', 'wp', ...args];
+}
+
+// wp-env wraps the command in status lines of its own; the command's result is the last line that is not one.
+function lastLine(output: string): string {
     const lines = output.split('\n').filter((line) => line.trim() && !/^[✔✖ℹ]/.test(line.trim()));
 
     return lines.pop()?.trim() ?? '';
@@ -41,55 +77,153 @@ export function isEventTicketsEnabled(): boolean {
     return wp('eval', 'echo (int) Give\\BetaFeatures\\Facades\\FeatureFlag::eventTickets();') === '1';
 }
 
+/*
+ * The save helpers below keep what they saved on the site, in an option of their own, rather than
+ * reading it out and sending it back: wp-env prints every command it starts, and a saved setting
+ * can hold an encrypted gateway key. Each call gets its own option, so tests running at once in
+ * other workers never restore each other's values. Each backup also says which helper wrote it and
+ * what it covers, so one a run left behind when it was interrupted can be put back without the
+ * function that would have restored it.
+ */
+const BACKUP_PREFIX = 'givewp_e2e_backup_';
+
+function backupOptionName(): string {
+    return `${BACKUP_PREFIX}${randomUUID().replace(/-/g, '')}`;
+}
+
+/*
+ * PHP that defines `$restoreBackup($name)`, which puts back what one backup option recorded and then
+ * deletes it. A GiveWP setting is written into `give_settings` directly rather than through
+ * give_update_option(), which deletes the key when the value is empty, so a saved 0, '' or false
+ * would not come back. update_option() still runs the `pre_update_option_give_settings` filter that
+ * keeps Stripe keys encrypted.
+ */
+const RESTORE_BACKUP = `$restoreBackup = function ($name) {
+    $backup = get_option($name);
+    switch (is_array($backup) ? ($backup['kind'] ?? '') : '') {
+        case 'options':
+            foreach ($backup['options'] as $option => $saved) {
+                $saved['exists'] ? update_option($option, $saved['value']) : delete_option($option);
+            }
+            break;
+        case 'give_setting':
+            $settings = (array) get_option('give_settings', []);
+            if ($backup['exists']) {
+                $settings[$backup['name']] = $backup['value'];
+            } else {
+                unset($settings[$backup['name']]);
+            }
+            update_option('give_settings', $settings);
+            break;
+        case 'user_meta':
+            delete_user_meta($backup['user_id'], $backup['key']);
+            foreach ($backup['exists'] ? (array) $backup['values'] : [] as $value) {
+                add_user_meta($backup['user_id'], $backup['key'], $value);
+            }
+            break;
+    }
+    delete_option($name);
+};`;
+
+/**
+ * Puts back every backup a save helper left on the site, newest first so the oldest, which holds
+ * the value from before any of those runs, is the one that stays.
+ *
+ * A run stopped before its cleanup leaves its backups behind, and one of them can hold encrypted
+ * Stripe keys. Global setup calls this before any worker starts, so no running test's backup is
+ * touched.
+ *
+ * @since TBD
+ */
+export function restoreLeftoverBackups(): void {
+    wp(
+        'eval',
+        `${RESTORE_BACKUP}
+        global $wpdb;
+        $names = $wpdb->get_col($wpdb->prepare(
+            "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC",
+            $wpdb->esc_like('${BACKUP_PREFIX}') . '%'
+        ));
+        foreach ($names as $name) {
+            $restoreBackup($name);
+        }`
+    );
+}
+
+function restoreBackup(backup: string): void {
+    wp('eval', `${RESTORE_BACKUP} $restoreBackup('${backup}');`);
+}
+
 /**
  * Saves the site options `names` as they are now, and returns a function that puts them back:
  * the old value for an option that was set, and no option at all for one that was not.
  *
  * A test that changes site options calls this first and the returned function in its cleanup, so
  * a developer site keeps its own settings after a run.
+ *
+ * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveOptions(...names: string[]): () => void {
     const list = names.map((name) => `'${name}'`).join(', ');
-    const saved = wp(
+    const backup = backupOptionName();
+    wp(
         'eval',
         `$saved = [];
         foreach ([${list}] as $name) {
             $value = get_option($name, null);
             $saved[$name] = $value === null ? ['exists' => false] : ['exists' => true, 'value' => $value];
         }
-        echo base64_encode(serialize($saved));`
+        add_option('${backup}', ['kind' => 'options', 'options' => $saved], '', false);`
     );
 
-    return () => {
-        wp(
-            'eval',
-            `foreach (unserialize(base64_decode('${saved}')) as $name => $option) {
-                $option['exists'] ? update_option($name, $option['value']) : delete_option($name);
-            }`
-        );
-    };
+    return () => restoreBackup(backup);
+}
+
+/**
+ * Sets the GiveWP setting `name`, one key of the `give_settings` option, to `value`, and returns a
+ * function that puts it back: the old value, or no key at all when it was not set.
+ *
+ * One WP-CLI call each way, where `saveOptions('give_settings')` and a write would take two: every
+ * call starts a container and boots WordPress, which on a slow runner costs seconds. The old value
+ * is kept on the site, in an option of its own, so it never travels on a command line: wp-env
+ * prints every command it starts. The new value does, so this is not for credentials; those go
+ * through `wpEvalStdin`. The value is written into `give_settings` directly, for the same reason
+ * the restore is: give_update_option() would delete the key for 0, '', [] or false.
+ *
+ * @since TBD
+ */
+export function setGiveOption(name: string, value: unknown): () => void {
+    const backup = backupOptionName();
+    // Base64 keeps quotes in the value out of the PHP string it is read from.
+    const json = Buffer.from(JSON.stringify(value)).toString('base64');
+
+    wp(
+        'eval',
+        `$settings = (array) get_option('give_settings', []);
+        add_option('${backup}', ['kind' => 'give_setting', 'name' => '${name}'] + (array_key_exists('${name}', $settings)
+            ? ['exists' => true, 'value' => $settings['${name}']]
+            : ['exists' => false]), '', false);
+        $settings['${name}'] = json_decode(base64_decode('${json}'), true);
+        update_option('give_settings', $settings);`
+    );
+
+    return () => restoreBackup(backup);
 }
 
 /**
  * Saves user `userId`'s meta under `key` as it is now, and returns a function that puts it back:
  * every old value, or no meta at all when there was none.
+ *
+ * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveUserMeta(userId: number, key: string): () => void {
-    const saved = wp(
+    const backup = backupOptionName();
+    wp(
         'eval',
-        `echo base64_encode(serialize(metadata_exists('user', ${userId}, '${key}')
-            ? get_user_meta(${userId}, '${key}', false)
-            : null));`
+        `add_option('${backup}', ['kind' => 'user_meta', 'user_id' => ${userId}, 'key' => '${key}'] + (metadata_exists('user', ${userId}, '${key}')
+            ? ['exists' => true, 'values' => get_user_meta(${userId}, '${key}', false)]
+            : ['exists' => false]), '', false);`
     );
 
-    return () => {
-        wp(
-            'eval',
-            `$values = unserialize(base64_decode('${saved}'));
-            delete_user_meta(${userId}, '${key}');
-            foreach ((array) $values as $value) {
-                add_user_meta(${userId}, '${key}', $value);
-            }`
-        );
-    };
+    return () => restoreBackup(backup);
 }
