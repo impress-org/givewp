@@ -123,3 +123,50 @@ jobs:
                     webhook-type: incoming-webhook
                     payload: |
                         text: ${{ toJSON(steps.announcement.outputs.text) }}
+
+    # Records the release in Linear: a release in the Give continuous pipeline, holding every
+    # Linear issue referenced since the previous release tag (in commit messages and in the branch
+    # names merge commits carry). The range is passed explicitly, so a hotfix cut from a tag holds
+    # only its own changes. Skipped until the repository has a LINEAR_ACCESS_KEY secret: the
+    # pipeline's access key, from the pipeline's settings in Linear. Its own job, so a Linear outage
+    # never fails the deploy, and the full history it needs is not cloned for the build.
+    linear-release:
+        name: Record the release in Linear
+        runs-on: blacksmith-4vcpu-ubuntu-2404
+        needs: release
+        permissions:
+            contents: read
+        env:
+            # The secrets context is not available in a step's `if`.
+            LINEAR_CONFIGURED: ${{ secrets.LINEAR_ACCESS_KEY != '' }}
+            VERSION: ${{ github.event.release.tag_name }}
+        steps:
+            -   name: Checkout code
+                if: env.LINEAR_CONFIGURED == 'true'
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ env.VERSION }}
+                    # The whole history and every tag, to find the previous release; file contents are
+                    # fetched only on demand.
+                    fetch-depth: 0
+                    filter: blob:none
+                    persist-credentials: false
+
+            # The newest tag on the line before this release: its commit's first parent, so the tag of
+            # this release itself is never the answer.
+            -   name: Find the previous release tag
+                id: previous
+                if: env.LINEAR_CONFIGURED == 'true'
+                run: echo "tag=$(git describe --tags --abbrev=0 --exclude "$VERSION" "${VERSION}^")" >> "$GITHUB_OUTPUT"
+
+            -   name: Create the release in Linear
+                if: env.LINEAR_CONFIGURED == 'true'
+                uses: linear/linear-release-action@48a14a588ae0eb6ac3703d3fce6ef25abb1ca48d # v0.18.5
+                with:
+                    access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+                    command: sync
+                    version: ${{ env.VERSION }}
+                    name: Give ${{ env.VERSION }}
+                    base_ref: ${{ steps.previous.outputs.tag }}
+                    links: |
+                        GitHub release=${{ github.event.release.html_url }}
