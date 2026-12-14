@@ -22,9 +22,13 @@ test.describe('Peer-to-Peer add-on', () => {
     });
 
     test('campaigns admin page mounts', async ({page, admin}) => {
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=p2p-campaigns');
+        await test.step('Open the P2P Campaigns page', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=p2p-campaigns');
+        });
 
-        await expect(page.locator('#give-p2p-campaigns-app')).toBeVisible();
-        await expect(page.getByRole('heading', {level: 1, name: /P2P Campaigns/})).toBeVisible({timeout: 15_000});
+        await test.step('The P2P Campaigns page loads', async () => {
+            await expect(page.locator('#give-p2p-campaigns-app')).toBeVisible();
+            await expect(page.getByRole('heading', {level: 1, name: /P2P Campaigns/})).toBeVisible({timeout: 15_000});
+        });
     });
 });
