@@ -25,6 +25,9 @@ concurrency:
 jobs:
     # This workflow contains a single job called "test"
     test:
+        # A push runs these checks only in givewp itself. A fork or other copy of the repository
+        # still runs them on its pull requests, but a push there repeats checks givewp already ran.
+        if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
         # The type of runner that the job will run on
         runs-on: blacksmith-4vcpu-ubuntu-2404
 
@@ -158,6 +161,9 @@ jobs:
     # is MariaDB and cannot be changed, which makes this the MariaDB half of the matrix: the job
     # above covers MySQL.
     test-mariadb:
+        # A push runs these checks only in givewp itself. A fork or other copy of the repository
+        # still runs them on its pull requests, but a push there repeats checks givewp already ran.
+        if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
 
         # A run takes a few minutes. The cap is for a database that stops answering, which would
@@ -307,7 +313,7 @@ jobs:
     # without it the job would be skipped, and a required check that is skipped counts as passed.
     tests-pass:
         name: WordPress Tests pass
-        if: always()
+        if: ${{ always() && (github.event_name != 'push' || github.repository == 'impress-org/givewp') }}
         needs: [ test, test-mariadb ]
         runs-on: ubuntu-24.04
 
