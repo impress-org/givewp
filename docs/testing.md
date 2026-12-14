@@ -181,7 +181,7 @@ suite runs against and nothing else should.
 
 ### Paying through Stripe's sandbox
 
-`stripe-sandbox.spec.ts` is the one spec that pays a real processor: a v3 form paid with Stripe's
+`stripe-sandbox.spec.ts` pays through a real processor: a v3 form paid with Stripe's
 4242 test card in the Stripe Payment Element, through to a completed donation.
 
 It is optional. `npm run test:e2e` runs without any keys, and this spec skips itself. You only need
@@ -245,16 +245,33 @@ PaymentIntent while the form submits, so they complete without the webhook.
 
 ### Paying through PayPal's sandbox
 
-`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields. It needs a PayPal
-sandbox business account's REST app in `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` and its merchant
-id in `PAYPAL_MERCHANT_ID`, and skips without them. `e2e-utils/paypal.ts` saves the account the way
-PayPal's onboarding does when it returns to the site, over `wpEvalStdin()` like the Stripe keys,
-because onboarding itself needs a person at PayPal's screens. Onboarding is also where the site
-learns the account's email, which every order names as its payee, so the helper reads it off an order
-it creates and never pays. The PayPal button test logs a sandbox buyer in at PayPal and needs
-`PAYPAL_BUYER_EMAIL` and `PAYPAL_BUYER_PASSWORD` as well; the spec records no video or screenshot,
-because PayPal's popup shows the buyer's email. The PayPal Standard test in the same file needs no
-account: it stops the donor at the hand-off to PayPal and checks what the site sent.
+`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields.
+
+Its PayPal Donations tests are optional too. Without keys they skip, locally and in CI, and no CI run
+passes them any keys. The PayPal Standard test in the same file needs no account, so it always runs:
+it stops the donor at the hand-off to PayPal and checks what the site sent.
+
+They need a PayPal sandbox business account that can take card payments, in three environment
+variables:
+
+- `GIVE_E2E_PAYPAL_CLIENT_ID` and `GIVE_E2E_PAYPAL_CLIENT_SECRET`: its REST app's credentials.
+- `GIVE_E2E_PAYPAL_MERCHANT_ID`: its merchant id.
+
+The PayPal button test also logs a sandbox buyer in at PayPal, and skips without these two:
+
+- `GIVE_E2E_PAYPAL_BUYER_EMAIL` and `GIVE_E2E_PAYPAL_BUYER_PASSWORD`: a sandbox personal account.
+
+Set them the same way as the Stripe keys. give-qa's `sandbox.env.tpl` maps these as well:
+
+```bash
+op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e -- tests/e2e/paypal-sandbox.spec.ts
+```
+
+`e2e-utils/paypal.ts` saves the account the way PayPal's onboarding does when it returns to the
+site, over `wpEvalStdin()` like the Stripe keys, because onboarding itself needs a person at PayPal's
+screens. Onboarding is also where the site learns the account's email, which every order names as
+its payee, so the helper reads it off an order it creates and never pays. The spec records no video
+or screenshot, because PayPal's popup shows the buyer's email.
 
 ### CI
 

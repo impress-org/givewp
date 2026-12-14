@@ -40,7 +40,7 @@ test.use({
 test.describe('PayPal Donations', () => {
     test.skip(
         !hasPayPalSandbox(),
-        'Needs a PayPal sandbox business account in PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET and PAYPAL_MERCHANT_ID.'
+        'Needs a PayPal sandbox business account in GIVE_E2E_PAYPAL_CLIENT_ID, GIVE_E2E_PAYPAL_CLIENT_SECRET and GIVE_E2E_PAYPAL_MERCHANT_ID.'
     );
 
     test.beforeAll(() => {
@@ -104,8 +104,8 @@ test.describe('PayPal Donations', () => {
     // The PayPal button sends the donor to PayPal in a popup to log in and approve the payment.
     test.describe('with a PayPal buyer account', () => {
         test.skip(
-            !process.env.PAYPAL_BUYER_EMAIL || !process.env.PAYPAL_BUYER_PASSWORD,
-            'Needs a PayPal sandbox buyer in PAYPAL_BUYER_EMAIL and PAYPAL_BUYER_PASSWORD.'
+            !process.env.GIVE_E2E_PAYPAL_BUYER_EMAIL || !process.env.GIVE_E2E_PAYPAL_BUYER_PASSWORD,
+            'Needs a PayPal sandbox buyer in GIVE_E2E_PAYPAL_BUYER_EMAIL and GIVE_E2E_PAYPAL_BUYER_PASSWORD.'
         );
         test('New V3 Paypal Donations: pays a v3 form with the PayPal button', async ({page, requestUtils}) => {
             const {campaignId, formId} = await createCampaignWithForm(requestUtils);
@@ -151,7 +151,7 @@ test.describe('PayPal Donations', () => {
 async function logInToPayPal(paypal: Page): Promise<void> {
     const email = paypal.locator('#email');
     await email.waitFor();
-    await enterSecretly(email, process.env.PAYPAL_BUYER_EMAIL!);
+    await enterSecretly(email, process.env.GIVE_E2E_PAYPAL_BUYER_EMAIL!);
 
     const password = paypal.locator('#password');
     const next = paypal.locator('#btnNext');
@@ -163,7 +163,7 @@ async function logInToPayPal(paypal: Page): Promise<void> {
 
     // The two-screen login keeps the password field in the page, hidden, until the email is accepted.
     await password.waitFor();
-    await enterSecretly(password, process.env.PAYPAL_BUYER_PASSWORD!);
+    await enterSecretly(password, process.env.GIVE_E2E_PAYPAL_BUYER_PASSWORD!);
     await paypal.locator('#btnLogin').click();
 }
 

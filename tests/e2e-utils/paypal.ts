@@ -6,10 +6,12 @@ import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 /**
  * Pays through PayPal's sandbox with PayPal Donations, Give's PayPal Commerce gateway.
  *
- * The account comes from `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_MERCHANT_ID`: the
- * REST app credentials and merchant id of a PayPal sandbox business account that can take card
- * payments. They reach the site over WP-CLI's STDIN (`wpEvalStdin()`), never a command line, a log
- * line or a screen a test records, and nothing here opens the PayPal settings screen.
+ * The account comes from the `GIVE_E2E_PAYPAL_CLIENT_ID`, `GIVE_E2E_PAYPAL_CLIENT_SECRET` and
+ * `GIVE_E2E_PAYPAL_MERCHANT_ID` environment variables of the Playwright process: the REST app
+ * credentials and merchant id of a PayPal sandbox business account that can take card payments.
+ * docs/testing.md says where to get them. They reach the site over WP-CLI's STDIN (`wpEvalStdin()`),
+ * never a command line, a log line or a screen a test records, and nothing here opens the PayPal
+ * settings screen.
  */
 
 export const PAYPAL_COMMERCE = 'paypal-commerce';
@@ -39,7 +41,11 @@ const SETTINGS = ['gateways', 'gateways_v3', 'paypal_payment_field_type', 'test_
  * @since TBD
  */
 export function hasPayPalSandbox(): boolean {
-    return Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && process.env.PAYPAL_MERCHANT_ID);
+    return Boolean(
+        process.env.GIVE_E2E_PAYPAL_CLIENT_ID &&
+            process.env.GIVE_E2E_PAYPAL_CLIENT_SECRET &&
+            process.env.GIVE_E2E_PAYPAL_MERCHANT_ID
+    );
 }
 
 /**
@@ -59,12 +65,14 @@ export function hasPayPalSandbox(): boolean {
  * @since TBD
  */
 export function connectPayPalSandbox(): () => void {
-    const clientId = process.env.PAYPAL_CLIENT_ID ?? '';
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET ?? '';
-    const merchantId = process.env.PAYPAL_MERCHANT_ID ?? '';
+    const clientId = process.env.GIVE_E2E_PAYPAL_CLIENT_ID ?? '';
+    const clientSecret = process.env.GIVE_E2E_PAYPAL_CLIENT_SECRET ?? '';
+    const merchantId = process.env.GIVE_E2E_PAYPAL_MERCHANT_ID ?? '';
 
     if (!hasPayPalSandbox()) {
-        throw new Error('PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET and PAYPAL_MERCHANT_ID must all be set.');
+        throw new Error(
+            'GIVE_E2E_PAYPAL_CLIENT_ID, GIVE_E2E_PAYPAL_CLIENT_SECRET and GIVE_E2E_PAYPAL_MERCHANT_ID must all be set.'
+        );
     }
 
     wpEvalStdin(
