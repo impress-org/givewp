@@ -100,38 +100,52 @@ test.describe('Blocks and shortcodes', () => {
             const skipReason = skip?.();
             test.skip(Boolean(skipReason), skipReason || undefined);
 
-            const post = await requestUtils.createPost({title: name, content: content(), status: 'publish'});
+            const post = await test.step(`Publish a page with the ${name}`, async () => {
+                return requestUtils.createPost({title: name, content: content(), status: 'publish'});
+            });
             const logEnd = debugLogEnd();
             const calls = watchRestCalls(page);
 
-            await page.goto(post.link);
+            await test.step('Open the page as a visitor', async () => {
+                await page.goto(post.link);
+            });
 
-            for (const selector of shows) {
-                await expect(page.locator(selector).first()).toBeVisible();
-            }
+            await test.step(`The ${name} shows on the page`, async () => {
+                for (const selector of shows) {
+                    await expect(page.locator(selector).first()).toBeVisible();
+                }
 
-            if (rest) {
-                expect(failedCalls(await restCallsAfter(calls, rest))).toEqual([]);
-            }
+                if (rest) {
+                    expect(failedCalls(await restCallsAfter(calls, rest))).toEqual([]);
+                }
+            });
 
-            await expectNoGivewpErrors(admin, logEnd);
+            await test.step('No Give errors are logged', async () => {
+                await expectNoGivewpErrors(admin, logEnd);
+            });
         });
     }
 
     test('a [give_form_grid] card opens its form in a modal', async ({page, requestUtils}) => {
-        const post = await requestUtils.createPost({
-            title: 'Form grid',
-            // Only this form, so newer forms on a developer's site cannot push its card off the first page.
-            content: `[give_form_grid ids="${formId}"]`,
-            status: 'publish',
+        const post = await test.step('Publish a page with a form grid of one form', async () => {
+            return requestUtils.createPost({
+                title: 'Form grid',
+                // Only this form, so newer forms on a developer's site cannot push its card off the first page.
+                content: `[give_form_grid ids="${formId}"]`,
+                status: 'publish',
+            });
         });
 
-        await page.goto(post.link);
-        await page.locator(`#give-card-${formId}`).click();
+        await test.step("Open the page and click the form's card", async () => {
+            await page.goto(post.link);
+            await page.locator(`#give-card-${formId}`).click();
+        });
 
-        // The legacy template renders the form into the modal itself, with its donate button.
-        const modal = page.locator('.mfp-content');
-        await expect(modal.locator(`#give-form-${formId}-wrap, .give-form-wrap`).first()).toBeVisible();
-        await expect(modal.locator('#give-purchase-button')).toBeVisible();
+        await test.step('The form opens in a modal with its donate button', async () => {
+            // The legacy template renders the form into the modal itself, with its donate button.
+            const modal = page.locator('.mfp-content');
+            await expect(modal.locator(`#give-form-${formId}-wrap, .give-form-wrap`).first()).toBeVisible();
+            await expect(modal.locator('#give-purchase-button')).toBeVisible();
+        });
     });
 });

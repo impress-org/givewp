@@ -15,28 +15,36 @@ test.describe('Standalone donation forms', () => {
     test('Add form makes a form with no campaign that takes a donation', async ({page, admin}) => {
         const {formId, title} = await createStandaloneForm(page, admin);
 
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-forms');
+        await test.step('The forms list shows it published with no campaign', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-forms');
 
-        const row = page.getByRole('row', {name: new RegExp(title)});
+            const row = page.getByRole('row', {name: new RegExp(title)});
 
-        await expect(row).toContainText('No campaign', {timeout: 15_000});
-        await expect(row).toContainText('Published');
+            await expect(row).toContainText('No campaign', {timeout: 15_000});
+            await expect(row).toContainText('Published');
+        });
 
-        // Donors are not logged in, and a logged-in donor gets a prefilled email and a linked account.
-        await page.context().clearCookies();
-        await page.goto(`/?post_type=give_forms&p=${formId}`);
+        const form = await test.step('Open the form as a logged-out donor', async () => {
+            // Donors are not logged in, and a logged-in donor gets a prefilled email and a linked account.
+            await page.context().clearCookies();
+            await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-        const form = donationForm(page);
-        await waitForForm(form);
+            const form = donationForm(page);
+            await waitForForm(form);
 
-        await form.getByRole('button', {name: 'Donate now'}).click();
-        await form.getByRole('button', {name: 'Continue'}).click();
+            return form;
+        });
 
-        await fillDonorDetails(form);
-        await form.getByRole('button', {name: 'Continue'}).click();
+        await test.step('Donate $10 with Test Donation', async () => {
+            await form.getByRole('button', {name: 'Donate now'}).click();
+            await form.getByRole('button', {name: 'Continue'}).click();
 
-        await payWithTestGateway(form);
-        await form.getByRole('button', {name: 'Donate now'}).click();
+            await fillDonorDetails(form);
+            await form.getByRole('button', {name: 'Continue'}).click();
+
+            await payWithTestGateway(form);
+            await form.getByRole('button', {name: 'Donate now'}).click();
+        });
 
         await expectReceipt(form, '$10.00');
     });
