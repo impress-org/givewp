@@ -78,6 +78,24 @@ export async function addFilter(page: Page, label: string): Promise<void> {
 }
 
 /**
+ * Types `search` into the open popover's search box and waits for the server's options for it.
+ *
+ * The popover lists the first page of options while the search waits out its debounce, then
+ * replaces them with the answer. An option picked from the first list would lose focus when that
+ * happens, and Escape would then no longer reach the popover.
+ */
+export async function searchFilterOptions(page: Page, search: string): Promise<void> {
+    const searched = page.waitForResponse(
+        (response) =>
+            /list-table-filter-options/.test(response.url()) &&
+            new URL(response.url()).searchParams.get('search') === search
+    );
+
+    await popover(page).getByRole('searchbox').fill(search);
+    await searched;
+}
+
+/**
  * Applies a filter through the filter bar: opens its chip (or adds it from "Add filter"), types
  * `search` into the popover's search box when it has one (campaign, form and donor options are
  * searched on the server), and picks the option reading `label`.
@@ -97,10 +115,8 @@ export async function applyFilter(
         await addFilter(page, filter);
     }
 
-    const searchBox = popover(page).getByRole('searchbox');
-
-    if (await searchBox.isVisible()) {
-        await searchBox.fill(search);
+    if (await popover(page).getByRole('searchbox').isVisible()) {
+        await searchFilterOptions(page, search);
     }
 
     const name = typeof label === 'string' ? {name: label, exact: true} : {name: label};
