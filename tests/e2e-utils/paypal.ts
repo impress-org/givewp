@@ -183,7 +183,9 @@ export function restorePayPalSettings(): void {
         }
         if ($restored) {
             $checkWrite(update_option('give_settings', $settings), 'give_settings');
-            array_map('delete_option', $restored);
+            foreach ($restored as $option) {
+                $checkWrite(delete_option($option), $option);
+            }
         }`
     );
 }
