@@ -386,11 +386,13 @@ Run any of these from a branch with the workflow's `addons` and `wordpress` inpu
 
 One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's sandbox with
 `tests/e2e/stripe-sandbox.spec.ts`. It is the only job that names an environment,
-`qa-sandbox-nightly`, which holds the Give Connect sandbox account (`STRIPE_PUBLISHABLE_KEY`,
-`STRIPE_SECRET_KEY`, `STRIPE_ACCOUNT_ID`) and releases it to `develop` alone, so the secrets never
-reach a branch nobody has reviewed. A nightly run on any other branch leaves this job out. Until
-that spec is on the branch, Playwright finds no tests and the job fails. A missing secret fails it
-too, before anything runs, because the spec would otherwise skip every test and pass.
+`qa-sandbox-nightly`, which holds the Give Connect sandbox account in the secrets
+`GIVE_E2E_STRIPE_PUBLISHABLE_KEY`, `GIVE_E2E_STRIPE_SECRET_KEY` and `GIVE_E2E_STRIPE_ACCOUNT_ID`,
+and releases them to `develop` alone, so they never reach a branch nobody has reviewed. A nightly run
+on any other branch leaves this job out. Pull request and push runs get no keys at all, so the spec
+skips there. Until that spec is on the branch, Playwright finds no tests and the job fails. A
+missing secret fails it too, before anything runs, because the spec would otherwise skip every test
+and pass.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue

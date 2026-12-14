@@ -79,11 +79,11 @@ jobs:
             -   name: Check the Stripe sandbox secrets
                 if: matrix.sandbox == 'stripe'
                 env:
-                    STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-                    STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-                    STRIPE_ACCOUNT_ID: ${{ secrets.STRIPE_ACCOUNT_ID }}
+                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY }}
+                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ secrets.GIVE_E2E_STRIPE_SECRET_KEY }}
+                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ secrets.GIVE_E2E_STRIPE_ACCOUNT_ID }}
                 run: |
-                    for name in STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY STRIPE_ACCOUNT_ID; do
+                    for name in GIVE_E2E_STRIPE_PUBLISHABLE_KEY GIVE_E2E_STRIPE_SECRET_KEY GIVE_E2E_STRIPE_ACCOUNT_ID; do
                         [ -n "${!name}" ] || { echo "::error::$name is not set in the qa-sandbox-nightly environment."; exit 1; }
                     done
 
@@ -313,9 +313,9 @@ jobs:
             -   name: Run E2E tests
                 env:
                     SPECS: ${{ matrix.sandbox == 'stripe' && 'tests/e2e/stripe-sandbox.spec.ts' || (matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '') }}
-                    STRIPE_PUBLISHABLE_KEY: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_PUBLISHABLE_KEY || '' }}
-                    STRIPE_SECRET_KEY: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_SECRET_KEY || '' }}
-                    STRIPE_ACCOUNT_ID: ${{ matrix.sandbox == 'stripe' && secrets.STRIPE_ACCOUNT_ID || '' }}
+                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY || '' }}
+                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_SECRET_KEY || '' }}
+                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_ACCOUNT_ID || '' }}
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
                     npm run test:e2e -- $SPECS
