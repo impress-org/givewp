@@ -30,8 +30,7 @@ import {
  * show up here and nowhere else.
  *
  * It needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY
- * and GIVE_E2E_STRIPE_ACCOUNT_ID, so it skips without the secret key: the normal suite and pull
- * requests, which get no keys, are unaffected.
+ * and GIVE_E2E_STRIPE_ACCOUNT_ID, and skips without the secret key.
  */
 test.skip(
     !process.env.GIVE_E2E_STRIPE_SECRET_KEY,

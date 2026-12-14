@@ -184,12 +184,8 @@ suite runs against and nothing else should.
 `stripe-sandbox.spec.ts` pays through a real processor: a v3 form paid with Stripe's
 4242 test card in the Stripe Payment Element, through to a completed donation.
 
-It is optional. `npm run test:e2e` runs without any keys, and this spec skips itself. You only need
-keys to run it.
-
-Pull request CI never runs it. No keys are passed to pull request runs, including those from forks,
-so it skips there. Once the nightly job is set up, the nightly run on `develop` is the one CI run
-that pays through Stripe, with the values below from the `qa-sandbox-nightly` environment's secrets.
+Without the variables below the spec skips itself, so `npm run test:e2e` runs without any keys.
+CI does not pass them yet, so it skips there too.
 
 It needs a Stripe sandbox account connected through Give Connect, in three environment variables:
 
