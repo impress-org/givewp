@@ -61,6 +61,16 @@ function lastLine(output: string): string {
 }
 
 /**
+ * `value` as a PHP single-quoted string literal, in which only the backslash and the quote need
+ * escaping, for code passed to `wp()` or `wpEvalStdin()`.
+ *
+ * @since TBD
+ */
+export function phpString(value: string): string {
+    return `'${value.replace(/[\\']/g, '\\$&')}'`;
+}
+
+/**
  * Whether the plugin with this slug is active on the wp-env site.
  */
 export function isPluginActive(slug: string): boolean {
@@ -215,12 +225,13 @@ export function setGiveOption(name: string, value: unknown): () => void {
 
     wp(
         'eval',
-        `$settings = (array) get_option('give_settings', []);
+        `${CHECK_WRITE}
+        $settings = (array) get_option('give_settings', []);
         add_option('${backup}', ['kind' => 'give_setting', 'name' => '${name}'] + (array_key_exists('${name}', $settings)
             ? ['exists' => true, 'value' => $settings['${name}']]
             : ['exists' => false]), '', false) || WP_CLI::error('Could not save the backup ${backup}.');
         $settings['${name}'] = json_decode(base64_decode('${json}'), true);
-        update_option('give_settings', $settings);`
+        $checkWrite(update_option('give_settings', $settings), 'give_settings');`
     );
 
     return () => restoreBackup(backup);

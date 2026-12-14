@@ -1,6 +1,16 @@
 import {existsSync, readFileSync} from 'fs';
 import path from 'path';
 
+/*
+ * Gateway sandbox credentials, and the URL overrides below, can live in a gitignored .env.e2e (see
+ * .env.e2e.example). It loads here, before the base URL resolves, so the file can set WP_BASE_URL or
+ * WP_ENV_CONFIG too. Node does not overwrite a variable the environment already has, so a value from
+ * the shell or CI wins.
+ */
+if (existsSync('.env.e2e')) {
+    process.loadEnvFile('.env.e2e');
+}
+
 /**
  * The URL wp-env is serving on.
  *
@@ -40,6 +50,22 @@ process.env.WP_BASE_URL = WP_BASE_URL;
  * NODE_EXTRA_CA_CERTS, as add-on CI does. Turning verification off for the process instead would
  * also turn it off for the gateway helpers, which send sandbox secret keys to the processors' APIs.
  */
+
+/**
+ * Fails naming every variable in `names` that is not set, for a gateway sandbox test that cannot run
+ * without them.
+ *
+ * @since TBD
+ */
+export function requireEnv(names: readonly string[]): void {
+    const missing = names.filter((name) => !process.env[name]);
+
+    if (missing.length) {
+        throw new Error(
+            `Missing ${missing.join(', ')}. Set them in .env.e2e or the environment, as "Gateway sandbox tests" in docs/testing.md describes.`
+        );
+    }
+}
 
 export const STORAGE_STATE_PATH =
     process.env.STORAGE_STATE_PATH ?? path.join(process.cwd(), 'artifacts/storage-states/admin.json');

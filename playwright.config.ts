@@ -1,6 +1,20 @@
 import {defineConfig, devices} from '@playwright/test';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e-utils/environment';
 
+// Tests that pay through a real gateway sandbox carry this tag and run only in the gateways project.
+const GATEWAY = /@gateway/;
+
+/*
+ * A run that holds gateway sandbox credentials records no video, screenshot or trace: the uploaded
+ * failure artifacts of a public repository are readable by anyone, and a page that shows a stored
+ * key would put it in them.
+ */
+const RECORDS_PAGES = !Object.entries(process.env).some(
+    ([name, value]) =>
+        value &&
+        /^(GIVE_E2E_)?(STRIPE|PAYPAL|SQUARE|GOCARDLESS|PAYSTACK|PAYFAST|RAZORPAY|AUTHNET|PLAID|BRAINTREE|BLINK)_/.test(name)
+);
+
 export default defineConfig({
     testDir: './tests/e2e',
     timeout: 60_000,
@@ -23,18 +37,26 @@ export default defineConfig({
          * CPU on a runner where WordPress is the bottleneck. on-first-retry records only the rerun
          * of a test that already failed, and CI retries twice, so failures still ship a video and trace.
          */
-        video: 'on-first-retry',
-        screenshot: 'only-on-failure',
-        trace: 'on-first-retry',
+        video: RECORDS_PAGES ? 'on-first-retry' : 'off',
+        screenshot: RECORDS_PAGES ? 'only-on-failure' : 'off',
+        trace: RECORDS_PAGES ? 'on-first-retry' : 'off',
     },
     projects: [
         {
             name: 'chromium',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome']},
         },
         {
             name: 'headed',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome'], headless: false, launchOptions: {slowMo: 800}},
+        },
+        {
+            // Each test makes a real sandbox payment, so this runs in one browser only.
+            name: 'gateways',
+            grep: GATEWAY,
+            use: {...devices['Desktop Chrome']},
         },
     ],
 });

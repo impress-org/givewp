@@ -99,14 +99,16 @@ export function createLegacyForm({template = 'sequoia', levels, meta = {}}: Lega
      * The editor saves the template's settings, at their defaults until an admin changes them, with
      * every form it publishes, and the classic and multi-step templates read them without a fallback.
      * Some defaults come from the form itself, which the template reads off the global post. Settings
-     * passed in `meta` win over the defaults, as the rest of `meta` does.
+     * passed in `meta` win over the defaults, as the rest of `meta` does, and a template passed in `meta`
+     * is the one whose settings are saved.
      */
+    const formTemplate = String(meta._give_form_template ?? template);
     wp(
         'eval',
         `$GLOBALS['post'] = get_post(${formId});
-        $key = '_give_${template}_form_template_settings';
+        $key = '_give_${formTemplate}_form_template_settings';
         $settings = [];
-        foreach (Give()->templates->getTemplate('${template}')->getOptionsConfig() as $section => $config) {
+        foreach (Give()->templates->getTemplate('${formTemplate}')->getOptionsConfig() as $section => $config) {
             foreach ($config['fields'] as $field) {
                 $settings[$section][$field['id']] = $field['default'] ?? '';
             }

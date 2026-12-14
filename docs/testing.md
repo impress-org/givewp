@@ -209,6 +209,90 @@ with add-ons (`E2E_ADDONS`) only Give's lines do, meaning lines from its files, 
 domain's too-early translation notice and its own deprecation notices. A database error fails the
 test either way. On a site that logs nowhere readable, only the page is checked, and the test notes that the log was not.
 
+### Gateway sandbox tests
+
+A few specs pay through a real gateway's sandbox instead of Test Donation. They carry the
+`@gateway` tag and run only in the `gateways` Playwright project, so `npm run test:e2e` never lists
+them and never needs a key.
+
+Each also carries the tag of its gateway, and each gateway has its own script:
+
+```bash
+npm run test:e2e:stripe     # tests tagged @stripe
+npm run test:e2e:paypal     # tests tagged @paypal
+npm run test:e2e:gateways   # all of them
+```
+
+They run in Chrome only, since every test makes a real sandbox payment, and need only the variables
+of the gateway they pay through. A bare `npx playwright test` runs every project, the gateways one
+included. A test whose variables are missing fails with their names instead of skipping. CI does not
+run them yet.
+
+The variables:
+
+- `GIVE_E2E_STRIPE_ACCOUNT_ID`: the Stripe account connected through Give Connect, `acct_...`.
+- `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`: its test-mode publishable key, `pk_test_...`.
+- `GIVE_E2E_STRIPE_SECRET_KEY`: its test-mode access token, `sk_test_...` or `rk_test_...`.
+- `GIVE_E2E_PAYPAL_CLIENT_ID` and `GIVE_E2E_PAYPAL_CLIENT_SECRET`: the REST app credentials of a
+  PayPal sandbox business account that can take card payments.
+- `GIVE_E2E_PAYPAL_MERCHANT_ID`: that account's merchant id.
+- `GIVE_E2E_PAYPAL_BUYER_EMAIL` and `GIVE_E2E_PAYPAL_BUYER_PASSWORD`: a PayPal sandbox personal
+  account, which the PayPal button test logs in with at PayPal.
+
+Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qa
+site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
+
+1. Copy `.env.e2e.example` to `.env.e2e` at the repository root and fill it in. It is gitignored,
+   and the suite loads it when it exists. A variable already set in the environment
+   wins over the file.
+2. Export them in your shell. Keys typed on a command line stay in your shell history, so prefer an
+   env file your shell loads, such as `set -a; . ~/give-e2e.env; set +a`, kept out of the repository.
+3. On the Give team, the values live in the 1Password vault `Give QA sandboxes`, and give-qa's
+   `sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in:
+
+   ```bash
+   op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e:stripe
+   ```
+
+The helpers refuse live keys, and refuse to send a secret key to a processor with
+`NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS` instead,
+as "Running locally" describes.
+
+#### Stripe
+
+`stripe-sandbox.spec.ts` pays v3 forms with Stripe's 4242 test card in the Stripe Payment Element,
+through to a completed donation, and v2 forms with Stripe's card fields and Stripe Checkout's modal.
+
+It takes a Give Connect account, not plain API keys, because that is how real sites connect and the
+only kind Stripe takes Give's platform fee on: Give adds the fee on unlicensed sites, and Stripe
+rejects it on a payment that is not made for a connected account.
+
+`e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
+for v3 forms, and puts every setting it changed back after the run. Global setup puts them back too,
+for a run that was stopped before its cleanup. The keys never go on a command
+line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
+`wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
+which encrypts the secret key as the settings screen does. Nothing opens the Stripe settings screen,
+and the spec records no trace, because a trace keeps the page's HTML and the form carries the
+publishable key. Stripe cannot reach a local site, so the spec fetches the `payment_intent.succeeded`
+event from Stripe and posts it to the webhook listener itself; the listener fetches the event again
+with the site's own key before it completes the donation. The v2 card fields and Checkout modal
+confirm the PaymentIntent while the form submits, so they complete without the webhook.
+
+#### PayPal
+
+`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields, and a v3 form with
+the PayPal button.
+
+Its PayPal Standard test is the exception: it needs no account, carries no tag and runs in
+`npm run test:e2e`. It stops the donor at the hand-off to PayPal and checks what the site sent.
+
+`e2e-utils/paypal.ts` saves the account the way PayPal's onboarding does when it returns to the
+site, over `wpEvalStdin()` like the Stripe keys, because onboarding itself needs a person at PayPal's
+screens. Onboarding is also where the site learns the account's email, which every order names as
+its payee, so the helper reads it off an order it creates and never pays. The spec records no video
+or screenshot, because PayPal's popup shows the buyer's email.
+
 ### CI
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
