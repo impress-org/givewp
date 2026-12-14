@@ -1,8 +1,8 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {donate, recordedDonation, setLevels} from './utils/donation-level';
-import {editForm} from './utils/form';
-import {wp} from './utils/wp-cli';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {donate, recordedDonation, setLevels} from '@givewp/e2e-utils/donation-level';
+import {editForm} from '@givewp/e2e-utils/form';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Currency Switcher add-on, installed from its latest GitHub release by the E2E workflow.

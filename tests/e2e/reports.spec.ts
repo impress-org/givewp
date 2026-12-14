@@ -1,5 +1,5 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {failedCalls, restCallsAfter, watchRestCalls} from './utils/rest';
+import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
 
 /**
  * Give > Reports. One page view fans out into a request per widget, all sharing the same REST

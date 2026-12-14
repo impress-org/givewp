@@ -1,5 +1,5 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {wp} from './utils/wp-cli';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Funds add-on, installed from its latest GitHub release by the E2E workflow.

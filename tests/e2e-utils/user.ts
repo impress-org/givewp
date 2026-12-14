@@ -1,6 +1,6 @@
 import type {Browser, BrowserContext, Page, Request} from '@playwright/test';
 import {expect, RequestUtils} from '@wordpress/e2e-test-utils-playwright';
-import {STORAGE_STATE_PATH, WP_BASE_URL} from '../environment';
+import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
 
 /**
  * Helpers for specs that need more than the one signed-in admin: the same admin in a second

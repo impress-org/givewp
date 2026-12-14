@@ -7,14 +7,16 @@ import path from 'path';
  * This suite is written for CI, where the workflow starts wp-env on the port declared in
  * `.wp-env.json` and nothing else is in play. Reading that port here rather than hardcoding it
  * keeps the two from drifting apart. `WP_BASE_URL` overrides everything, which is what a local
- * run against a different port, host, or TLS proxy uses.
+ * run against a different port, host, or TLS proxy uses. `WP_ENV_CONFIG` names the config the
+ * WP-CLI fixtures run through, so its port is read too: the browser and the fixtures then reach
+ * the same site.
  */
 function resolveBaseUrl(): string {
     if (process.env.WP_BASE_URL) {
         return process.env.WP_BASE_URL;
     }
 
-    const configPath = path.join(process.cwd(), '.wp-env.json');
+    const configPath = process.env.WP_ENV_CONFIG ?? path.join(process.cwd(), '.wp-env.json');
     const port = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8'))?.port : null;
 
     return `http://localhost:${port ?? 8888}`;
@@ -32,15 +34,12 @@ export const WP_BASE_URL = resolveBaseUrl();
 process.env.WP_BASE_URL = WP_BASE_URL;
 
 /*
+ * Node keeps certificate checks on for every request the suite makes, local runs included.
  * `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a local
- * TLS proxy with a self-signed certificate fails every REST call it makes - in global setup and in
- * the worker-scoped `requestUtils` fixture alike, which are separate processes. Both load this
- * module through playwright.config.ts, so relaxing it here covers both. Local runs only; CI talks
- * to wp-env over plain HTTP and keeps verification on.
+ * TLS proxy with a self-signed certificate needs Node to trust its root certificate through
+ * NODE_EXTRA_CA_CERTS, as add-on CI does. Turning verification off for the process instead would
+ * also turn it off for the gateway helpers, which send sandbox secret keys to the processors' APIs.
  */
-if (!process.env.CI && WP_BASE_URL.startsWith('https://')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 export const STORAGE_STATE_PATH =
     process.env.STORAGE_STATE_PATH ?? path.join(process.cwd(), 'artifacts/storage-states/admin.json');

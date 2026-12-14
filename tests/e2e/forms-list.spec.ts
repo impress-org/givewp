@@ -1,7 +1,7 @@
 import {expect, Locator, Page, test} from '@wordpress/e2e-test-utils-playwright';
-import {chooseOption, openOptions, scrollMenuToEnd} from './utils/async-select';
-import {createCampaignWithForm} from './utils/campaign';
-import {createStandaloneForm} from './utils/standalone-form';
+import {chooseOption, openOptions, scrollMenuToEnd} from '@givewp/e2e-utils/async-select';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
 import {
     expectLastColumnReachable,
     expectListMounts,
@@ -13,8 +13,8 @@ import {
     rowWithText,
     runRowAction,
     visitList,
-} from './utils/list-table';
-import {isLayoutWrite, resetLayout} from './utils/user';
+} from '@givewp/e2e-utils/list-table';
+import {isLayoutWrite, resetLayout} from '@givewp/e2e-utils/user';
 
 /**
  * Moving a form between campaigns, from the Forms list and from a campaign's Forms tab.

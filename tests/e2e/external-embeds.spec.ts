@@ -1,14 +1,14 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {editForm, section} from './utils/form';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {editForm, section} from '@givewp/e2e-utils/form';
 import {
     donationForm,
     expectReceipt,
     fillDonorDetails,
     payWithTestGateway,
     waitForForm,
-} from './utils/donation-form';
-import {WP_BASE_URL} from './environment';
+} from '@givewp/e2e-utils/donation-form';
+import {WP_BASE_URL} from '@givewp/e2e-utils/environment';
 
 /**
  * A v3 donation form embedded on a non-WordPress site via donationFormExternalEmbed.js.

@@ -1,8 +1,8 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {amountBlock, donate, recordedDonation, setLevels} from './utils/donation-level';
-import {editForm} from './utils/form';
-import {wp} from './utils/wp-cli';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {amountBlock, donate, recordedDonation, setLevels} from '@givewp/e2e-utils/donation-level';
+import {editForm} from '@givewp/e2e-utils/form';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The level a donation is recorded with.
@@ -121,12 +121,17 @@ test.describe('V3 donation levels', () => {
         const wasEnabled = wp('eval', `echo give_get_option('enable_event_tickets', 'disabled');`);
 
         try {
+            /*
+             * Event Tickets registers its migrations only when the feature is on at boot, so the
+             * process that turns it on cannot create the tables. Turn it on in one process; the
+             * next one boots with it on and runs the migrations on init before creating the event.
+             */
+            wp('eval', `give_update_option('enable_event_tickets', 'enabled');`);
+
             const eventId = Number(
                 wp(
                     'eval',
-                    `give_update_option('enable_event_tickets', 'enabled');
-                    give(\\Give\\Framework\\Migrations\\MigrationsRunner::class)->run();
-                    $event = \\Give\\EventTickets\\Models\\Event::create([
+                    `$event = \\Give\\EventTickets\\Models\\Event::create([
                         'title' => 'Gala',
                         'description' => '',
                         'startDateTime' => new DateTime('+30 days'),

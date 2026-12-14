@@ -1,5 +1,5 @@
 import {defineConfig, devices} from '@playwright/test';
-import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e/environment';
+import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e-utils/environment';
 
 export default defineConfig({
     testDir: './tests/e2e',
@@ -11,7 +11,7 @@ export default defineConfig({
      */
     workers: 1,
     reporter: process.env.CI ? 'github' : 'list',
-    globalSetup: './tests/e2e/global-setup.ts',
+    globalSetup: './tests/e2e-utils/global-setup.ts',
     outputDir: './artifacts/test-results',
     use: {
         baseURL: WP_BASE_URL,
