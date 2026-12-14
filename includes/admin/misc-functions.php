@@ -208,6 +208,7 @@ function give_get_format_md( $readme ) {
  * @param bool   $echo
  *
  * @return string
+ * @since TBD Verify the TLS certificate of the add-ons feed.
  * @since 4.19.1 Escape output.
  * @since 1.0
  */
@@ -229,9 +230,9 @@ function give_add_ons_feed( $feed_type = '', $echo = true ) {
 		}
 
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
-			$feed = vip_safe_wp_remote_get( $feed_url, false, 3, 1, 20, [ 'sslverify' => false ] );
+			$feed = vip_safe_wp_remote_get( $feed_url, false, 3, 1, 20 );
 		} else {
-			$feed = wp_remote_get( $feed_url, [ 'sslverify' => false ] );
+			$feed = wp_remote_get( $feed_url );
 		}
 
 		if ( ! is_wp_error( $feed ) ) {
