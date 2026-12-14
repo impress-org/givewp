@@ -182,16 +182,43 @@ suite runs against and nothing else should.
 ### Paying through Stripe's sandbox
 
 `stripe-sandbox.spec.ts` is the one spec that pays a real processor: a v3 form paid with Stripe's
-4242 test card in the Stripe Payment Element, through to a completed donation. It needs a Stripe
-sandbox account connected through Give Connect: its id in `STRIPE_ACCOUNT_ID`, and its test-mode
-publishable key and access token in `STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`. It skips
-without them, so the normal suite and pull requests from forks are unaffected. A Give Connect account,
-not plain API keys, because that is how real sites connect and the only kind Stripe takes Give's
-platform fee on: Give adds the fee on unlicensed sites, and Stripe rejects it on a payment that is
-not made for a connected account. The values live in the 1Password vault
-"Give QA sandboxes", and give-qa's `sandbox.env.tpl` holds the `op://` references to them. With
-a site running (see "Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG`
-set as in "Using the helpers outside this suite"), in a terminal where 1Password is unlocked:
+4242 test card in the Stripe Payment Element, through to a completed donation.
+
+It is optional. `npm run test:e2e` runs without any keys, and this spec skips itself. You only need
+keys to run it.
+
+Pull request CI never runs it. No keys are passed to pull request runs, including those from forks,
+so it skips there. Once the nightly job is set up, the nightly run on `develop` is the one CI run
+that pays through Stripe, with the values below from the `qa-sandbox-nightly` environment's secrets.
+
+It needs a Stripe sandbox account connected through Give Connect, in three environment variables:
+
+- `GIVE_E2E_STRIPE_ACCOUNT_ID`: the connected account's id, `acct_...`.
+- `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`: its test-mode publishable key, `pk_test_...`.
+- `GIVE_E2E_STRIPE_SECRET_KEY`: its test-mode access token, `sk_test_...` or `rk_test_...`.
+
+The spec refuses live keys. It takes a Give Connect account, not plain API keys, because that is how
+real sites connect and the only kind Stripe takes Give's platform fee on: Give adds the fee on
+unlicensed sites, and Stripe rejects it on a payment that is not made for a connected account.
+
+Any way of setting environment variables for the Playwright process works. With a site running (see
+"Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using
+the helpers outside this suite"):
+
+```bash
+GIVE_E2E_STRIPE_ACCOUNT_ID=acct_... \
+GIVE_E2E_STRIPE_PUBLISHABLE_KEY=pk_test_... \
+GIVE_E2E_STRIPE_SECRET_KEY=sk_test_... \
+npm run test:e2e -- tests/e2e/stripe-sandbox.spec.ts
+```
+
+Keys typed on a command line stay in your shell history. An env file your shell loads avoids that,
+for example `set -a; . ~/give-e2e.env; set +a`. Keep that file out of the repository and never
+commit it.
+
+The Give team keeps these values in the 1Password vault `GiveWP QA sandboxes`, and give-qa's
+`sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in, `op run` fills them
+in:
 
 ```bash
 op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e -- tests/e2e/stripe-sandbox.spec.ts
@@ -201,9 +228,6 @@ op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e -- tests/e2e/str
 `headed` project, which makes a second real payment. The spec refuses to send the secret key to
 Stripe with `NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS`
 instead, as "Running locally" describes.
-
-In CI, the nightly run reads the same variable names from this repository's `qa-sandbox-nightly`
-environment.
 
 `e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
 for v3 forms, and puts every setting it changed back after the run. The keys never go on a command

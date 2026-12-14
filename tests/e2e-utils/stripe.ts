@@ -5,11 +5,11 @@ import {CHECK_WRITE, wp, wpEvalStdin} from './wp-cli';
 /**
  * Pays through Stripe's sandbox with the Stripe Payment Element, the v3 forms' Stripe gateway.
  *
- * The account comes from `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY` and `STRIPE_ACCOUNT_ID`:
- * 1Password through `op run` locally, GitHub environment secrets in CI. They never go on a command line, into a log line, a
- * file or a screen a test records. The site gets them over WP-CLI's STDIN (`wpEvalStdin()`), Stripe
- * gets the secret key in a request header sent from Node, and nothing here opens the Stripe settings
- * screen.
+ * The account comes from the `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`, `GIVE_E2E_STRIPE_SECRET_KEY` and
+ * `GIVE_E2E_STRIPE_ACCOUNT_ID` environment variables of the Playwright process; docs/testing.md says
+ * where to get them. They never go on a command line, into a log line, a file or a screen a test
+ * records. The site gets them over WP-CLI's STDIN (`wpEvalStdin()`), Stripe gets the secret key in a
+ * request header sent from Node, and nothing here opens the Stripe settings screen.
  */
 
 export const STRIPE_PAYMENT_ELEMENT = 'stripe_payment_element';
@@ -29,14 +29,14 @@ const SETTINGS = ['_give_stripe_get_all_accounts', '_give_stripe_default_account
  * test-mode keys, so a live key can never be used by mistake.
  */
 function sandboxAccount(): {publishableKey: string; secretKey: string; accountId: string} {
-    const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY ?? '';
-    const secretKey = process.env.STRIPE_SECRET_KEY ?? '';
-    const accountId = process.env.STRIPE_ACCOUNT_ID ?? '';
+    const publishableKey = process.env.GIVE_E2E_STRIPE_PUBLISHABLE_KEY ?? '';
+    const secretKey = process.env.GIVE_E2E_STRIPE_SECRET_KEY ?? '';
+    const accountId = process.env.GIVE_E2E_STRIPE_ACCOUNT_ID ?? '';
 
     for (const [name, value, prefix] of [
-        ['STRIPE_PUBLISHABLE_KEY', publishableKey, /^pk_test_/],
-        ['STRIPE_SECRET_KEY', secretKey, /^(sk|rk)_test_/],
-        ['STRIPE_ACCOUNT_ID', accountId, /^acct_/],
+        ['GIVE_E2E_STRIPE_PUBLISHABLE_KEY', publishableKey, /^pk_test_/],
+        ['GIVE_E2E_STRIPE_SECRET_KEY', secretKey, /^(sk|rk)_test_/],
+        ['GIVE_E2E_STRIPE_ACCOUNT_ID', accountId, /^acct_/],
     ] as const) {
         if (!value) {
             throw new Error(`${name} is not set. Run with the Stripe sandbox account as described in docs/testing.md.`);
@@ -84,8 +84,8 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
     if (!response.ok) {
         throw new Error(
             `Stripe answered ${response.status} (${body?.error?.type ?? 'unknown'}: ${body?.error?.code ?? 'no code'}) to GET /v1/${path.split('?')[0]}.` +
-                (response.status === 401 ? ' It does not accept STRIPE_SECRET_KEY.' : '') +
-                (response.status === 403 ? ' Check that STRIPE_SECRET_KEY belongs to STRIPE_ACCOUNT_ID.' : '')
+                (response.status === 401 ? ' It does not accept GIVE_E2E_STRIPE_SECRET_KEY.' : '') +
+                (response.status === 403 ? ' Check that GIVE_E2E_STRIPE_SECRET_KEY belongs to GIVE_E2E_STRIPE_ACCOUNT_ID.' : '')
         );
     }
 
