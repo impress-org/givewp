@@ -195,8 +195,8 @@ npm run test:e2e:gateways   # all of them
 
 They run in Chrome only, since every test makes a real sandbox payment, and need only the variables
 of the gateway they pay through. A bare `npx playwright test` runs every project, the gateways one
-included. A test whose
-variables are missing fails with their names instead of skipping. CI does not run them yet.
+included. A test whose variables are missing fails with their names instead of skipping. CI does not
+run them yet.
 
 The variables:
 
