@@ -29,13 +29,13 @@ import {
  * no longer decrypts, a PaymentIntent built wrong, or a listener that stops matching the donation all
  * show up here and nowhere else.
  *
- * It needs a Stripe sandbox account in STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_ACCOUNT_ID,
- * so it skips without the secret key: the normal suite and pull requests from forks, which get no
- * secrets, are unaffected.
+ * It needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY
+ * and GIVE_E2E_STRIPE_ACCOUNT_ID, so it skips without the secret key: the normal suite and pull
+ * requests, which get no keys, are unaffected.
  */
 test.skip(
-    !process.env.STRIPE_SECRET_KEY,
-    'Needs a Stripe sandbox account in STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_ACCOUNT_ID; see docs/testing.md.'
+    !process.env.GIVE_E2E_STRIPE_SECRET_KEY,
+    'Needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY and GIVE_E2E_STRIPE_ACCOUNT_ID; see docs/testing.md.'
 );
 
 test.use({
