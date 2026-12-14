@@ -221,7 +221,7 @@ jobs:
             # The secrets context is not available in a step's `if`.
             LINEAR_CONFIGURED: ${{ secrets.LINEAR_ACCESS_KEY != '' }}
         steps:
-            -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@7f0f4023acf0a36b9aeabf9aabe89786b9675117
+            -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@094c5e05290cc59f0d23a791885babdc56ad22d4
                 if: env.LINEAR_CONFIGURED == 'true'
                 with:
                     access-key: ${{ secrets.LINEAR_ACCESS_KEY }}
