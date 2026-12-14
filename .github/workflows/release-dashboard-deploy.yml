@@ -92,6 +92,10 @@ jobs:
         # branches the dashboard dispatches on, or the job is refused before it starts.
         environment: nx1
         needs: tests
+        # Read by the linear-release job below.
+        outputs:
+            version: ${{ steps.merge.outputs.version }}
+            release-url: ${{ steps.release.outputs.release-url }}
         permissions:
             contents: write # release-merge writes its temporary branches and the two merges; release-publish creates the release and attaches the zip
         steps:
@@ -201,3 +205,25 @@ jobs:
                     name: Give
                     version: ${{ steps.merge.outputs.version }}
                     release_url: ${{ steps.release.outputs.release-url }}
+
+    # Records the release in Linear: a release in the shared Give continuous pipeline, holding the
+    # Linear issues referenced since the previous release tag. Give and the add-ons share the pipeline
+    # and its key, each under its own version prefix. A missing LINEAR_ACCESS_KEY fails the job visibly.
+    # Its own job with continue-on-error, so a Linear outage never fails the deploy run. The action is
+    # pinned to the last commit of stellarwp/plugin-toolbox#44; switch to @v1 once plugin-toolbox
+    # publishes a release.
+    linear-release:
+        name: Record the release in Linear
+        runs-on: blacksmith-4vcpu-ubuntu-2404
+        needs: release
+        continue-on-error: true
+        permissions:
+            contents: read
+        steps:
+            -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@0c26b6840345dd602e80a9197bdc5d83d93f7840
+                with:
+                    access-key: ${{ secrets.LINEAR_ACCESS_KEY }}
+                    version: ${{ needs.release.outputs.version }}
+                    name: Give ${{ needs.release.outputs.version }}
+                    linear-version: give@${{ needs.release.outputs.version }}
+                    release-url: ${{ needs.release.outputs.release-url }}
