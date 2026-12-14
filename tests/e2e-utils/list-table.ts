@@ -106,27 +106,29 @@ export async function applyFilter(
     search: string,
     label: string | RegExp = search
 ): Promise<void> {
-    const filterChip = chip(page, filter);
+    return test.step(`Filter by ${filter}: ${typeof label === 'string' ? label : search}`, async () => {
+        const filterChip = chip(page, filter);
 
-    if (await filterChip.isVisible()) {
-        await filterChip.click();
-        await expect(popover(page)).toBeVisible();
-    } else {
-        await addFilter(page, filter);
-    }
+        if (await filterChip.isVisible()) {
+            await filterChip.click();
+            await expect(popover(page)).toBeVisible();
+        } else {
+            await addFilter(page, filter);
+        }
 
-    if (await popover(page).getByRole('searchbox').isVisible()) {
-        await searchFilterOptions(page, search);
-    }
+        if (await popover(page).getByRole('searchbox').isVisible()) {
+            await searchFilterOptions(page, search);
+        }
 
-    const name = typeof label === 'string' ? {name: label, exact: true} : {name: label};
-    const option = popover(page).getByRole('checkbox', name).or(popover(page).getByRole('radio', name));
+        const name = typeof label === 'string' ? {name: label, exact: true} : {name: label};
+        const option = popover(page).getByRole('checkbox', name).or(popover(page).getByRole('radio', name));
 
-    await option.first().check();
-    await page.keyboard.press('Escape');
+        await option.first().check();
+        await page.keyboard.press('Escape');
 
-    // The popover stays mounted while it animates closed, so opening the next chip at once would find two.
-    await expect(popover(page)).toHaveCount(0);
+        // The popover stays mounted while it animates closed, so opening the next chip at once would find two.
+        await expect(popover(page)).toHaveCount(0);
+    });
 }
 
 /**
@@ -142,17 +144,19 @@ export function selectionBar(page: Page): Locator {
  * the check fails on that alert.
  */
 export async function expectListMounts(page: Page, admin: Admin, query: string, heading: string): Promise<void> {
-    const pageErrors: string[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
+    return test.step(`The ${heading} list loads`, async () => {
+        const pageErrors: string[] = [];
+        page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await admin.visitAdminPage('edit.php', query);
+        await admin.visitAdminPage('edit.php', query);
 
-    await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible({timeout: 15_000});
-    await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
-        timeout: 15_000,
+        await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible({timeout: 15_000});
+        await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
+            timeout: 15_000,
+        });
+        await expect(listTable(page).getByRole('alert')).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
     });
-    await expect(listTable(page).getByRole('alert')).toHaveCount(0);
-    expect(pageErrors).toEqual([]);
 }
 
 /**

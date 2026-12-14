@@ -35,19 +35,21 @@ export async function waitForForm(form: FrameLocator): Promise<void> {
  * default donor email is typed in.
  */
 export async function fillDonorDetails(form: FrameLocator): Promise<string> {
-    await form.getByLabel('First name').fill(DONOR.firstName);
-    await form.getByLabel('Last name').fill(DONOR.lastName);
+    return test.step('Fill in the donor details', async () => {
+        await form.getByLabel('First name').fill(DONOR.firstName);
+        await form.getByLabel('Last name').fill(DONOR.lastName);
 
-    const email = form.getByLabel('Email Address');
-    await email.waitFor();
+        const email = form.getByLabel('Email Address');
+        await email.waitFor();
 
-    if (await email.isDisabled()) {
-        return email.inputValue();
-    }
+        if (await email.isDisabled()) {
+            return email.inputValue();
+        }
 
-    await email.fill(DONOR.email);
+        await email.fill(DONOR.email);
 
-    return DONOR.email;
+        return DONOR.email;
+    });
 }
 
 /**
@@ -91,9 +93,11 @@ export async function payWithTestGateway(form: FrameLocator): Promise<void> {
  * passing donation test proof the donation was recorded rather than only that the request returned.
  */
 export async function expectReceipt(form: FrameLocator, total: string, email: string = DONOR.email): Promise<void> {
-    await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
-    await expect(form.locator('.details-row--payment-status')).toContainText('Completed');
-    await expect(form.locator('.details-row--donation-total')).toContainText(total);
+    return test.step(`The receipt shows ${total}`, async () => {
+        await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
+        await expect(form.locator('.details-row--payment-status')).toContainText('Completed');
+        await expect(form.locator('.details-row--donation-total')).toContainText(total);
+    });
 }
 
 /**

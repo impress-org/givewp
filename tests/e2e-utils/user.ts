@@ -1,5 +1,5 @@
 import type {Browser, BrowserContext, Page, Request} from '@playwright/test';
-import {expect, RequestUtils} from '@wordpress/e2e-test-utils-playwright';
+import {expect, RequestUtils, test} from '@wordpress/e2e-test-utils-playwright';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './environment';
 
 /**
@@ -22,29 +22,31 @@ export async function adminInNewBrowser(browser: Browser): Promise<BrowserContex
  * returns the user's id with that context. Call `deleteUser` when the test is done.
  */
 export async function signInNewUser(browser: Browser, requestUtils: RequestUtils, role: string): Promise<SignedInUser> {
-    const username = `e2e-${role}-${Date.now()}`;
-    const password = 'e2e-password';
-    const user = await requestUtils.createUser({
-        username,
-        email: `${username}@example.test`,
-        password,
-        roles: [role],
+    return test.step('Sign in as a new user', async () => {
+        const username = `e2e-${role}-${Date.now()}`;
+        const password = 'e2e-password';
+        const user = await requestUtils.createUser({
+            username,
+            email: `${username}@example.test`,
+            password,
+            roles: [role],
+        });
+
+        const context = await browser.newContext({
+            baseURL: WP_BASE_URL,
+            ignoreHTTPSErrors: true,
+            storageState: {cookies: [], origins: []},
+        });
+        const page = await context.newPage();
+
+        await page.goto('/wp-login.php');
+        await page.locator('#user_login').fill(username);
+        await page.locator('#user_pass').fill(password);
+        await page.locator('#wp-submit').click();
+        await expect(page).not.toHaveURL(/wp-login\.php/);
+
+        return {id: Number(user.id), context, page};
     });
-
-    const context = await browser.newContext({
-        baseURL: WP_BASE_URL,
-        ignoreHTTPSErrors: true,
-        storageState: {cookies: [], origins: []},
-    });
-    const page = await context.newPage();
-
-    await page.goto('/wp-login.php');
-    await page.locator('#user_login').fill(username);
-    await page.locator('#user_pass').fill(password);
-    await page.locator('#wp-submit').click();
-    await expect(page).not.toHaveURL(/wp-login\.php/);
-
-    return {id: Number(user.id), context, page};
 }
 
 /**

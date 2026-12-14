@@ -1,4 +1,4 @@
-import {expect, Page, RequestUtils} from '@wordpress/e2e-test-utils-playwright';
+import {expect, Page, RequestUtils, test} from '@wordpress/e2e-test-utils-playwright';
 import {donationForm, fillDonorDetails, payWithTestGateway, waitForForm} from './donation-form';
 import {editForm, FormBlock, FormDefinition} from './form';
 import {wp} from './wp-cli';
@@ -39,21 +39,23 @@ export async function setLevels(
  * Walks the multi-step form to a completed donation. `pick` chooses the amount on the first step.
  */
 export async function donate(page: Page, formId: number, pick: (form: ReturnType<typeof donationForm>) => Promise<void>) {
-    await page.goto(`/?post_type=give_forms&p=${formId}`);
+    return test.step('Donate through the form', async () => {
+        await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-    const form = donationForm(page);
-    await waitForForm(form);
+        const form = donationForm(page);
+        await waitForForm(form);
 
-    await pick(form);
-    await form.getByRole('button', {name: 'Donate now'}).click();
+        await pick(form);
+        await form.getByRole('button', {name: 'Donate now'}).click();
 
-    await fillDonorDetails(form);
-    await form.getByRole('button', {name: 'Continue'}).click();
+        await fillDonorDetails(form);
+        await form.getByRole('button', {name: 'Continue'}).click();
 
-    await payWithTestGateway(form);
-    await form.getByRole('button', {name: 'Donate now'}).click();
+        await payWithTestGateway(form);
+        await form.getByRole('button', {name: 'Donate now'}).click();
 
-    await expect(form.locator('.details-row--payment-status')).toContainText('Completed', {timeout: 30_000});
+        await expect(form.locator('.details-row--payment-status')).toContainText('Completed', {timeout: 30_000});
+    });
 }
 
 /**
