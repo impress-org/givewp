@@ -1,6 +1,16 @@
 import {existsSync, readFileSync} from 'fs';
 import path from 'path';
 
+/*
+ * Gateway sandbox credentials, and the URL overrides below, can live in a gitignored .env.e2e (see
+ * .env.e2e.example). It loads here, before the base URL resolves, so the file can set WP_BASE_URL or
+ * WP_ENV_CONFIG too. Node does not overwrite a variable the environment already has, so a value from
+ * the shell or CI wins.
+ */
+if (existsSync('.env.e2e')) {
+    process.loadEnvFile('.env.e2e');
+}
+
 /**
  * The URL wp-env is serving on.
  *

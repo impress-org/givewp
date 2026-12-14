@@ -213,7 +213,7 @@ Provide them in one of three ways. With a site running (see "Running locally" be
 site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
 
 1. Copy `.env.e2e.example` to `.env.e2e` at the repository root and fill it in. It is gitignored,
-   and `playwright.config.ts` loads it when it exists. A variable already set in the environment
+   and the suite loads it when it exists. A variable already set in the environment
    wins over the file.
 2. Export them in your shell. Keys typed on a command line stay in your shell history, so prefer an
    env file your shell loads, such as `set -a; . ~/give-e2e.env; set +a`, kept out of the repository.

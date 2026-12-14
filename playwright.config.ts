@@ -1,14 +1,5 @@
-import {existsSync} from 'fs';
 import {defineConfig, devices} from '@playwright/test';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e-utils/environment';
-
-/*
- * Gateway sandbox credentials can live in a gitignored .env.e2e (see .env.e2e.example). Node does not
- * overwrite a variable the environment already has, so a value from the shell or CI wins.
- */
-if (existsSync('.env.e2e')) {
-    process.loadEnvFile('.env.e2e');
-}
 
 // Tests that pay through a real gateway sandbox carry this tag and run only in the gateways project.
 const GATEWAY = /@gateway/;
