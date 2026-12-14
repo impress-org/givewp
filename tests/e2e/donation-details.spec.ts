@@ -22,25 +22,31 @@ test.describe('Donation details', () => {
         const donation = createDonation(campaign.formId);
 
         const calls = watchRestCalls(page);
-        await visitDonation(page, admin, donation, 'records');
+        await test.step("Open the donation's Records tab", async () => {
+            await visitDonation(page, admin, donation, 'records');
 
-        await expect(page.getByText(campaign.title, {exact: true}).first()).toBeVisible();
+            await expect(page.getByText(campaign.title, {exact: true}).first()).toBeVisible();
+        });
 
-        // Choosing "No campaign" narrows the forms on offer to the ones with no campaign.
-        await chooseOption(page, page.getByRole('combobox', {name: 'Select a campaign'}), 'No campaign');
-        await chooseOption(page, page.getByRole('combobox', {name: 'Select a form'}), title);
+        await test.step('Move the donation to the standalone form', async () => {
+            // Choosing "No campaign" narrows the forms on offer to the ones with no campaign.
+            await chooseOption(page, page.getByRole('combobox', {name: 'Select a campaign'}), 'No campaign');
+            await chooseOption(page, page.getByRole('combobox', {name: 'Select a form'}), title);
 
-        const saved = page.waitForResponse(
-            (response) => /givewp\/v3\/donations\/\d+/.test(response.url()) && response.request().method() !== 'GET'
-        );
-        await page.getByRole('button', {name: 'Save changes'}).click();
-        expect((await saved).ok(), 'Saving the donation should succeed').toBe(true);
+            const saved = page.waitForResponse(
+                (response) => /givewp\/v3\/donations\/\d+/.test(response.url()) && response.request().method() !== 'GET'
+            );
+            await page.getByRole('button', {name: 'Save changes'}).click();
+            expect((await saved).ok(), 'Saving the donation should succeed').toBe(true);
+        });
 
-        // After a reload the page is reading what was stored, not what the pickers still hold.
-        await page.reload();
-        await expect(page.getByRole('button', {name: 'Save changes'})).toBeVisible();
-        await expect(page.getByText(title, {exact: true}).first()).toBeVisible();
-        await expect(page.getByText(campaign.title, {exact: true})).toHaveCount(0);
+        await test.step('After a reload the donation shows the standalone form', async () => {
+            // After a reload the page is reading what was stored, not what the pickers still hold.
+            await page.reload();
+            await expect(page.getByRole('button', {name: 'Save changes'})).toBeVisible();
+            await expect(page.getByText(title, {exact: true}).first()).toBeVisible();
+            await expect(page.getByText(campaign.title, {exact: true})).toHaveCount(0);
+        });
 
         expect(failedCalls(calls)).toEqual([]);
     });
@@ -49,10 +55,14 @@ test.describe('Donation details', () => {
         const {formId} = await createStandaloneForm(page, admin);
         const donation = createDonation(formId);
 
-        await visitDonation(page, admin, donation, 'overview');
+        await test.step("Open the donation's Overview tab", async () => {
+            await visitDonation(page, admin, donation, 'overview');
+        });
 
-        await expect(page.getByText('Campaign name')).toBeVisible();
-        await expect(page.getByText('No campaign', {exact: true})).toBeVisible();
+        await test.step('The campaign reads "No campaign"', async () => {
+            await expect(page.getByText('Campaign name')).toBeVisible();
+            await expect(page.getByText('No campaign', {exact: true})).toBeVisible();
+        });
     });
 
     // Ports Ghost Inspector: "Check individual donation for errors"
@@ -66,22 +76,30 @@ test.describe('Donation details', () => {
         const calls = watchRestCalls(page);
         const logEnd = debugLogEnd();
 
-        // createDonation() makes a test donation, which the list shows only in test mode.
-        await visitList(page, admin, 'post_type=give_forms&page=give-payment-history&give-test-mode=1');
-        await rowById(page, donation).locator(`a[href*="id=${donation}"]`).first().click();
+        await test.step('Open the donation from the Donations list', async () => {
+            // createDonation() makes a test donation, which the list shows only in test mode.
+            await visitList(page, admin, 'post_type=give_forms&page=give-payment-history&give-test-mode=1');
+            await rowById(page, donation).locator(`a[href*="id=${donation}"]`).first().click();
+        });
 
-        await expect(page).toHaveURL(new RegExp(`page=give-payment-history&id=${donation}`));
-        await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
-        await expect(page.getByRole('heading', {name: title})).toBeVisible({timeout: 15_000});
+        await test.step('The Overview tab shows the donation', async () => {
+            await expect(page).toHaveURL(new RegExp(`page=give-payment-history&id=${donation}`));
+            await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
+            await expect(page.getByRole('heading', {name: title})).toBeVisible({timeout: 15_000});
+        });
 
-        await page.getByRole('tab', {name: 'Records'}).click();
+        await test.step('The Records tab shows every section', async () => {
+            await page.getByRole('tab', {name: 'Records'}).click();
 
-        for (const section of ['Donation details', 'Associated donor', 'Billing details']) {
-            await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
-        }
+            for (const section of ['Donation details', 'Associated donor', 'Billing details']) {
+                await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
+            }
+        });
 
-        await page.getByRole('tab', {name: 'Additional Info'}).click();
-        await expect(page.getByRole('heading', {name: 'Custom form fields', exact: true})).toBeVisible();
+        await test.step('The Additional Info tab shows the custom form fields', async () => {
+            await page.getByRole('tab', {name: 'Additional Info'}).click();
+            await expect(page.getByRole('heading', {name: 'Custom form fields', exact: true})).toBeVisible();
+        });
 
         expect(failedCalls(calls)).toEqual([]);
         await expectNoGivewpErrors(admin, logEnd);
