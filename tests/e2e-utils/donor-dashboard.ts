@@ -170,17 +170,18 @@ export function readSubscription(id: number): {status: string; amount: string} {
  */
 export async function logInAsDonor(page: Page, account: DonorAccount): Promise<void> {
     await page.context().clearCookies();
-    await page.goto('/wp-login.php');
-
-    await page.locator('#user_login').fill(account.login);
-    await page.locator('#user_pass').fill(account.password);
-    await page.locator('#wp-submit').click();
 
     /*
-     * Only leaving the login screen matters; waiting for wherever WordPress sends a donor to finish
-     * loading would spend the test on a page it never looks at.
+     * The login form posted from the page could sit on the login screen until the test timed out.
+     * Posting it as a request shares the context's cookies, answers at once, and a redirect is how
+     * WordPress says the password was accepted; a wrong one renders the form again with a 200.
      */
-    await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'), {waitUntil: 'commit'});
+    const response = await page.request.post('/wp-login.php', {
+        form: {log: account.login, pwd: account.password},
+        maxRedirects: 0,
+    });
+
+    expect(response.status(), `WordPress logs in ${account.login}`).toBe(302);
 }
 
 /**
