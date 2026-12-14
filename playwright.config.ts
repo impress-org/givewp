@@ -1,6 +1,9 @@
 import {defineConfig, devices} from '@playwright/test';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e-utils/environment';
 
+// Tests that pay through a real gateway sandbox carry this tag and run only in the gateways project.
+const GATEWAY = /@gateway/;
+
 export default defineConfig({
     testDir: './tests/e2e',
     timeout: 60_000,
@@ -30,11 +33,19 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome']},
         },
         {
             name: 'headed',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome'], headless: false, launchOptions: {slowMo: 800}},
+        },
+        {
+            // Each test makes a real sandbox payment, so this runs in one browser only.
+            name: 'gateways',
+            grep: GATEWAY,
+            use: {...devices['Desktop Chrome']},
         },
     ],
 });

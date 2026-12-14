@@ -55,6 +55,9 @@
 .plugin-check.json
 .stylelintignore
 .coderabbit.yaml
+.env
+.env.e2e
+.env.e2e.example
 jsconfig.json
 globals.d.ts
 tsconfig.json
