@@ -243,9 +243,9 @@ PaymentIntent while the form submits, so they complete without the webhook.
 
 `paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields.
 
-Its PayPal Donations tests are optional too. Without keys they skip, locally and in CI, and no CI run
-passes them any keys. The PayPal Standard test in the same file needs no account, so it always runs:
-it stops the donor at the hand-off to PayPal and checks what the site sent.
+Its PayPal Donations tests skip without the variables below, and CI does not pass them yet. The
+PayPal Standard test in the same file needs no account, so it always runs: it stops the donor at the
+hand-off to PayPal and checks what the site sent.
 
 They need a PayPal sandbox business account that can take card payments, in three environment
 variables:
