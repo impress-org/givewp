@@ -41,5 +41,21 @@ process.env.WP_BASE_URL = WP_BASE_URL;
  * also turn it off for the gateway helpers, which send sandbox secret keys to the processors' APIs.
  */
 
+/**
+ * Fails naming every variable in `names` that is not set, for a gateway sandbox test that cannot run
+ * without them.
+ *
+ * @since TBD
+ */
+export function requireEnv(names: readonly string[]): void {
+    const missing = names.filter((name) => !process.env[name]);
+
+    if (missing.length) {
+        throw new Error(
+            `Missing ${missing.join(', ')}. Set them in .env.e2e or the environment, as "Gateway sandbox tests" in docs/testing.md describes.`
+        );
+    }
+}
+
 export const STORAGE_STATE_PATH =
     process.env.STORAGE_STATE_PATH ?? path.join(process.cwd(), 'artifacts/storage-states/admin.json');

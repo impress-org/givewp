@@ -1,6 +1,7 @@
 import type {APIRequestContext, Frame, FrameLocator, Locator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
+import {requireEnv} from './environment';
 import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
@@ -35,10 +36,12 @@ const SETTINGS = [
 
 /**
  * The sandbox account from the environment: a Give Connect account's id, and its test-mode access
- * token and publishable key. Fails naming a variable that is unset, and refuses anything but
+ * token and publishable key. Fails naming the variables that are unset, and refuses anything but
  * test-mode keys, so a live key can never be used by mistake.
  */
 function sandboxAccount(): {publishableKey: string; secretKey: string; accountId: string} {
+    requireEnv(['GIVE_E2E_STRIPE_PUBLISHABLE_KEY', 'GIVE_E2E_STRIPE_SECRET_KEY', 'GIVE_E2E_STRIPE_ACCOUNT_ID']);
+
     const publishableKey = process.env.GIVE_E2E_STRIPE_PUBLISHABLE_KEY ?? '';
     const secretKey = process.env.GIVE_E2E_STRIPE_SECRET_KEY ?? '';
     const accountId = process.env.GIVE_E2E_STRIPE_ACCOUNT_ID ?? '';
@@ -48,10 +51,6 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
         ['GIVE_E2E_STRIPE_SECRET_KEY', secretKey, /^(sk|rk)_test_/],
         ['GIVE_E2E_STRIPE_ACCOUNT_ID', accountId, /^acct_/],
     ] as const) {
-        if (!value) {
-            throw new Error(`${name} is not set. Run with the Stripe sandbox account as described in docs/testing.md.`);
-        }
-
         if (!prefix.test(value)) {
             throw new Error(`${name} is not a Stripe sandbox value. Only test-mode keys and an acct_ id may be used here.`);
         }
