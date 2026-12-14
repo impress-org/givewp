@@ -30,13 +30,15 @@ test.describe('Currency Switcher add-on', () => {
             echo base64_encode(json_encode($options));`
         );
 
+        // The add-on's daily cron replaces every rate not set manually with the live one, and it can
+        // run on any page load of a test.
         wp(
             'eval',
             `give_update_option('cs_status', 'enabled');
             give_update_option('cs_supported_currency', ['USD', 'EUR', 'JPY']);
             give_update_option('cs_exchange_rates', [
-                'EUR' => ['exchange_rate' => '0.9137', 'rate_markup' => '0', 'number_decimal' => 2],
-                'JPY' => ['exchange_rate' => '151.37', 'rate_markup' => '0', 'number_decimal' => 0],
+                'EUR' => ['exchange_rate' => '0.9137', 'set_manually' => '1', 'rate_markup' => '0', 'number_decimal' => 2],
+                'JPY' => ['exchange_rate' => '151.37', 'set_manually' => '1', 'rate_markup' => '0', 'number_decimal' => 0],
             ]);
             give_update_option('cs_payment_gateway', array_fill_keys(['USD', 'EUR', 'JPY'], ['manual', 'offline']));`
         );
