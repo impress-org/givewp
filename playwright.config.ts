@@ -21,7 +21,7 @@ const GATEWAY = /@gateway/;
 const RECORDS_PAGES = !Object.entries(process.env).some(
     ([name, value]) =>
         value &&
-        /^(STRIPE|PAYPAL|SQUARE|GOCARDLESS|PAYSTACK|PAYFAST|RAZORPAY|AUTHNET|PLAID|BRAINTREE|BLINK)_/.test(name)
+        /^(GIVE_E2E_)?(STRIPE|PAYPAL|SQUARE|GOCARDLESS|PAYSTACK|PAYFAST|RAZORPAY|AUTHNET|PLAID|BRAINTREE|BLINK)_/.test(name)
 );
 
 export default defineConfig({
