@@ -6,8 +6,10 @@ name: E2E Tests
 on:
     push:
         branches: [master, develop, epic/**, release/**]
+    # security/** takes pull requests for a release that is prepared outside this repository, and
+    # gets the same run as release/**.
     pull_request:
-        branches: [master, develop, epic/**, release/**]
+        branches: [master, develop, epic/**, release/**, security/**]
     workflow_dispatch:
     workflow_call:
 
