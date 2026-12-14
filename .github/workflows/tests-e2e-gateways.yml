@@ -1,0 +1,65 @@
+name: E2E Gateway Tests
+
+# The Playwright tests tagged @gateway pay through real gateway sandboxes, so they need sandbox
+# secrets and run apart from the normal suite. tests-e2e.yml does the work; this workflow decides
+# when. It runs nightly on develop, on every push to a release branch, and on a pull request from
+# this repository that carries the "qa: gateway" label or changes gateway code. A pull request from a
+# fork never runs it, and adding a label never re-runs the normal suite.
+
+on:
+    schedule:
+        -   cron: '17 6 * * *'
+    push:
+        branches: [release/**]
+    pull_request:
+        branches: [master, develop, epic/**, release/**]
+        types: [opened, synchronize, reopened, labeled]
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    # Whether the pull request changes gateway code. Not on a "labeled" event, where only the label
+    # that was added decides.
+    changes:
+        if: github.event_name == 'pull_request' && github.event.action != 'labeled' && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        permissions:
+            pull-requests: read
+        outputs:
+            gateway: ${{ steps.files.outputs.gateway }}
+        steps:
+            -   id: files
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    GH_REPO: ${{ github.repository }}
+                    PR: ${{ github.event.pull_request.number }}
+                run: |
+                    files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')
+                    if grep -qE '^(src/PaymentGateways/|includes/gateways/|tests/e2e-utils/(stripe|paypal)\.ts$|tests/e2e/(stripe|paypal)-sandbox\.spec\.ts$|playwright\.config\.ts$)' <<< "$files"; then
+                        echo "gateway=true" >> "$GITHUB_OUTPUT"
+                    fi
+
+    gateways:
+        needs: changes
+        # changes is skipped outside pull requests, so !cancelled() keeps this job from being skipped
+        # with it. A fork's pull request never gets here: its head repository is not this one.
+        if: >-
+            !cancelled() && (
+                github.event_name != 'pull_request' || (
+                    github.event.pull_request.head.repo.full_name == github.repository && (
+                        (github.event.action == 'labeled' && github.event.label.name == 'qa: gateway') ||
+                        (github.event.action != 'labeled' && (contains(github.event.pull_request.labels.*.name, 'qa: gateway') || needs.changes.outputs.gateway == 'true'))
+                    )
+                )
+            )
+        uses: ./.github/workflows/tests-e2e.yml
+        with:
+            gateways: true
+        secrets: inherit
+        # What the called workflow's jobs ask for: reading the checkout, and the nightly report's
+        # reading of the run and filing of issues.
+        permissions:
+            contents: read
+            actions: read
+            issues: write

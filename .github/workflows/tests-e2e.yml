@@ -20,7 +20,13 @@ on:
                 type: choice
                 default: latest
                 options: [latest, previous, minimum, nightly]
+    # tests-e2e-gateways.yml calls this with gateways: true to run the gateway sandbox tests alone.
     workflow_call:
+        inputs:
+            gateways:
+                description: Run only the tests tagged @gateway, with the gateway sandbox secrets
+                type: boolean
+                default: false
     # The nightly run: every add-on in the catalog, a job per kind plus one for the legacy add-ons
     # that only work with v2 forms, and the pull request add-ons on the previous WordPress major, the
     # minimum supported WordPress and WordPress nightly, against develop.
@@ -48,20 +54,20 @@ jobs:
         # run, on the oldest WordPress readme.txt says is supported, as wordpress.yml does for
         # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
-        name: ${{ matrix.sandbox && format('e2e ({0} sandbox)', matrix.sandbox) || ((matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress)) }}
+        name: ${{ inputs.gateways && 'e2e (gateway sandboxes)' || ((matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress)) }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
-        # Only the gateway sandbox job names an environment, so only it can read the sandbox secrets.
-        # qa-sandbox-nightly releases them to develop alone, where the code has been reviewed, so the
-        # matrix leaves the job out of a nightly run on any other branch rather than let it fail there.
-        environment: ${{ matrix.sandbox && 'qa-sandbox-nightly' || '' }}
+        # Only the gateway sandbox run names an environment, so only it can read the sandbox secrets.
+        # qa-sandbox-nightly serves develop alone. Every other branch, release branches and pull
+        # requests among them, gets qa-sandbox-pr, which waits for a maintainer's approval.
+        environment: ${{ inputs.gateways && (github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr') || '' }}
 
         strategy:
             fail-fast: false
             matrix:
-                addons: ${{ fromJSON((github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
+                addons: ${{ fromJSON(inputs.gateways && '["pr"]' || (github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
-                include: ${{ fromJSON(((github.event_name == 'schedule' || inputs.addons == 'nightly') && github.ref == 'refs/heads/develop' && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"},{"addons":"pr","wordpress":"latest","sandbox":"stripe"}]') || ((github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
+                include: ${{ fromJSON((!inputs.gateways && (github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
@@ -73,18 +79,24 @@ jobs:
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 
-            # The sandbox spec skips every test when its keys are missing, which would leave the job
-            # green having paid for nothing, so a missing environment secret fails it up front.
+            # The gateway tests fail on a missing variable too, but only after the build and wp-env,
+            # so a missing environment secret fails the job up front and names the environment.
             # The values stay in env and are only tested for being empty, never printed.
-            -   name: Check the Stripe sandbox secrets
-                if: matrix.sandbox == 'stripe'
+            -   name: Check the gateway sandbox secrets
+                if: inputs.gateways
                 env:
+                    ENVIRONMENT: ${{ github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr' }}
                     GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY }}
                     GIVE_E2E_STRIPE_SECRET_KEY: ${{ secrets.GIVE_E2E_STRIPE_SECRET_KEY }}
                     GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ secrets.GIVE_E2E_STRIPE_ACCOUNT_ID }}
+                    GIVE_E2E_PAYPAL_CLIENT_ID: ${{ secrets.GIVE_E2E_PAYPAL_CLIENT_ID }}
+                    GIVE_E2E_PAYPAL_CLIENT_SECRET: ${{ secrets.GIVE_E2E_PAYPAL_CLIENT_SECRET }}
+                    GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ secrets.GIVE_E2E_PAYPAL_MERCHANT_ID }}
+                    GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL }}
+                    GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD }}
                 run: |
-                    for name in GIVE_E2E_STRIPE_PUBLISHABLE_KEY GIVE_E2E_STRIPE_SECRET_KEY GIVE_E2E_STRIPE_ACCOUNT_ID; do
-                        [ -n "${!name}" ] || { echo "::error::$name is not set in the qa-sandbox-nightly environment."; exit 1; }
+                    for name in GIVE_E2E_STRIPE_PUBLISHABLE_KEY GIVE_E2E_STRIPE_SECRET_KEY GIVE_E2E_STRIPE_ACCOUNT_ID GIVE_E2E_PAYPAL_CLIENT_ID GIVE_E2E_PAYPAL_CLIENT_SECRET GIVE_E2E_PAYPAL_MERCHANT_ID GIVE_E2E_PAYPAL_BUYER_EMAIL GIVE_E2E_PAYPAL_BUYER_PASSWORD; do
+                        [ -n "${!name}" ] || { echo "::error::$name is not set in the $ENVIRONMENT environment."; exit 1; }
                     done
 
             # Some Blacksmith hosts do not start the Docker daemon for a job that declares no
@@ -307,24 +319,30 @@ jobs:
 
             # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
             # admin screens, where an old add-on breaking against this core shows up.
-            # The Stripe sandbox job runs only the spec that pays through Stripe, with the Give Connect
-            # sandbox account from its environment. Without that spec on the branch Playwright finds
-            # no tests and fails the job, so a missing spec never passes as a green run.
+            # The gateway sandbox run runs the gateways Playwright project alone, the tests tagged
+            # @gateway, with the sandbox accounts from its environment. On a branch without the
+            # test:e2e:gateways script npm fails the job, so a missing project never passes as green.
             -   name: Run E2E tests
                 env:
-                    SPECS: ${{ matrix.sandbox == 'stripe' && 'tests/e2e/stripe-sandbox.spec.ts' || (matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '') }}
-                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY || '' }}
-                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_SECRET_KEY || '' }}
-                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ matrix.sandbox == 'stripe' && secrets.GIVE_E2E_STRIPE_ACCOUNT_ID || '' }}
+                    SCRIPT: ${{ inputs.gateways && 'test:e2e:gateways' || 'test:e2e' }}
+                    SPECS: ${{ matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '' }}
+                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ inputs.gateways && secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY || '' }}
+                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ inputs.gateways && secrets.GIVE_E2E_STRIPE_SECRET_KEY || '' }}
+                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ inputs.gateways && secrets.GIVE_E2E_STRIPE_ACCOUNT_ID || '' }}
+                    GIVE_E2E_PAYPAL_CLIENT_ID: ${{ inputs.gateways && secrets.GIVE_E2E_PAYPAL_CLIENT_ID || '' }}
+                    GIVE_E2E_PAYPAL_CLIENT_SECRET: ${{ inputs.gateways && secrets.GIVE_E2E_PAYPAL_CLIENT_SECRET || '' }}
+                    GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ inputs.gateways && secrets.GIVE_E2E_PAYPAL_MERCHANT_ID || '' }}
+                    GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ inputs.gateways && secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL || '' }}
+                    GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ inputs.gateways && secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD || '' }}
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
-                    npm run test:e2e -- $SPECS
+                    npm run "$SCRIPT" -- $SPECS
 
             -   name: Upload artifacts on failure
                 uses: actions/upload-artifact@v7
                 if: failure()
                 with:
-                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ matrix.sandbox && format('-{0}', matrix.sandbox) || '' }}
+                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ inputs.gateways && '-gateways' || '' }}
                     # Not all of artifacts/ - that directory also holds the storage state, which
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
@@ -359,7 +377,7 @@ jobs:
                     act gh label create "$label" --color B60205 --description "A nightly E2E job is failing" --force
 
                     gh run view "$GITHUB_RUN_ID" --json jobs \
-                        | jq -r '.jobs[] | select(.name | startswith("e2e (")) | [.databaseId, .name, .conclusion] | @tsv' \
+                        | jq -r '.jobs[] | select(.name | test("^(.+ / )?e2e \\(")) | [.databaseId, .name, .conclusion] | @tsv' \
                         | while IFS=$'\t' read -r id name conclusion; do
                             title="Nightly E2E failing: $name"
                             open=$(gh issue list --label "$label" --state open --json number,title \
@@ -381,7 +399,7 @@ jobs:
                             # without the flag; the output only feeds sed, which strips them.
                             tests=$(gh api --allow-escape-sequences "repos/$GH_REPO/actions/jobs/$id/logs" \
                                 | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
-                                | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[chromium\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
+                                | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
                                 | sort -u)
                             body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \
                                 "${tests:-It failed before any test reported a result; the run log has the reason.}")
