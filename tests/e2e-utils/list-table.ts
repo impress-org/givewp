@@ -158,13 +158,20 @@ export function expectNoBrowserDialogs(): void {
 }
 
 /**
- * Opens a list screen and waits for its table or its empty state.
+ * Opens a list screen and waits for its table or its empty state, and for the count request the
+ * list sends beside its rows, so a check that follows sees everything the screen asked the server for.
  */
 export async function visitList(page: Page, admin: Admin, query: string): Promise<void> {
+    // The route's path, or the same path in an encoded rest_route parameter.
+    const count = page.waitForResponse((response) => /(?:\/|%2F)count(?:[?&]|$)/i.test(response.url()), {
+        timeout: 20_000,
+    });
+
     await admin.visitAdminPage('edit.php', query);
     await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
         timeout: 20_000,
     });
+    await count;
 }
 
 /**

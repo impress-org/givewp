@@ -1,9 +1,9 @@
 import {expect, FrameLocator, Locator, RequestUtils, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {editForm, section} from './utils/form';
-import {createLegacyForm} from './utils/legacy-form';
-import {createDonorAccount, deleteDonorAccount, DonorAccount} from './utils/donor';
-import {logInAsDonor} from './utils/donor-dashboard';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {editForm, section} from '@givewp/e2e-utils/form';
+import {createLegacyForm} from '@givewp/e2e-utils/legacy-form';
+import {createDonorAccount, deleteDonorAccount, DonorAccount} from '@givewp/e2e-utils/donor';
+import {logInAsDonor} from '@givewp/e2e-utils/donor-dashboard';
 import {
     DONOR,
     donationForm,
@@ -11,8 +11,8 @@ import {
     fillDonorDetails,
     payWithTestGateway,
     waitForForm,
-} from './utils/donation-form';
-import {captureOffsiteRedirect, enableTestOffsiteGateway, TEST_OFFSITE_GATEWAY} from './utils/offsite-gateway';
+} from '@givewp/e2e-utils/donation-form';
+import {captureOffsiteRedirect, enableTestOffsiteGateway, TEST_OFFSITE_GATEWAY} from '@givewp/e2e-utils/offsite-gateway';
 
 /**
  * A signed-in donor donates with the email on their donor record, not one they type.

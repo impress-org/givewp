@@ -6,8 +6,10 @@ name: E2E Tests
 on:
     push:
         branches: [master, develop, epic/**, release/**]
+    # security/** takes pull requests for a release that is prepared outside this repository, and
+    # gets the same run as release/**.
     pull_request:
-        branches: [master, develop, epic/**, release/**]
+        branches: [master, develop, epic/**, release/**, security/**]
     workflow_dispatch:
         inputs:
             addons:
@@ -55,6 +57,9 @@ jobs:
         # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
         name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || ((matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress)) }}
+        # A push runs these checks only in givewp itself. A fork or other copy of the repository
+        # still runs them on its pull requests, but a push there repeats checks givewp already ran.
+        if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
         # Only the gateway sandbox run names an environment, so only it can read the sandbox secrets.

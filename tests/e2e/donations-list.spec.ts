@@ -1,10 +1,10 @@
 import type {Page} from '@playwright/test';
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation, SEEDED_FIRST_NAME, SEEDED_LAST_NAME} from './utils/donation';
-import {failedCalls, watchRestCalls} from './utils/rest';
-import {createStandaloneForm} from './utils/standalone-form';
-import {isPluginActive, saveOptions, wp} from './utils/wp-cli';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation, SEEDED_FIRST_NAME, SEEDED_LAST_NAME} from '@givewp/e2e-utils/donation';
+import {failedCalls, watchRestCalls} from '@givewp/e2e-utils/rest';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
+import {isPluginActive, saveOptions, wp} from '@givewp/e2e-utils/wp-cli';
 import {
     addFilter,
     allRecords,
@@ -30,8 +30,8 @@ import {
     topOf,
     useUsDateFormats,
     visitList,
-} from './utils/list-table';
-import {adminInNewBrowser, deleteUser, isLayoutWrite, resetLayout, signInNewUser} from './utils/user';
+} from '@givewp/e2e-utils/list-table';
+import {adminInNewBrowser, deleteUser, isLayoutWrite, resetLayout, signInNewUser} from '@givewp/e2e-utils/user';
 
 /**
  * The Donations list: which form a donation went to, and filtering the list by it.

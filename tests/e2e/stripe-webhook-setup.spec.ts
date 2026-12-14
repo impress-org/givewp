@@ -1,5 +1,5 @@
 import {Admin, expect, Locator, Page, test} from '@wordpress/e2e-test-utils-playwright';
-import {wp} from './utils/wp-cli';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * Settings > Payment Gateways > Stripe: the webhook setup modal and the Webhooks group.

@@ -1,5 +1,5 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {addFilter, applyFilter, chip, filterBar, pageOverflows, visitList} from './utils/list-table';
+import {addFilter, applyFilter, chip, filterBar, pageOverflows, visitList} from '@givewp/e2e-utils/list-table';
 
 /**
  * The filter bar above a list: its chips wrap at narrow widths, "Add filter" follows the last chip, and

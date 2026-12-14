@@ -1,7 +1,7 @@
 import {expect, FrameLocator, Page, test} from '@wordpress/e2e-test-utils-playwright';
 
 /**
- * Helpers shared by the specs that donate through a v3 form.
+ * Helpers shared by the specs that donate through a form, most of them a v3 form.
  */
 
 export const DONOR = {
@@ -51,6 +51,21 @@ export async function fillDonorDetails(form: FrameLocator): Promise<string> {
 }
 
 /**
+ * Fills the donor fields of a v2 form, on any template: the page for the Legacy template, which
+ * renders inline, or the embed iframe for the others.
+ *
+ * @since TBD
+ */
+export async function fillLegacyDonorDetails(
+    form: Page | FrameLocator,
+    donor: {firstName: string; lastName: string; email: string} = DONOR
+): Promise<void> {
+    await form.locator('#give-first').fill(donor.firstName);
+    await form.locator('#give-last').fill(donor.lastName);
+    await form.locator('#give-email').fill(donor.email);
+}
+
+/**
  * Selects the Test Donation gateway, skipping the test if the site does not offer it.
  *
  * Test Donation is enabled on a fresh install and is the only gateway that can complete a donation
@@ -79,4 +94,13 @@ export async function expectReceipt(form: FrameLocator, total: string, email: st
     await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
     await expect(form.locator('.details-row--payment-status')).toContainText('Completed');
     await expect(form.locator('.details-row--donation-total')).toContainText(total);
+}
+
+/**
+ * A card expiry date five years ahead, as MM / YY, which every gateway's test cards accept.
+ *
+ * @since TBD
+ */
+export function testCardExpiry(): string {
+    return `12 / ${(new Date().getFullYear() + 5) % 100}`;
 }
