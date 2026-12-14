@@ -385,21 +385,27 @@ nightly. The nightly WordPress job is early warning only and can go red without 
 Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
 
 The gateway sandbox tests, the Playwright tests tagged `@gateway`, run apart from this suite in
-`.github/workflows/tests-e2e-gateways.yml`. It calls `tests-e2e.yml` with `gateways: true`, which
-runs one job, `e2e (gateway sandboxes)`, with `npm run test:e2e:gateways`. It is the only job that
-names an environment, so only it can read the sandbox secrets, `GIVE_E2E_STRIPE_*` and
-`GIVE_E2E_PAYPAL_*`. It runs:
+`.github/workflows/tests-e2e-gateways.yml`. It decides which gateway to run and calls
+`tests-e2e.yml` with it, which runs one job, `e2e (stripe sandbox)`, `e2e (paypal sandbox)` or
+`e2e (gateways sandbox)` for both, with `npm run test:e2e:stripe`, `test:e2e:paypal` or
+`test:e2e:gateways`. It is the only job that names an environment, so only it can read the sandbox
+secrets, `GIVE_E2E_STRIPE_*` and `GIVE_E2E_PAYPAL_*`. It runs:
 
-- nightly on `develop`, with the `qa-sandbox-nightly` environment, which serves `develop` alone;
-- on every push to a `release/**` branch, with `qa-sandbox-pr`;
-- on a pull request from this repository, with `qa-sandbox-pr`, when it carries the `qa: gateway`
-  label (adding the label starts a run) or changes gateway code: `src/PaymentGateways/`,
-  `includes/gateways/`, the Stripe and PayPal helpers and specs, or `playwright.config.ts`.
+- every gateway nightly on `develop`, with the `qa-sandbox-nightly` environment, which serves
+  `develop` alone;
+- every gateway on each push to a `release/**` branch, with `qa-sandbox-pr`;
+- on a pull request from this repository, with `qa-sandbox-pr`:
+  - Stripe when it carries the `e2e-stripe` label or changes Stripe code (`src/PaymentGateways/Stripe/`,
+    `src/PaymentGateways/Gateways/Stripe/`, `includes/gateways/stripe/`, the Stripe helper or spec);
+  - PayPal when it carries the `e2e-paypal` label or changes PayPal Commerce code, the same way;
+  - both when it changes other gateway code: the rest of `src/PaymentGateways/` and
+    `includes/gateways/`, or `playwright.config.ts`.
 
-A manual run uses `qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else.
-`qa-sandbox-pr` waits for a maintainer to approve each run. Pull requests from forks never run it,
-and adding a label never re-runs the normal suite. A missing secret fails the job before anything
-is built, and a branch without the `test:e2e:gateways` script fails it too.
+Adding a label starts a run for that label's gateway alone. A manual run runs every gateway, with
+`qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else. `qa-sandbox-pr` waits for a
+maintainer to approve each run. Pull requests from forks never run it, and adding a label never
+re-runs the normal suite. A missing secret of the gateway that runs fails the job before anything is
+built, and a branch without the gateway's script fails it too.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue

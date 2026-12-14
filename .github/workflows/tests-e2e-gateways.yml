@@ -2,9 +2,11 @@ name: E2E Gateway Tests
 
 # The Playwright tests tagged @gateway pay through real gateway sandboxes, so they need sandbox
 # secrets and run apart from the normal suite. tests-e2e.yml does the work; this workflow decides
-# when. It runs nightly on develop, on every push to a release branch, and on a pull request from
-# this repository that carries the "qa: gateway" label or changes gateway code. A pull request from a
-# fork never runs it, and adding a label never re-runs the normal suite.
+# when, and for which gateway. It runs every gateway nightly on develop and on every push to a
+# release branch. On a pull request from this repository it runs Stripe when the pull request
+# carries the "e2e-stripe" label or changes Stripe code, PayPal for "e2e-paypal" or PayPal code, and
+# both when it changes gateway code they share. A pull request from a fork never runs it, and adding
+# a label never re-runs the normal suite.
 
 on:
     schedule:
@@ -19,43 +21,56 @@ on:
 permissions: {}
 
 jobs:
-    # Whether the pull request changes gateway code. Not on a "labeled" event, where only the label
-    # that was added decides.
-    changes:
-        if: github.event_name == 'pull_request' && github.event.action != 'labeled' && github.event.pull_request.head.repo.full_name == github.repository
+    # Which gateway to run: stripe, paypal, gateways for both, or nothing. On a "labeled" event only
+    # the label that was added decides, so adding e2e-paypal does not run Stripe again.
+    plan:
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         permissions:
             pull-requests: read
         outputs:
-            gateway: ${{ steps.files.outputs.gateway }}
+            gateway: ${{ steps.plan.outputs.gateway }}
         steps:
-            -   id: files
+            -   id: plan
                 env:
                     GH_TOKEN: ${{ github.token }}
                     GH_REPO: ${{ github.repository }}
+                    EVENT: ${{ github.event_name }}
+                    ACTION: ${{ github.event.action }}
                     PR: ${{ github.event.pull_request.number }}
+                    LABEL: ${{ github.event.label.name }}
+                    LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+                    STRIPE: '^(src/PaymentGateways/(Gateways/)?Stripe/|includes/gateways/stripe/|tests/e2e-utils/stripe\.ts$|tests/e2e/stripe-sandbox\.spec\.ts$)'
+                    PAYPAL: '^(src/PaymentGateways/(Gateways/)?PayPalCommerce/|includes/gateways/paypal/|tests/e2e-utils/paypal\.ts$|tests/e2e/paypal-sandbox\.spec\.ts$)'
+                    SHARED: '^(src/PaymentGateways/|includes/gateways/|playwright\.config\.ts$)'
                 run: |
-                    files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')
-                    if grep -qE '^(src/PaymentGateways/|includes/gateways/|tests/e2e-utils/(stripe|paypal)\.ts$|tests/e2e/(stripe|paypal)-sandbox\.spec\.ts$|playwright\.config\.ts$)' <<< "$files"; then
-                        echo "gateway=true" >> "$GITHUB_OUTPUT"
+                    stripe=; paypal=
+                    if [ "$EVENT" != pull_request ]; then
+                        stripe=1; paypal=1
+                    elif [ "$ACTION" = labeled ]; then
+                        [ "$LABEL" = e2e-stripe ] && stripe=1
+                        [ "$LABEL" = e2e-paypal ] && paypal=1
+                    else
+                        labels=$(jq -r '.[]' <<< "$LABELS")
+                        grep -qx e2e-stripe <<< "$labels" && stripe=1
+                        grep -qx e2e-paypal <<< "$labels" && paypal=1
+                        files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')
+                        grep -qE "$STRIPE" <<< "$files" && stripe=1
+                        grep -qE "$PAYPAL" <<< "$files" && paypal=1
+                        grep -vE "$STRIPE|$PAYPAL" <<< "$files" | grep -qE "$SHARED" && stripe=1 && paypal=1
                     fi
+                    if [ -n "$stripe" ] && [ -n "$paypal" ]; then gateway=gateways
+                    elif [ -n "$stripe" ]; then gateway=stripe
+                    elif [ -n "$paypal" ]; then gateway=paypal
+                    else gateway=; fi
+                    echo "gateway=$gateway" >> "$GITHUB_OUTPUT"
 
     gateways:
-        needs: changes
-        # changes is skipped outside pull requests, so !cancelled() keeps this job from being skipped
-        # with it. A fork's pull request never gets here: its head repository is not this one.
-        if: >-
-            !cancelled() && (
-                github.event_name != 'pull_request' || (
-                    github.event.pull_request.head.repo.full_name == github.repository && (
-                        (github.event.action == 'labeled' && github.event.label.name == 'qa: gateway') ||
-                        (github.event.action != 'labeled' && (contains(github.event.pull_request.labels.*.name, 'qa: gateway') || needs.changes.outputs.gateway == 'true'))
-                    )
-                )
-            )
+        needs: plan
+        if: needs.plan.outputs.gateway != ''
         uses: ./.github/workflows/tests-e2e.yml
         with:
-            gateways: true
+            gateway: ${{ needs.plan.outputs.gateway }}
         secrets: inherit
         # What the called workflow's jobs ask for: reading the checkout, and the nightly report's
         # reading of the run and filing of issues.
