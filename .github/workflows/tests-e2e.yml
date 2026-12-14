@@ -346,6 +346,12 @@ jobs:
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
                     npm run "$SCRIPT" -- $SPECS
 
+            # A failing test writes error-context.md, a text snapshot of the page, even with recording
+            # off. A sandbox run's page can show a key, and this repository's artifacts are public.
+            -   name: Remove page snapshots from the sandbox run's results
+                if: failure() && inputs.gateway
+                run: find artifacts/test-results -name error-context.md -delete 2>/dev/null || true
+
             -   name: Upload artifacts on failure
                 uses: actions/upload-artifact@v7
                 if: failure()
