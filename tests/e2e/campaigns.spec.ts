@@ -1,7 +1,7 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from './utils/donation-form';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation} from './utils/donation';
+import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from '@givewp/e2e-utils/donation-form';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation} from '@givewp/e2e-utils/donation';
 import {
     chip,
     expectCell,
@@ -17,9 +17,9 @@ import {
     rowById,
     selectionBar,
     visitList,
-} from './utils/list-table';
-import {resetLayout, signedInAdminId} from './utils/user';
-import {saveUserMeta, wp} from './utils/wp-cli';
+} from '@givewp/e2e-utils/list-table';
+import {resetLayout, signedInAdminId} from '@givewp/e2e-utils/user';
+import {saveUserMeta, wp} from '@givewp/e2e-utils/wp-cli';
 
 const CAMPAIGNS = 'post_type=give_forms&page=give-campaigns';
 const CAMPAIGNS_REQUEST = /givewp\/v3\/campaigns\/list-table\?/;

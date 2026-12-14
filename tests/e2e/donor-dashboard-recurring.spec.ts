@@ -7,8 +7,8 @@ import {
     logInAsDonor,
     openRecurringDonations,
     readSubscription,
-} from './utils/donor-dashboard';
-import {failedCalls, restCallsAfter, watchRestCalls} from './utils/rest';
+} from '@givewp/e2e-utils/donor-dashboard';
+import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
 
 /**
  * The Recurring Donations tab of the donor dashboard, which the Recurring add-on registers.

@@ -1,9 +1,9 @@
 import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
-import {chooseOption} from './utils/async-select';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation} from './utils/donation';
-import {failedCalls, watchRestCalls} from './utils/rest';
-import {createStandaloneForm} from './utils/standalone-form';
+import {chooseOption} from '@givewp/e2e-utils/async-select';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation} from '@givewp/e2e-utils/donation';
+import {failedCalls, watchRestCalls} from '@givewp/e2e-utils/rest';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
 
 /**
  * A donation's details page: the Records tab that moves it to another form, and the Overview tab

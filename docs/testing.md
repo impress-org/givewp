@@ -147,20 +147,20 @@ screen that mounts a React app, one assertion each — and its job is to be poin
 core does not control, which is what the add-on plan below builds on. Screens with a spec file of
 their own are not repeated in it.
 
-Shared helpers live in `tests/e2e/utils/`. `utils/campaign.ts` creates a campaign over the v3 REST
+Shared helpers live in `tests/e2e-utils/`, the `@givewp/e2e-utils` package, which specs import as `@givewp/e2e-utils/<file>`. `e2e-utils/campaign.ts` creates a campaign over the v3 REST
 API and hands back the donation form that came with it, so a spec that needs a v3 form makes its own
-rather than depending on what a site already has. `utils/form.ts` reads and writes that form over
+rather than depending on what a site already has. `e2e-utils/form.ts` reads and writes that form over
 `givewp/v3/form/<id>` - the same route the builder saves through - which is how a donor-facing spec
-sets up the variation it needs without driving the builder to get there. `utils/donation-form.ts`
-holds the embed iframe locator and the steps every donating spec repeats. `utils/rest.ts` records the REST calls a page makes and
-asserts it reached the route it owns with nothing failing. `utils/legacy-form.ts` creates a v2 form
-and enables a gateway for it through `utils/wp-cli.ts`, because neither has a REST route: a v2 form
-is a post with protected meta, and GiveWP's settings are one option. `utils/donation.ts` records a
+sets up the variation it needs without driving the builder to get there. `e2e-utils/donation-form.ts`
+holds the embed iframe locator and the steps every donating spec repeats. `e2e-utils/rest.ts` records the REST calls a page makes and
+asserts it reached the route it owns with nothing failing. `e2e-utils/legacy-form.ts` creates a v2 form
+and enables a gateway for it through `e2e-utils/wp-cli.ts`, because neither has a REST route: a v2 form
+is a post with protected meta, and Give's settings are one option. `e2e-utils/donation.ts` records a
 completed test donation the same way, because the REST route that creates one wants a donor and no
 route creates a donor; the list and details specs use it so they do not drive the donate flow for each
-donation they need. `utils/subscription.ts` records a donor with a subscription and one renewal, for
-the screens that have to label a renewal. `utils/async-select.ts` picks an option from the admin's searchable dropdowns,
-whose options carry no `role=option`. `utils/list-table.ts` finds the rows, chips and popovers of the
+donation they need. `e2e-utils/subscription.ts` records a donor with a subscription and one renewal, for
+the screens that have to label a renewal. `e2e-utils/async-select.ts` picks an option from the admin's searchable dropdowns,
+whose options carry no `role=option`. `e2e-utils/list-table.ts` finds the rows, chips and popovers of the
 admin list screens and holds the list filter helpers their specs share. WP-CLI runs in the wp-env this
 checkout started, so those fixtures assume `WP_BASE_URL` points at it. Assert on that traffic rather than on
 rendered records: a wrong route, a missing nonce, or a response shape the client no longer unwraps
@@ -209,18 +209,25 @@ front of it, `--auto-port` picking something else — point the run at it:
 WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ```
 
+Over HTTPS with a certificate from a local CA, also point `NODE_EXTRA_CA_CERTS` at that CA's root
+certificate. The browser ignores certificate errors, but `RequestUtils` builds its own request
+context with no way to pass `ignoreHTTPSErrors`, so without it the login fails before any spec runs.
+The suite never turns Node's certificate check off, because the gateway helpers send sandbox secret
+keys to the processors' APIs from the same process. Add-on CI trusts its proxy's root certificate
+the same way (below). For Caddy's local CA on macOS:
+
+```bash
+NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Caddy/pki/authorities/local/root.crt" \
+    WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
+```
+
 ### Two things the setup handles for you
 
 - `@wordpress/e2e-test-utils-playwright` reads `WP_BASE_URL` from the environment once at module
   load and otherwise defaults to `http://localhost:8889`, wp-env's tests environment. The `baseURL`
   passed to `RequestUtils.setup()` never reaches it, so REST API discovery would go to 8889
-  regardless of what the rest of the suite targets. `tests/e2e/environment.ts` writes the resolved
+  regardless of what the rest of the suite targets. `tests/e2e-utils/environment.ts` writes the resolved
   URL back into `process.env` to keep the two in agreement.
-- `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a
-  self-signed local certificate fails the login before any spec runs — while the browser, which
-  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e/global-setup.ts` relaxes Node's
-  certificate check for local HTTPS runs only; CI talks to wp-env over plain HTTP with verification
-  on.
 - A WordPress install answering on the expected port is not necessarily the one under test. If
   another wp-env environment holds the port, every spec would run green against an unrelated site.
   `global-setup.ts` checks that the REST API exposes the `givewp/v3` namespace and fails with that
@@ -231,7 +238,7 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ### Writing tests
 
 Specs use `@wordpress/e2e-test-utils-playwright`, which supplies the `admin`, `page`, and
-`requestUtils` fixtures. `tests/e2e/global-setup.ts` logs in once and saves the session to
+`requestUtils` fixtures. `tests/e2e-utils/global-setup.ts` logs in once and saves the session to
 `artifacts/storage-states/admin.json`, so no spec pays for a login.
 
 Assertions should not depend on the site's data. CI runs against a fresh install; a developer runs
@@ -368,6 +375,27 @@ baseline file again from a fresh run on the branch.
 
 Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
 any error, with no baseline.
+
+### Using the helpers outside this suite
+
+`@givewp/e2e-utils` is a package so add-on repositories and give-qa can drive a Give site with
+the same fixtures and steps core uses, instead of copying them. It is not published to npm yet.
+Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks out Give, copies the
+add-on's specs into its `tests/e2e/`, and runs them with core's Playwright config, so they import
+`@givewp/e2e-utils/<file>` exactly as core's specs do and share core's `node_modules`. Run an
+add-on's specs locally the same way: copy them into a Give checkout's `tests/e2e/`.
+
+Add-on CI serves the site over HTTPS by default, at `https://localhost:8443`, because some gateways
+refuse plain HTTP: Square shows no card fields unless `is_ssl()`, and Authorize.net's Accept.js stops
+on an `http:` page. Caddy terminates TLS with its own local CA in front of wp-env, an mu-plugin gives
+WordPress that URL and trusts the proxy's scheme, and `NODE_EXTRA_CA_CERTS` makes Node trust Caddy's
+root certificate, so REST calls keep certificate checks on. WP-CLI fixtures do not go through the
+proxy. A caller that needs plain HTTP sets the workflow's `https` input to `false`.
+
+Three environment variables point the helpers at a site other than the one core's `.wp-env.json`
+starts: `WP_BASE_URL` for the browser and REST calls, `WP_ENV_CONFIG` for the wp-env config WP-CLI
+fixtures run through (give-qa writes one per stack, in `.sites/<stack>/.wp-env.json`; its port is
+used when `WP_BASE_URL` is not set), and `STORAGE_STATE_PATH` for the saved login.
 
 ## Add-on smoke tests in CI
 
