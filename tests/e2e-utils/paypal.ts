@@ -1,6 +1,7 @@
 import type {FrameLocator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
+import {requireEnv} from './environment';
 import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
@@ -36,19 +37,6 @@ const ACCOUNT_ERRORS_OPTION = 'give_paypal_commerce_sandbox_account_errors';
 const SETTINGS = ['gateways', 'gateways_v3', 'paypal_payment_field_type', 'test_mode'];
 
 /**
- * Whether the sandbox account is in the environment, for a spec's skip condition.
- *
- * @since TBD
- */
-export function hasPayPalSandbox(): boolean {
-    return Boolean(
-        process.env.GIVE_E2E_PAYPAL_CLIENT_ID &&
-            process.env.GIVE_E2E_PAYPAL_CLIENT_SECRET &&
-            process.env.GIVE_E2E_PAYPAL_MERCHANT_ID
-    );
-}
-
-/**
  * Saves the sandbox account as the site's connected PayPal Donations account, enables PayPal
  * Donations for v2 and v3 forms with its card fields, and puts the site in test mode. Returns
  * `restorePayPalSettings`, which puts back what it changed.
@@ -65,15 +53,11 @@ export function hasPayPalSandbox(): boolean {
  * @since TBD
  */
 export function connectPayPalSandbox(): () => void {
+    requireEnv(['GIVE_E2E_PAYPAL_CLIENT_ID', 'GIVE_E2E_PAYPAL_CLIENT_SECRET', 'GIVE_E2E_PAYPAL_MERCHANT_ID']);
+
     const clientId = process.env.GIVE_E2E_PAYPAL_CLIENT_ID ?? '';
     const clientSecret = process.env.GIVE_E2E_PAYPAL_CLIENT_SECRET ?? '';
     const merchantId = process.env.GIVE_E2E_PAYPAL_MERCHANT_ID ?? '';
-
-    if (!hasPayPalSandbox()) {
-        throw new Error(
-            'GIVE_E2E_PAYPAL_CLIENT_ID, GIVE_E2E_PAYPAL_CLIENT_SECRET and GIVE_E2E_PAYPAL_MERCHANT_ID must all be set.'
-        );
-    }
 
     wpEvalStdin(
         `<?php

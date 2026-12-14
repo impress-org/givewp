@@ -2,6 +2,7 @@ import type {Locator, Page} from '@playwright/test';
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {donationForm, expectReceipt, fillDonorDetails, waitForForm} from '@givewp/e2e-utils/donation-form';
+import {requireEnv} from '@givewp/e2e-utils/environment';
 import {createLegacyForm} from '@givewp/e2e-utils/legacy-form';
 import {latestDonationToForm, startLegacyDonation} from '@givewp/e2e-utils/legacy-donation';
 import {
@@ -9,7 +10,6 @@ import {
     enablePayPalStandard,
     fillPayPalCardFields,
     fillPayPalHostedFields,
-    hasPayPalSandbox,
     PAYPAL_COMMERCE,
     PAYPAL_STANDARD,
     restorePayPalSettings,
@@ -21,7 +21,8 @@ import {
  *
  * PayPal Donations takes the card in PayPal's own iframes, or the donor's approval in PayPal's popup,
  * the site creates and captures a PayPal order with the stored app credentials, and the donation
- * completes on the capture.
+ * completes on the capture. Those tests carry the @gateway tag, run with `npm run test:e2e:gateways`
+ * and fail without their sandbox accounts. PayPal Standard needs no account and runs in the default suite.
  */
 
 test.use({
@@ -37,12 +38,7 @@ test.use({
     screenshot: 'off',
 });
 
-test.describe('PayPal Donations', () => {
-    test.skip(
-        !hasPayPalSandbox(),
-        'Needs a PayPal sandbox business account in GIVE_E2E_PAYPAL_CLIENT_ID, GIVE_E2E_PAYPAL_CLIENT_SECRET and GIVE_E2E_PAYPAL_MERCHANT_ID.'
-    );
-
+test.describe('PayPal Donations', {tag: '@gateway'}, () => {
     test.beforeAll(() => {
         connectPayPalSandbox();
     });
@@ -103,10 +99,10 @@ test.describe('PayPal Donations', () => {
 
     // The PayPal button sends the donor to PayPal in a popup to log in and approve the payment.
     test.describe('with a PayPal buyer account', () => {
-        test.skip(
-            !process.env.GIVE_E2E_PAYPAL_BUYER_EMAIL || !process.env.GIVE_E2E_PAYPAL_BUYER_PASSWORD,
-            'Needs a PayPal sandbox buyer in GIVE_E2E_PAYPAL_BUYER_EMAIL and GIVE_E2E_PAYPAL_BUYER_PASSWORD.'
-        );
+        test.beforeAll(() => {
+            requireEnv(['GIVE_E2E_PAYPAL_BUYER_EMAIL', 'GIVE_E2E_PAYPAL_BUYER_PASSWORD']);
+        });
+
         test('New V3 Paypal Donations: pays a v3 form with the PayPal button', async ({page, requestUtils}) => {
             const {campaignId, formId} = await createCampaignWithForm(requestUtils);
 
