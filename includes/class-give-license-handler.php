@@ -205,6 +205,7 @@ if ( ! class_exists('Give_License') ) :
          *
          * @access public
          *
+         * @since TBD read only the legacy license, so add-ons constructing this on plugins_loaded no longer load translations before init.
          * @since 3.17.2 removed unused auto_updater_obj property assignment
          * @since  1.0
          *
@@ -246,7 +247,7 @@ if ( ! class_exists('Give_License') ) :
             $this->plugin_basename = plugin_basename($this->file);
 			$this->plugin_dirname   = dirname( plugin_basename( $this->file ) );
 			$this->item_shortname   = self::get_short_name( $this->item_name );
-			$this->license_data     = self::get_license_by_plugin_dirname( $this->plugin_dirname );
+			$this->license_data     = self::get_legacy_license_by_plugin_dirname( $this->plugin_dirname );
 			$this->version          = $_version;
 			$this->license          = ! empty( $this->license_data['license_key'] ) ? $this->license_data['license_key'] : '';
             $this->bundled_license = self::get_bundled_license($this->file);
@@ -579,12 +580,36 @@ if ( ! class_exists('Give_License') ) :
 		 *
 		 * @return array
 		 *
+		 * @since TBD move the legacy license lookup to get_legacy_license_by_plugin_dirname()
 		 * @since 4.19.0 look up Harbor features by catalog slug instead of plugin dirname, and prefer Harbor over an expired or inactive legacy license
          * @since 4.15.0 add support for Harbor unified licenses
 		 * @since  2.5.0
 		 * @access public
 		 */
 		public static function get_license_by_plugin_dirname( $plugin_dirname ) {
+			$license = self::get_legacy_license_by_plugin_dirname( $plugin_dirname );
+
+			// Fall back to Harbor feature availability when no valid legacy license is found.
+			if ( ( empty( $license ) || 'valid' !== $license['license'] ) && lw_harbor_is_feature_available( give( GetFeatureSlugByPluginDirname::class )( $plugin_dirname ) ) ) {
+				$license = [ 'license' => 'valid' ];
+			}
+
+			return $license;
+		}
+
+		/**
+		 * Get the legacy license stored for a plugin dirname, without the Harbor fallback.
+		 *
+		 * Add-ons construct Give_License on plugins_loaded. Resolving Harbor features that early
+		 * loads translations before init, so the constructor reads only the stored license.
+		 *
+		 * @since TBD
+		 *
+		 * @param string $plugin_dirname
+		 *
+		 * @return array
+		 */
+		private static function get_legacy_license_by_plugin_dirname( $plugin_dirname ) {
 			$license       = [];
 			$give_licenses = get_option( 'give_licenses', [] );
 
@@ -606,11 +631,6 @@ if ( ! class_exists('Give_License') ) :
 						}
 					}
 				}
-			}
-
-			// Fall back to Harbor feature availability when no valid legacy license is found.
-			if ( ( empty( $license ) || 'valid' !== $license['license'] ) && lw_harbor_is_feature_available( give( GetFeatureSlugByPluginDirname::class )( $plugin_dirname ) ) ) {
-				$license = [ 'license' => 'valid' ];
 			}
 
 			return $license;
