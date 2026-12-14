@@ -389,10 +389,9 @@ One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's s
 `qa-sandbox-nightly`, which holds the Give Connect sandbox account in the secrets
 `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`, `GIVE_E2E_STRIPE_SECRET_KEY` and `GIVE_E2E_STRIPE_ACCOUNT_ID`,
 and releases them to `develop` alone, so they never reach a branch nobody has reviewed. A nightly run
-on any other branch leaves this job out. Pull request and push runs get no keys at all, so the spec
-skips there. Until that spec is on the branch, Playwright finds no tests and the job fails. A
-missing secret fails it too, before anything runs, because the spec would otherwise skip every test
-and pass.
+on any other branch leaves this job out. Until that spec is on the branch, Playwright finds no tests
+and the job fails. A missing secret fails it too, before anything runs, because the spec would
+otherwise skip every test and pass.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue
