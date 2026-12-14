@@ -384,14 +384,22 @@ time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), a
 nightly. The nightly WordPress job is early warning only and can go red without failing the run.
 Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
 
-One more nightly job, `e2e (stripe sandbox)`, pays a donation through Stripe's sandbox with
-`tests/e2e/stripe-sandbox.spec.ts`. It is the only job that names an environment,
-`qa-sandbox-nightly`, which holds the Give Connect sandbox account in the secrets
-`GIVE_E2E_STRIPE_PUBLISHABLE_KEY`, `GIVE_E2E_STRIPE_SECRET_KEY` and `GIVE_E2E_STRIPE_ACCOUNT_ID`,
-and releases them to `develop` alone, so they never reach a branch nobody has reviewed. A nightly run
-on any other branch leaves this job out. Until that spec is on the branch, Playwright finds no tests
-and the job fails. A missing secret fails it too, before anything runs, because the spec would
-otherwise skip every test and pass.
+The gateway sandbox tests, the Playwright tests tagged `@gateway`, run apart from this suite in
+`.github/workflows/tests-e2e-gateways.yml`. It calls `tests-e2e.yml` with `gateways: true`, which
+runs one job, `e2e (gateway sandboxes)`, with `npm run test:e2e:gateways`. It is the only job that
+names an environment, so only it can read the sandbox secrets, `GIVE_E2E_STRIPE_*` and
+`GIVE_E2E_PAYPAL_*`. It runs:
+
+- nightly on `develop`, with the `qa-sandbox-nightly` environment, which serves `develop` alone;
+- on every push to a `release/**` branch, with `qa-sandbox-pr`;
+- on a pull request from this repository, with `qa-sandbox-pr`, when it carries the `qa: gateway`
+  label (adding the label starts a run) or changes gateway code: `src/PaymentGateways/`,
+  `includes/gateways/`, the Stripe and PayPal helpers and specs, or `playwright.config.ts`.
+
+A manual run uses `qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else.
+`qa-sandbox-pr` waits for a maintainer to approve each run. Pull requests from forks never run it,
+and adding a label never re-runs the normal suite. A missing secret fails the job before anything
+is built, and a branch without the `test:e2e:gateways` script fails it too.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue
