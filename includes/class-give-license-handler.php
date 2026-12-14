@@ -1112,6 +1112,7 @@ if ( ! class_exists('Give_License') ) :
 		 * @param array $plugin
 		 *
 		 * @return string
+		 * @since TBD Only link the Download button to the license server.
 		 * @since 4.19.1 Escape output.
 		 * @since 2.5.0
 		 */
@@ -1120,6 +1121,8 @@ if ( ! class_exists('Give_License') ) :
 			if ( ! $plugin ) {
 				return '';
 			}
+
+			$download_url = give_is_license_server_url( $plugin['DownloadURL'] ) ? $plugin['DownloadURL'] : '';
 
 			$is_license         = $plugin['License'] && ! empty( $plugin['License']['license_key'] );
 			$expires_timestamp  = $is_license ? strtotime( $plugin['License']['expires'] ) : '';
@@ -1165,10 +1168,10 @@ if ( ! class_exists('Give_License') ) :
 
 					printf(
 						'<%3$s class="give-button button button-secondary button-small" href="%1$s"%4$s><span class="dashicons dashicons-download"></span>%2$s</%3$s>',
-						esc_url( $plugin['DownloadURL'] ),
+						esc_url( $download_url ),
 						esc_html__( 'Download', 'give' ),
-						$is_license_expired || ! $plugin['DownloadURL'] ? 'button' : 'a',
-						$is_license_expired || ! $plugin['DownloadURL'] ? ' disabled' : ''
+						$is_license_expired || ! $download_url ? 'button' : 'a',
+						$is_license_expired || ! $download_url ? ' disabled' : ''
 					);
 					?>
 				</div>
