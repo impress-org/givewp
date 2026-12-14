@@ -84,6 +84,9 @@ CLAUDE.md
 postcss.config.js
 webpack.config.js
 webpack.mix.js
+jest.config.js
+jest.setup.ts
+playwright.config.ts
 docker-compose.yml
 wp-textdomain.js
 .wp-env.json
