@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Added additional verification to links that return donors to the site from recurring payment gateways.
+timestamp: 2026-12-11T15:51:32.000Z
