@@ -21,12 +21,9 @@ import {
  * stops matching the donation all show up here and nowhere else.
  *
  * It needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY
- * and GIVE_E2E_STRIPE_ACCOUNT_ID, and skips without the secret key.
+ * and GIVE_E2E_STRIPE_ACCOUNT_ID, and fails without them. The @gateway tag keeps it out of
+ * `npm run test:e2e`; `npm run test:e2e:gateways` runs it.
  */
-test.skip(
-    !process.env.GIVE_E2E_STRIPE_SECRET_KEY,
-    'Needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY and GIVE_E2E_STRIPE_ACCOUNT_ID; see docs/testing.md.'
-);
 
 test.use({
     // The donor is the public, not the admin the suite logs in as.
@@ -67,7 +64,7 @@ async function receiptFrame(page: Page): Promise<Frame> {
     return receipt!;
 }
 
-test.describe('Stripe Payment Element', () => {
+test.describe('Stripe Payment Element', {tag: '@gateway'}, () => {
     let campaignId: number;
     let formId: number;
 

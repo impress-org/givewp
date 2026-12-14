@@ -17,6 +17,7 @@
         "test:e2e": "playwright test --project=chromium",
         "test:e2e:ui": "playwright test --project=chromium --ui",
         "test:e2e:headed": "playwright test --project=headed",
+        "test:e2e:gateways": "playwright test --project=gateways",
         "test:unit:js": "wp-scripts test-unit-js",
         "packages-update": "wp-scripts packages-update",
         "plugin-zip": "wp-scripts plugin-zip"

@@ -1,5 +1,17 @@
+import {existsSync} from 'fs';
 import {defineConfig, devices} from '@playwright/test';
 import {STORAGE_STATE_PATH, WP_BASE_URL} from './tests/e2e-utils/environment';
+
+/*
+ * Gateway sandbox credentials can live in a gitignored .env.e2e (see .env.e2e.example). Node does not
+ * overwrite a variable the environment already has, so a value from the shell or CI wins.
+ */
+if (existsSync('.env.e2e')) {
+    process.loadEnvFile('.env.e2e');
+}
+
+// Tests that pay through a real gateway sandbox carry this tag and run only in the gateways project.
+const GATEWAY = /@gateway/;
 
 export default defineConfig({
     testDir: './tests/e2e',
@@ -30,11 +42,19 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome']},
         },
         {
             name: 'headed',
+            grepInvert: GATEWAY,
             use: {...devices['Desktop Chrome'], headless: false, launchOptions: {slowMo: 800}},
+        },
+        {
+            // Each test makes a real sandbox payment, so this runs in one browser only.
+            name: 'gateways',
+            grep: GATEWAY,
+            use: {...devices['Desktop Chrome']},
         },
     ],
 });
