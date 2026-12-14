@@ -14,17 +14,25 @@ import {isPluginActive, saveOptions, wp} from '@givewp/e2e-utils/wp-cli';
  */
 test.describe('GiveWP admin pages', () => {
     test('campaigns list table mounts', async ({page, admin}) => {
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-campaigns');
+        await test.step('Open the Campaigns list', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-campaigns');
+        });
 
-        await expect(page.locator('#give-admin-campaigns-root')).toBeVisible();
-        await expect(page.getByRole('heading', {level: 1, name: 'Campaigns'})).toBeVisible({timeout: 15_000});
+        await test.step('The Campaigns list shows', async () => {
+            await expect(page.locator('#give-admin-campaigns-root')).toBeVisible();
+            await expect(page.getByRole('heading', {level: 1, name: 'Campaigns'})).toBeVisible({timeout: 15_000});
+        });
     });
 
     test('donations list table mounts', async ({page, admin}) => {
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-payment-history');
+        await test.step('Open the Donations list', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-payment-history');
+        });
 
-        await expect(page.locator('#give-admin-donations-root')).toBeVisible();
-        await expect(page.getByRole('heading', {level: 1, name: 'Donations'})).toBeVisible({timeout: 15_000});
+        await test.step('The Donations list shows', async () => {
+            await expect(page.locator('#give-admin-donations-root')).toBeVisible();
+            await expect(page.getByRole('heading', {level: 1, name: 'Donations'})).toBeVisible({timeout: 15_000});
+        });
     });
 
     test('donors list table mounts', async ({page, admin}) => {
@@ -40,13 +48,17 @@ test.describe('GiveWP admin pages', () => {
     });
 
     test('settings page renders the general tab', async ({page, admin}) => {
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-settings');
+        await test.step('Open Settings', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-settings');
+        });
 
-        /*
-         * The legacy settings API renders this select, then chosen-js hides it behind its own
-         * markup, so assert it is in the DOM rather than visible.
-         */
-        await expect(page.locator('select#success_page')).toBeAttached();
+        await test.step('The General tab shows its fields', async () => {
+            /*
+             * The legacy settings API renders this select, then chosen-js hides it behind its own
+             * markup, so assert it is in the DOM rather than visible.
+             */
+            await expect(page.locator('select#success_page')).toBeAttached();
+        });
     });
 });
 
@@ -91,9 +103,13 @@ test.describe('Give admin pages raise no PHP errors', () => {
 
             const logEnd = debugLogEnd();
 
-            await screen.visit(page, admin);
+            await test.step(`Open the ${screen.name} page`, async () => {
+                await screen.visit(page, admin);
+            });
 
-            await expectNoGivewpErrors(admin, logEnd);
+            await test.step('No PHP errors are logged', async () => {
+                await expectNoGivewpErrors(admin, logEnd);
+            });
         });
     }
 });

@@ -25,10 +25,12 @@ test.describe('Donor dashboard', () => {
     test('front end reaches the login route', async ({page}) => {
         const calls = watchRestCalls(page);
 
-        await page.context().clearCookies();
-        await page.goto('/?give-embed=donor-dashboard');
+        await test.step('Open the donor dashboard signed out', async () => {
+            await page.context().clearCookies();
+            await page.goto('/?give-embed=donor-dashboard');
 
-        await expect(page.locator('#give-donor-dashboard')).toBeVisible();
+            await expect(page.locator('#give-donor-dashboard')).toBeVisible();
+        });
 
         /*
          * Email access and username login are separate settings and each renders its own form,
@@ -42,17 +44,21 @@ test.describe('Donor dashboard', () => {
             test.skip(true, 'Donor dashboard login is disabled on this site.');
         }
 
-        await loginForm.locator('input[type="text"]').fill('not-a-donor');
-        await loginForm.locator('input[type="password"]').fill('not-a-password');
-        await loginForm.getByRole('button', {name: 'Log in'}).click();
+        await test.step('Log in with a wrong username and password', async () => {
+            await loginForm.locator('input[type="text"]').fill('not-a-donor');
+            await loginForm.locator('input[type="password"]').fill('not-a-password');
+            await loginForm.getByRole('button', {name: 'Log in'}).click();
+        });
 
-        await expect(page.locator('.give-donor-dashboard__auth-modal-error')).toBeVisible();
+        await test.step('The dashboard shows a login error', async () => {
+            await expect(page.locator('.give-donor-dashboard__auth-modal-error')).toBeVisible();
 
-        /*
-         * The route reports a rejected login in the body at HTTP 200, so a status here means the
-         * request itself failed - a route that moved, or a nonce the embed template never supplied.
-         */
-        expect(failedCalls(await restCallsAfter(calls, '/give-api/v2/donor-dashboard/login'))).toEqual([]);
+            /*
+             * The route reports a rejected login in the body at HTTP 200, so a status here means the
+             * request itself failed - a route that moved, or a nonce the embed template never supplied.
+             */
+            expect(failedCalls(await restCallsAfter(calls, '/give-api/v2/donor-dashboard/login'))).toEqual([]);
+        });
     });
 });
 
@@ -85,39 +91,47 @@ test.describe('Donor dashboard logout', () => {
 
     for (const layout of LAYOUTS) {
         test(`logs the donor out from the ${layout.name} layout`, async ({page}) => {
-            await page.setViewportSize(layout.viewport);
+            await test.step('Log in as the donor', async () => {
+                await page.setViewportSize(layout.viewport);
 
-            await page.goto('/wp-login.php');
-            await page.locator('#user_login').fill(donor.username);
-            await page.locator('#user_pass').fill(donor.password);
-            await Promise.all([
-                page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php')),
-                page.locator('#wp-submit').click(),
-            ]);
+                await page.goto('/wp-login.php');
+                await page.locator('#user_login').fill(donor.username);
+                await page.locator('#user_pass').fill(donor.password);
+                await Promise.all([
+                    page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php')),
+                    page.locator('#wp-submit').click(),
+                ]);
+            });
 
-            await page.goto('/?give-embed=donor-dashboard');
+            await test.step(`Open the donor dashboard in the ${layout.name} layout`, async () => {
+                await page.goto('/?give-embed=donor-dashboard');
 
-            // The auth modal is absent before React mounts too, so the signed-in layout has to render first.
-            await expect(page.locator(`.give-donor-dashboard-${layout.name}-layout`)).toBeVisible();
-            await expect(page.locator('.give-donor-dashboard__auth-modal')).toHaveCount(0);
+                // The auth modal is absent before React mounts too, so the signed-in layout has to render first.
+                await expect(page.locator(`.give-donor-dashboard-${layout.name}-layout`)).toBeVisible();
+                await expect(page.locator('.give-donor-dashboard__auth-modal')).toHaveCount(0);
+            });
 
-            await layout.openMenu(page);
-            await page.locator('.give-donor-dashboard-logout').getByText('Logout').click();
+            await test.step('Log out and confirm', async () => {
+                await layout.openMenu(page);
+                await page.locator('.give-donor-dashboard-logout').getByText('Logout').click();
 
-            const dialog = page.getByRole('dialog', {name: 'Are you sure you want to logout?'});
-            await expect(dialog).toBeVisible();
+                const dialog = page.getByRole('dialog', {name: 'Are you sure you want to logout?'});
+                await expect(dialog).toBeVisible();
 
-            // After the logout response the app navigates to the page URL without the embed query.
-            const [logout] = await Promise.all([
-                page.waitForResponse((response) => response.url().includes('/give-api/v2/donor-dashboard/logout')),
-                page.waitForURL((url) => !url.searchParams.has('give-embed')),
-                dialog.getByRole('button', {name: 'Yes, logout'}).click(),
-            ]);
-            expect(logout.ok()).toBe(true);
+                // After the logout response the app navigates to the page URL without the embed query.
+                const [logout] = await Promise.all([
+                    page.waitForResponse((response) => response.url().includes('/give-api/v2/donor-dashboard/logout')),
+                    page.waitForURL((url) => !url.searchParams.has('give-embed')),
+                    dialog.getByRole('button', {name: 'Yes, logout'}).click(),
+                ]);
+                expect(logout.ok()).toBe(true);
+            });
 
-            // The session is gone once the dashboard asks the visitor to sign in again.
-            await page.goto('/?give-embed=donor-dashboard');
-            await expect(page.locator('.give-donor-dashboard__auth-modal')).toBeVisible();
+            await test.step('The dashboard asks the donor to log in again', async () => {
+                // The session is gone once the dashboard asks the visitor to sign in again.
+                await page.goto('/?give-embed=donor-dashboard');
+                await expect(page.locator('.give-donor-dashboard__auth-modal')).toBeVisible();
+            });
         });
     }
 });
@@ -139,33 +153,45 @@ test.describe('Donor dashboard email access', () => {
     });
 
     test('emails a donor a link that opens their dashboard', async ({page, requestUtils}) => {
-        const {formId} = await createCampaignWithForm(requestUtils);
-        // The route leaves the donor's email out unless an admin asks for it.
-        const {email} = await requestUtils.rest<{email: string}>({
-            path: `/givewp/v3/donations/${createDonation(formId)}`,
-            params: {includeSensitiveData: true},
+        const email = await test.step('Create a donation for a new donor', async () => {
+            const {formId} = await createCampaignWithForm(requestUtils);
+            // The route leaves the donor's email out unless an admin asks for it.
+            const {email} = await requestUtils.rest<{email: string}>({
+                path: `/givewp/v3/donations/${createDonation(formId)}`,
+                params: {includeSensitiveData: true},
+            });
+
+            return email;
         });
 
-        await page.goto('/?give-embed=donor-dashboard');
+        await test.step("Ask for an access link with the donor's email", async () => {
+            await page.goto('/?give-embed=donor-dashboard');
 
-        // The email access form is the one whose field is named email; the login form's is not.
-        const emailForm = page.locator('.give-donor-dashboard__auth-modal-form').filter({
-            has: page.locator('input[name="email"]'),
+            // The email access form is the one whose field is named email; the login form's is not.
+            const emailForm = page.locator('.give-donor-dashboard__auth-modal-form').filter({
+                has: page.locator('input[name="email"]'),
+            });
+            await emailForm.locator('input[name="email"]').fill(email);
+            await emailForm.getByRole('button', {name: 'Verify Email'}).click();
+            await expect(emailForm.getByRole('button', {name: 'Email Sent'})).toBeVisible();
         });
-        await emailForm.locator('input[name="email"]').fill(email);
-        await emailForm.getByRole('button', {name: 'Verify Email'}).click();
-        await expect(emailForm.getByRole('button', {name: 'Email Sent'})).toBeVisible();
 
-        const mail = await waitForMail(/^Please confirm your email/, email);
-        const link = mail.message.match(/href="([^"]*give_nl=[^"]*)"/)?.[1];
-        expect(link, 'The email should carry an access link').toBeTruthy();
+        const link = await test.step('The email with the access link arrives', async () => {
+            const mail = await waitForMail(/^Please confirm your email/, email);
+            const link = mail.message.match(/href="([^"]*give_nl=[^"]*)"/)?.[1];
+            expect(link, 'The email should carry an access link').toBeTruthy();
 
-        // The link leads to the dashboard page, which embeds the dashboard app signed in as the donor.
-        // The link sits in an HTML attribute, where WordPress writes an ampersand as either entity.
-        await page.goto(link.replace(/&amp;|&#038;/g, '&'));
+            return link;
+        });
 
-        const dashboard = page.frameLocator('iframe[name="give-embed-donor-profile"]');
-        await expect(dashboard.locator('.give-donor-dashboard-desktop-layout')).toBeVisible({timeout: 15_000});
-        await expect(dashboard.locator('.give-donor-dashboard__auth-modal')).toHaveCount(0);
+        await test.step('The link opens the donor dashboard signed in', async () => {
+            // The link leads to the dashboard page, which embeds the dashboard app signed in as the donor.
+            // The link sits in an HTML attribute, where WordPress writes an ampersand as either entity.
+            await page.goto(link.replace(/&amp;|&#038;/g, '&'));
+
+            const dashboard = page.frameLocator('iframe[name="give-embed-donor-profile"]');
+            await expect(dashboard.locator('.give-donor-dashboard-desktop-layout')).toBeVisible({timeout: 15_000});
+            await expect(dashboard.locator('.give-donor-dashboard__auth-modal')).toHaveCount(0);
+        });
     });
 });
