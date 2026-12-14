@@ -179,51 +179,49 @@ and no gateway that ships enabled does that. `legacy-donation-forms.spec.ts` pay
 `GIVEWP_ENABLE_TEST_OFFSITE_GATEWAY` is defined, which `.wp-env.json` does for the environment the
 suite runs against and nothing else should.
 
-### Paying through Stripe's sandbox
+### Gateway sandbox tests
 
-`stripe-sandbox.spec.ts` is the one spec that pays a real processor: a v3 form paid with Stripe's
-4242 test card in the Stripe Payment Element, through to a completed donation.
+A few specs pay through a real gateway's sandbox instead of Test Donation. They carry the
+`@gateway` tag and run only in the `gateways` Playwright project, so `npm run test:e2e` never lists
+them and never needs a key.
 
-Without the variables below the spec skips itself, so `npm run test:e2e` runs without any keys.
-CI does not pass them yet, so it skips there too.
+`npm run test:e2e:gateways` runs them, in Chrome only, since every test makes a real sandbox
+payment. A bare `npx playwright test` runs every project, the gateways one included. A test whose
+variables are missing fails with their names instead of skipping. CI does not run them yet.
 
-It needs a Stripe sandbox account connected through Give Connect, in three environment variables:
+The variables:
 
-- `GIVE_E2E_STRIPE_ACCOUNT_ID`: the connected account's id, `acct_...`.
+- `GIVE_E2E_STRIPE_ACCOUNT_ID`: the Stripe account connected through Give Connect, `acct_...`.
 - `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`: its test-mode publishable key, `pk_test_...`.
 - `GIVE_E2E_STRIPE_SECRET_KEY`: its test-mode access token, `sk_test_...` or `rk_test_...`.
 
-The spec refuses live keys. It takes a Give Connect account, not plain API keys, because that is how
-real sites connect and the only kind Stripe takes Give's platform fee on: Give adds the fee on
-unlicensed sites, and Stripe rejects it on a payment that is not made for a connected account.
+Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qa
+site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
 
-Any way of setting environment variables for the Playwright process works. With a site running (see
-"Running locally" below, or a give-qa site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using
-the helpers outside this suite"):
+1. Copy `.env.e2e.example` to `.env.e2e` at the repository root and fill it in. It is gitignored,
+   and `playwright.config.ts` loads it when it exists. A variable already set in the environment
+   wins over the file.
+2. Export them in your shell. Keys typed on a command line stay in your shell history, so prefer an
+   env file your shell loads, such as `set -a; . ~/give-e2e.env; set +a`, kept out of the repository.
+3. On the Give team, the values live in the 1Password vault `Give QA sandboxes`, and give-qa's
+   `sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in:
 
-```bash
-GIVE_E2E_STRIPE_ACCOUNT_ID=acct_... \
-GIVE_E2E_STRIPE_PUBLISHABLE_KEY=pk_test_... \
-GIVE_E2E_STRIPE_SECRET_KEY=sk_test_... \
-npm run test:e2e -- tests/e2e/stripe-sandbox.spec.ts
-```
+   ```bash
+   op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e:gateways
+   ```
 
-Keys typed on a command line stay in your shell history. An env file your shell loads avoids that,
-for example `set -a; . ~/give-e2e.env; set +a`. Keep that file out of the repository and never
-commit it.
+The helpers refuse live keys, and refuse to send a secret key to a processor with
+`NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS` instead,
+as "Running locally" describes.
 
-The Give team keeps these values in the 1Password vault `GiveWP QA sandboxes`, and give-qa's
-`sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in, `op run` fills them
-in:
+#### Stripe
 
-```bash
-op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e -- tests/e2e/stripe-sandbox.spec.ts
-```
+`stripe-sandbox.spec.ts` pays a v3 form with Stripe's 4242 test card in the Stripe Payment Element,
+through to a completed donation.
 
-`npm run test:e2e` runs the `chromium` project alone. A bare `npx playwright test` also runs the
-`headed` project, which makes a second real payment. The spec refuses to send the secret key to
-Stripe with `NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS`
-instead, as "Running locally" describes.
+It takes a Give Connect account, not plain API keys, because that is how real sites connect and the
+only kind Stripe takes Give's platform fee on: Give adds the fee on unlicensed sites, and Stripe
+rejects it on a payment that is not made for a connected account.
 
 `e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
 for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
