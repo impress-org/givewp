@@ -57,9 +57,9 @@ jobs:
         # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
         #
-        # The pull request job splits its tests over three shards, each with its own runner and its
+        # The pull request job splits its tests over five shards, each with its own runner and its
         # own site, since one site runs its tests one at a time. The e2e job below sums them up.
-        name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || matrix.shard && format('e2e (shard {0}/3)', matrix.shard) || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
+        name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || matrix.shard && format('e2e (shard {0}/5)', matrix.shard) || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
         # A push runs these checks only in givewp itself. A fork or other copy of the repository
         # still runs them on its pull requests, but a push there repeats checks givewp already ran.
         if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
@@ -76,7 +76,7 @@ jobs:
                 addons: ${{ fromJSON(inputs.gateway && '["pr"]' || (github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
                 # 0 means the job runs every test.
-                shard: ${{ fromJSON((!inputs.gateway && github.event_name != 'schedule' && (inputs.addons || 'pr') == 'pr' && (inputs.wordpress || 'latest') == 'latest') && '[1,2,3]' || '[0]') }}
+                shard: ${{ fromJSON((!inputs.gateway && github.event_name != 'schedule' && (inputs.addons || 'pr') == 'pr' && (inputs.wordpress || 'latest') == 'latest') && '[1,2,3,4,5]' || '[0]') }}
                 include: ${{ fromJSON((!inputs.gateway && (github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
@@ -347,7 +347,7 @@ jobs:
                     GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_MERCHANT_ID || '' }}
                     GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL || '' }}
                     GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD || '' }}
-                    SHARD: ${{ matrix.shard && format('--shard={0}/3', matrix.shard) || '' }}
+                    SHARD: ${{ matrix.shard && format('--shard={0}/5', matrix.shard) || '' }}
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
                     npm run "$SCRIPT" -- $SPECS $SHARD

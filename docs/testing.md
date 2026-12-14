@@ -297,7 +297,7 @@ or screenshot, because PayPal's popup shows the buyer's email.
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
 starts wp-env on the port in `.wp-env.json`, and runs the suite. On pull requests and pushes the
-suite is split over three shards (`--shard=1/3` and so on), each on its own runner with its own
+suite is split over five shards (`--shard=1/5` and so on), each on its own runner with its own
 site, because the tests on one site run one at a time. A job named `e2e`, which the branch ruleset
 requires, passes only when every shard does. Failure artifacts (screenshot, video, trace) upload
 on failure. Open a trace with `npx playwright show-trace <path to trace.zip>`.
