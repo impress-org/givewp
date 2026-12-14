@@ -208,7 +208,7 @@ jobs:
 
     # Records the release in Linear: a release in the shared Give continuous pipeline, holding the
     # Linear issues referenced since the previous release tag. Give and the add-ons share the pipeline
-    # and its key, each under its own version prefix. Skipped until the LINEAR_ACCESS_KEY secret exists.
+    # and its key, each under its own version prefix. A missing LINEAR_ACCESS_KEY fails the job visibly.
     # Its own job with continue-on-error, so a Linear outage never fails the deploy run. The action is
     # pinned to the last commit of stellarwp/plugin-toolbox#44; switch to @v1 once plugin-toolbox
     # publishes a release.
@@ -219,12 +219,8 @@ jobs:
         continue-on-error: true
         permissions:
             contents: read
-        env:
-            # The secrets context is not available in a step's `if`.
-            LINEAR_CONFIGURED: ${{ secrets.LINEAR_ACCESS_KEY != '' }}
         steps:
             -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@0c26b6840345dd602e80a9197bdc5d83d93f7840
-                if: env.LINEAR_CONFIGURED == 'true'
                 with:
                     access-key: ${{ secrets.LINEAR_ACCESS_KEY }}
                     version: ${{ needs.release.outputs.version }}
