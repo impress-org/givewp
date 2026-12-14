@@ -31,7 +31,7 @@ import {
  *
  * It needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY
  * and GIVE_E2E_STRIPE_ACCOUNT_ID, and fails without them. The @gateway tag keeps it out of
- * `npm run test:e2e`; `npm run test:e2e:gateways` runs it.
+ * `npm run test:e2e`; `npm run test:e2e:stripe` runs it.
  */
 
 test.use({
@@ -120,7 +120,7 @@ async function donateWithPaymentElement(
     return donation;
 }
 
-test.describe('Stripe Payment Element on v3 forms', {tag: '@gateway'}, () => {
+test.describe('Stripe Payment Element on v3 forms', {tag: ['@gateway', '@stripe']}, () => {
     for (const {ghostInspector, designId} of [
         {ghostInspector: 'V3 Classic - Stripe CC', designId: 'classic'},
         {ghostInspector: 'V3 Multi Step - Stripe CC', designId: 'multi-step'},
@@ -157,7 +157,7 @@ test.describe('Stripe Payment Element on v3 forms', {tag: '@gateway'}, () => {
     });
 });
 
-test.describe('Stripe card fields on v2 forms', {tag: '@gateway'}, () => {
+test.describe('Stripe card fields on v2 forms', {tag: ['@gateway', '@stripe']}, () => {
     for (const {ghostInspector, template, receipt} of [
         {ghostInspector: 'Classic Stripe CC', template: 'classic', receipt: '.give-receipt-classic'},
         {ghostInspector: 'Legacy Stripe CC', template: 'legacy', receipt: '#give_donation_receipt'},

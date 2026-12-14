@@ -21,7 +21,7 @@ import {
  *
  * PayPal Donations takes the card in PayPal's own iframes, or the donor's approval in PayPal's popup,
  * the site creates and captures a PayPal order with the stored app credentials, and the donation
- * completes on the capture. Those tests carry the @gateway tag, run with `npm run test:e2e:gateways`
+ * completes on the capture. Those tests carry the @gateway tag, run with `npm run test:e2e:paypal`
  * and fail without their sandbox accounts. PayPal Standard needs no account and runs in the default suite.
  */
 
@@ -38,7 +38,7 @@ test.use({
     screenshot: 'off',
 });
 
-test.describe('PayPal Donations', {tag: '@gateway'}, () => {
+test.describe('PayPal Donations', {tag: ['@gateway', '@paypal']}, () => {
     test.beforeAll(() => {
         connectPayPalSandbox();
     });
