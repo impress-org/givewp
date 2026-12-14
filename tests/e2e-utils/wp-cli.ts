@@ -61,6 +61,16 @@ function lastLine(output: string): string {
 }
 
 /**
+ * `value` as a PHP single-quoted string literal, in which only the backslash and the quote need
+ * escaping, for code passed to `wp()` or `wpEvalStdin()`.
+ *
+ * @since TBD
+ */
+export function phpString(value: string): string {
+    return `'${value.replace(/[\\']/g, '\\$&')}'`;
+}
+
+/**
  * Whether the plugin with this slug is active on the wp-env site.
  */
 export function isPluginActive(slug: string): boolean {

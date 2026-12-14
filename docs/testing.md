@@ -203,6 +203,11 @@ The variables:
 - `GIVE_E2E_STRIPE_ACCOUNT_ID`: the Stripe account connected through Give Connect, `acct_...`.
 - `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`: its test-mode publishable key, `pk_test_...`.
 - `GIVE_E2E_STRIPE_SECRET_KEY`: its test-mode access token, `sk_test_...` or `rk_test_...`.
+- `GIVE_E2E_PAYPAL_CLIENT_ID` and `GIVE_E2E_PAYPAL_CLIENT_SECRET`: the REST app credentials of a
+  PayPal sandbox business account that can take card payments.
+- `GIVE_E2E_PAYPAL_MERCHANT_ID`: that account's merchant id.
+- `GIVE_E2E_PAYPAL_BUYER_EMAIL` and `GIVE_E2E_PAYPAL_BUYER_PASSWORD`: a PayPal sandbox personal
+  account, which the PayPal button test logs in with at PayPal.
 
 Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qa
 site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
@@ -225,22 +230,38 @@ as "Running locally" describes.
 
 #### Stripe
 
-`stripe-sandbox.spec.ts` pays a v3 form with Stripe's 4242 test card in the Stripe Payment Element,
-through to a completed donation.
+`stripe-sandbox.spec.ts` pays v3 forms with Stripe's 4242 test card in the Stripe Payment Element,
+through to a completed donation, and v2 forms with Stripe's card fields and Stripe Checkout's modal.
 
 It takes a Give Connect account, not plain API keys, because that is how real sites connect and the
 only kind Stripe takes Give's platform fee on: Give adds the fee on unlicensed sites, and Stripe
 rejects it on a payment that is not made for a connected account.
 
 `e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
-for v3 forms, and puts every setting it changed back after the run. The keys never go on a command
+for v3 forms, and puts every setting it changed back after the run. Global setup puts them back too,
+for a run that was stopped before its cleanup. The keys never go on a command
 line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
 `wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
 which encrypts the secret key as the settings screen does. Nothing opens the Stripe settings screen,
 and the spec records no trace, because a trace keeps the page's HTML and the form carries the
 publishable key. Stripe cannot reach a local site, so the spec fetches the `payment_intent.succeeded`
 event from Stripe and posts it to the webhook listener itself; the listener fetches the event again
-with the site's own key before it completes the donation.
+with the site's own key before it completes the donation. The v2 card fields and Checkout modal
+confirm the PaymentIntent while the form submits, so they complete without the webhook.
+
+#### PayPal
+
+`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields, and a v3 form with
+the PayPal button.
+
+Its PayPal Standard test is the exception: it needs no account, carries no tag and runs in
+`npm run test:e2e`. It stops the donor at the hand-off to PayPal and checks what the site sent.
+
+`e2e-utils/paypal.ts` saves the account the way PayPal's onboarding does when it returns to the
+site, over `wpEvalStdin()` like the Stripe keys, because onboarding itself needs a person at PayPal's
+screens. Onboarding is also where the site learns the account's email, which every order names as
+its payee, so the helper reads it off an order it creates and never pays. The spec records no video
+or screenshot, because PayPal's popup shows the buyer's email.
 
 ### CI
 

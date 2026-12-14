@@ -1,7 +1,8 @@
-import type {APIRequestContext, FrameLocator} from '@playwright/test';
+import type {APIRequestContext, Frame, FrameLocator, Locator, Page} from '@playwright/test';
 import {expect} from '@wordpress/e2e-test-utils-playwright';
+import {testCardExpiry} from './donation-form';
 import {requireEnv} from './environment';
-import {CHECK_WRITE, wp, wpEvalStdin} from './wp-cli';
+import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
 
 /**
  * Pays through Stripe's sandbox with the Stripe Payment Element, the v3 forms' Stripe gateway.
@@ -15,14 +16,23 @@ import {CHECK_WRITE, wp, wpEvalStdin} from './wp-cli';
 
 export const STRIPE_PAYMENT_ELEMENT = 'stripe_payment_element';
 
-// The account slug the sandbox keys are saved under while a spec runs.
-const ACCOUNT = 'givewp_e2e_stripe_sandbox';
+// The v2 forms' Stripe gateways: card fields on the form, and the same card fields in Stripe Checkout's modal.
+export const STRIPE_CREDIT_CARD = 'stripe';
+export const STRIPE_CHECKOUT = 'stripe_checkout';
 
 // The site option holding the settings connectStripeSandbox() replaced, until the restore puts them back.
 const BACKUP_OPTION = 'givewp_e2e_stripe_sandbox_backup';
 
 // The Give settings connectStripeSandbox() changes.
-const SETTINGS = ['_give_stripe_get_all_accounts', '_give_stripe_default_account', 'gateways_v3', 'test_mode'];
+const SETTINGS = [
+    '_give_stripe_get_all_accounts',
+    '_give_stripe_default_account',
+    'gateways',
+    'gateways_v3',
+    'stripe_checkout_type',
+    'stripe_cc_fields_format',
+    'test_mode',
+];
 
 /**
  * The sandbox account from the environment: a Give Connect account's id, and its test-mode access
@@ -47,11 +57,6 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
     }
 
     return {publishableKey, secretKey, accountId};
-}
-
-// A PHP single-quoted string literal, in which only the backslash and the quote need escaping.
-function phpString(value: string): string {
-    return `'${value.replace(/[\\']/g, '\\$&')}'`;
 }
 
 /**
@@ -93,8 +98,8 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
 
 /**
  * Saves the sandbox account as the site's default Stripe account, enables the Stripe Payment Element
- * for v3 forms and puts the site in test mode. Returns a function that puts back the settings it
- * changed.
+ * for v3 forms and the card and Checkout gateways for v2 forms, and puts the site in test mode.
+ * Returns a function that puts back the settings it changed.
  *
  * The account is saved as a Give Connect account, the way `NewStripeAccountOnBoardingController`
  * saves one, because that is how real sites connect and the only kind Stripe takes Give's platform
@@ -106,6 +111,9 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
  * developer's own Stripe account never crosses to the test runner, and the restore needs no secret on
  * its command line. A backup left by an earlier run that never restored is kept, because it holds the
  * site's real settings and the current ones are this helper's.
+ *
+ * Stripe Checkout opens as a modal on the form, and the card fields are separate number, expiry and
+ * CVC fields, which are the defaults a site gets and what `fillStripeCardElement()` fills.
  *
  * @since TBD
  */
@@ -128,10 +136,10 @@ export function connectStripeSandbox(): () => void {
             }
 
             give_update_option('_give_stripe_get_all_accounts', [
-                '${ACCOUNT}' => [
+                ${phpString(accountId)} => [
                     'type' => 'connect',
                     'account_name' => 'E2E Stripe sandbox',
-                    'account_slug' => '${ACCOUNT}',
+                    'account_slug' => ${phpString(accountId)},
                     'account_email' => '',
                     'account_country' => '',
                     'account_id' => ${phpString(accountId)},
@@ -141,8 +149,11 @@ export function connectStripeSandbox(): () => void {
                     'test_publishable_key' => ${phpString(publishableKey)},
                 ],
             ]);
-            give_update_option('_give_stripe_default_account', '${ACCOUNT}');
+            give_update_option('_give_stripe_default_account', ${phpString(accountId)});
             give_update_option('gateways_v3', array_merge((array) give_get_option('gateways_v3', []), ['${STRIPE_PAYMENT_ELEMENT}' => 1]));
+            give_update_option('gateways', array_merge((array) give_get_option('gateways', []), ['${STRIPE_CREDIT_CARD}' => 1, '${STRIPE_CHECKOUT}' => 1]));
+            give_update_option('stripe_checkout_type', 'modal');
+            give_update_option('stripe_cc_fields_format', 'multi');
             give_update_option('test_mode', 'enabled');
         } catch (\\Throwable $e) {
             // The class and message only: a stack trace prints the arguments, and one of them is the key.
@@ -160,6 +171,11 @@ export function connectStripeSandbox(): () => void {
  * partway: with no backup saved there is nothing to restore. Global setup calls it too, for a run
  * that was stopped before its own cleanup. A write that fails keeps the backup.
  *
+ * The settings are written into `give_settings` directly, because give_update_option() deletes a key
+ * whose value is empty, so a saved 0 or '' would not come back. The backup holds them as they were
+ * stored, keys already encrypted, so that write keeps them exactly as saved: the filter that encrypts
+ * keys on save would swap a key it cannot decrypt for the readable sandbox key stored at the same slug.
+ *
  * @since TBD
  */
 export function restoreStripeSettings(): void {
@@ -168,13 +184,30 @@ export function restoreStripeSettings(): void {
         `${CHECK_WRITE}
         $backup = get_option('${BACKUP_OPTION}');
         if (is_array($backup)) {
+            $settings = (array) get_option('give_settings', []);
             foreach ($backup as $name => $saved) {
-                $checkWrite($saved ? give_update_option($name, $saved['value']) : give_delete_option($name), $name);
+                if ($saved) {
+                    $settings[$name] = $saved['value'];
+                } else {
+                    unset($settings[$name]);
+                }
             }
+            $asSaved = function () use ($settings) {
+                return $settings;
+            };
+            add_filter('pre_update_option_give_settings', $asSaved, PHP_INT_MAX);
+            $checkWrite(update_option('give_settings', $settings), 'give_settings');
+            remove_filter('pre_update_option_give_settings', $asSaved, PHP_INT_MAX);
             delete_option('${BACKUP_OPTION}');
         }`
     );
 }
+
+/**
+ * Stripe's public test cards: one that pays, and one the issuer declines.
+ */
+export const STRIPE_TEST_CARD = '4242 4242 4242 4242';
+export const STRIPE_DECLINED_CARD = '4000 0000 0000 0002';
 
 /**
  * Pays with Stripe's 4242 test card in the Payment Element, which renders in an iframe of Stripe's
@@ -198,8 +231,8 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
         await cardTab.click();
     }
 
-    await cardNumber.fill('4242 4242 4242 4242');
-    await stripe.locator('[name="expiry"]').fill(`12 / ${(new Date().getFullYear() + 5) % 100}`);
+    await cardNumber.fill(STRIPE_TEST_CARD);
+    await stripe.locator('[name="expiry"]').fill(testCardExpiry());
     await stripe.locator('[name="cvc"]').fill('123');
 
     /*
@@ -214,6 +247,74 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
     } else if (await postalCode.isVisible()) {
         await postalCode.fill('10001');
     }
+}
+
+/**
+ * Fills the card fields of a v2 form, the separate number, expiry and CVC fields Stripe.js mounts in
+ * an iframe each. `scope` is the form, or the Stripe Checkout modal that holds the same fields.
+ *
+ * @since TBD
+ */
+export async function fillStripeCardElement(
+    scope: FrameLocator | Page | Locator,
+    card: string = STRIPE_TEST_CARD
+): Promise<void> {
+    /*
+     * By title, not by the field that holds them: Stripe Link can add an iframe of its own to the card
+     * number field, and then "the iframe in that field" is two.
+     */
+    const fill = async (title: string, input: string, value: string) => {
+        const iframe = `iframe[title="${title}"]`;
+
+        /*
+         * Choosing the gateway can mount the fields again, and a value typed into an iframe that is
+         * being replaced is lost, so the form says the card is incomplete. Stripe marks the field's
+         * mount point complete once it accepts the value, so fill until it does.
+         */
+        await expect(async () => {
+            await scope.frameLocator(iframe).locator(`input[name="${input}"]`).fill(value);
+            await expect(scope.locator(`.StripeElement:has(${iframe})`)).toHaveClass(/StripeElement--complete/, {
+                timeout: 2_000,
+            });
+        }).toPass({timeout: 20_000});
+    };
+
+    await fill('Secure card number input frame', 'cardnumber', card);
+    await fill('Secure expiration date input frame', 'exp-date', testCardExpiry());
+    await fill('Secure CVC input frame', 'cvc', '123');
+
+    // Typed rather than filled: Stripe Checkout's modal enables its Donate button on the name field's keyup.
+    await scope.locator('input[name="card_name"]').pressSequentially('Ada Lovelace');
+}
+
+/**
+ * The frame the receipt rendered in.
+ *
+ * Stripe.js sends the donor on to the return URL from inside the form's iframe, so where the receipt
+ * renders depends on how it follows that URL. Look in every frame rather than assume one.
+ *
+ * @since TBD
+ */
+export async function receiptFrame(page: Page): Promise<Frame> {
+    let receipt: Frame | undefined;
+
+    await expect
+        .poll(
+            async () => {
+                for (const frame of page.frames()) {
+                    if (await frame.locator('.details-row--email-address').isVisible().catch(() => false)) {
+                        receipt = frame;
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+            {message: 'The donation receipt should show after Stripe confirms the payment', timeout: 60_000}
+        )
+        .toBe(true);
+
+    return receipt!;
 }
 
 /**
@@ -242,6 +343,41 @@ export async function deliverPaymentSucceededEvent(request: APIRequestContext, p
                 return Boolean(event);
             },
             {message: `Stripe should record payment_intent.succeeded for ${paymentIntentId}`, timeout: 30_000}
+        )
+        .toBe(true);
+
+    const response = await request.post('/?give-listener=stripe', {data: event});
+
+    expect(response.ok(), `The webhook listener answered ${response.status()}: ${await response.text()}`).toBe(true);
+}
+
+/**
+ * Delivers Stripe's `invoice.payment_succeeded` event for subscription `subscriptionId` to the site's
+ * webhook listener, which is what completes a Stripe subscription's first donation:
+ * `payment_intent.succeeded` does not. Looked up and posted the same way as
+ * `deliverPaymentSucceededEvent()`.
+ *
+ * @since TBD
+ */
+export async function deliverInvoicePaidEvent(request: APIRequestContext, subscriptionId: string): Promise<void> {
+    type InvoiceEvent = {
+        id: string;
+        data: {object: {subscription?: string; parent?: {subscription_details?: {subscription?: string}}}};
+    };
+    let event: InvoiceEvent | undefined;
+
+    await expect
+        .poll(
+            async () => {
+                const {data} = await stripeApi<{data: InvoiceEvent[]}>('events?type=invoice.payment_succeeded&limit=100');
+                // Newer Stripe API versions moved the subscription off the invoice and under its parent.
+                event = data.find(({data: {object}}) =>
+                    [object.subscription, object.parent?.subscription_details?.subscription].includes(subscriptionId)
+                );
+
+                return Boolean(event);
+            },
+            {message: `Stripe should record invoice.payment_succeeded for ${subscriptionId}`, timeout: 30_000}
         )
         .toBe(true);
 
