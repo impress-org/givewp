@@ -22,7 +22,7 @@ import {
  *
  * It needs a Stripe sandbox account in GIVE_E2E_STRIPE_PUBLISHABLE_KEY, GIVE_E2E_STRIPE_SECRET_KEY
  * and GIVE_E2E_STRIPE_ACCOUNT_ID, and fails without them. The @gateway tag keeps it out of
- * `npm run test:e2e`; `npm run test:e2e:gateways` runs it.
+ * `npm run test:e2e`; `npm run test:e2e:stripe` runs it.
  */
 
 test.use({
@@ -64,7 +64,7 @@ async function receiptFrame(page: Page): Promise<Frame> {
     return receipt!;
 }
 
-test.describe('Stripe Payment Element', {tag: '@gateway'}, () => {
+test.describe('Stripe Payment Element', {tag: ['@gateway', '@stripe']}, () => {
     let campaignId: number;
     let formId: number;
 

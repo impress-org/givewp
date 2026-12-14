@@ -185,8 +185,17 @@ A few specs pay through a real gateway's sandbox instead of Test Donation. They 
 `@gateway` tag and run only in the `gateways` Playwright project, so `npm run test:e2e` never lists
 them and never needs a key.
 
-`npm run test:e2e:gateways` runs them, in Chrome only, since every test makes a real sandbox
-payment. A bare `npx playwright test` runs every project, the gateways one included. A test whose
+Each also carries the tag of its gateway, and each gateway has its own script:
+
+```bash
+npm run test:e2e:stripe     # tests tagged @stripe
+npm run test:e2e:paypal     # tests tagged @paypal
+npm run test:e2e:gateways   # all of them
+```
+
+They run in Chrome only, since every test makes a real sandbox payment, and need only the variables
+of the gateway they pay through. A bare `npx playwright test` runs every project, the gateways one
+included. A test whose
 variables are missing fails with their names instead of skipping. CI does not run them yet.
 
 The variables:
@@ -207,7 +216,7 @@ site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside
    `sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in:
 
    ```bash
-   op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e:gateways
+   op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e:stripe
    ```
 
 The helpers refuse live keys, and refuse to send a secret key to a processor with
