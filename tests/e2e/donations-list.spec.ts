@@ -25,6 +25,7 @@ import {
     nextListRequest,
     popover,
     rowById,
+    searchFilterOptions,
     selectionBar,
     setTestMode,
     topOf,
@@ -610,7 +611,7 @@ test.describe('Donations list filters', () => {
 
         await visitList(page, admin, DONATIONS_LIST);
         await chip(page, 'Campaign').click();
-        await popover(page).getByRole('searchbox').fill(title);
+        await searchFilterOptions(page, title);
 
         const campaign = popover(page).getByRole('checkbox', {name: title, exact: true});
         await campaign.check();
