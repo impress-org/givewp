@@ -1,7 +1,11 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import type {Page} from '@playwright/test';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation} from '@givewp/e2e-utils/donation';
 import {createDonorAccount, deleteDonorAccount, DonorAccount} from '@givewp/e2e-utils/donor';
+import {skipUnlessMailIsCaught, waitForMail} from '@givewp/e2e-utils/mail';
 import {failedCalls, restCallsAfter, watchRestCalls} from '@givewp/e2e-utils/rest';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The donor dashboard, served on the front end at ?give-embed=donor-dashboard.
@@ -116,4 +120,52 @@ test.describe('Donor dashboard logout', () => {
             await expect(page.locator('.give-donor-dashboard__auth-modal')).toBeVisible();
         });
     }
+});
+
+/**
+ * Email access: a donor with no account asks for a link by email, and the link opens their dashboard.
+ * It is on by default and is the only way into the dashboard for a donor who never made an account.
+ */
+// Ports Ghost Inspector: "03 - Test Email Access", "04 - Check Email Access email (needs repair)"
+test.describe('Donor dashboard email access', () => {
+    test.use({storageState: {cookies: [], origins: []}});
+
+    test.beforeEach(() => {
+        skipUnlessMailIsCaught();
+        test.skip(
+            wp('eval', "echo (int) give_is_setting_enabled(give_get_option('email_access'));") !== '1',
+            'Email access is turned off on this site.'
+        );
+    });
+
+    test('emails a donor a link that opens their dashboard', async ({page, requestUtils}) => {
+        const {formId} = await createCampaignWithForm(requestUtils);
+        // The route leaves the donor's email out unless an admin asks for it.
+        const {email} = await requestUtils.rest<{email: string}>({
+            path: `/givewp/v3/donations/${createDonation(formId)}`,
+            params: {includeSensitiveData: true},
+        });
+
+        await page.goto('/?give-embed=donor-dashboard');
+
+        // The email access form is the one whose field is named email; the login form's is not.
+        const emailForm = page.locator('.give-donor-dashboard__auth-modal-form').filter({
+            has: page.locator('input[name="email"]'),
+        });
+        await emailForm.locator('input[name="email"]').fill(email);
+        await emailForm.getByRole('button', {name: 'Verify Email'}).click();
+        await expect(emailForm.getByRole('button', {name: 'Email Sent'})).toBeVisible();
+
+        const mail = await waitForMail(/^Please confirm your email/, email);
+        const link = mail.message.match(/href="([^"]*give_nl=[^"]*)"/)?.[1];
+        expect(link, 'The email should carry an access link').toBeTruthy();
+
+        // The link leads to the dashboard page, which embeds the dashboard app signed in as the donor.
+        // The link sits in an HTML attribute, where WordPress writes an ampersand as either entity.
+        await page.goto(link.replace(/&amp;|&#038;/g, '&'));
+
+        const dashboard = page.frameLocator('iframe[name="give-embed-donor-profile"]');
+        await expect(dashboard.locator('.give-donor-dashboard-desktop-layout')).toBeVisible({timeout: 15_000});
+        await expect(dashboard.locator('.give-donor-dashboard__auth-modal')).toHaveCount(0);
+    });
 });

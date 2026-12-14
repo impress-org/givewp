@@ -129,7 +129,9 @@ slow test with a worse failure message.
 **One spec file per screen**, named for the screen, holding everything that screen is covered for:
 `campaigns.spec.ts`, `donation-details.spec.ts`, `donation-forms.spec.ts`, `donations-list.spec.ts`,
 `donor-dashboard.spec.ts`, `donor-details.spec.ts`, `donors-list.spec.ts`, `form-builder.spec.ts`, `forms-list.spec.ts`,
-`legacy-donation-forms.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`, `tools-migrations.spec.ts`.
+`legacy-donation-forms.spec.ts`, `onboarding-wizard.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`,
+`tools-migrations.spec.ts`. `blocks-and-shortcodes.spec.ts` holds the front-end pages that show one block or
+shortcode each, and `roles.spec.ts` what each Give role reaches in wp-admin.
 The shared list filters follow the same rule: each screen's filter tests sit in that screen's file.
 
 A v3 donation form is two screens, not one: the form builder that edits it in wp-admin and the
@@ -178,6 +180,34 @@ and no gateway that ships enabled does that. `legacy-donation-forms.spec.ts` pay
 (Offsite), whose "offsite" page is the return route itself. It only registers when
 `GIVEWP_ENABLE_TEST_OFFSITE_GATEWAY` is defined, which `.wp-env.json` does for the environment the
 suite runs against and nothing else should.
+
+### Email and PHP errors
+
+wp-env has no mail server. `.wp-env.json` maps `tests/e2e-utils/mail-catcher.php` into the site's
+mu-plugins, which keeps each email in an option instead of sending it, and `e2e-utils/mail.ts` reads them
+back. A site without the file skips the email tests. Each test finds its own email by something only
+its donation has, such as the donor's address or the form's title, so nothing is cleared between tests.
+
+**`npm run env:start` catches all of the site's mail too**, since it uses the same `.wp-env.json`. The
+catcher answers `pre_wp_mail`, which returns before `phpmailer_init`, so an SMTP plugin or a Mailpit
+setup you point the site at receives nothing. To send mail again, set the constant in your
+`.wp-env.override.json` and restart wp-env; the email tests then skip:
+
+```json
+{"config": {"GIVEWP_E2E_SEND_MAIL": true}}
+```
+
+If your override maps a host folder over `wp-content/mu-plugins`, Docker creates an empty
+`givewp-e2e-mail-catcher.php` placeholder in that folder to mount the file onto. It is safe to ignore
+or delete; wp-env makes it again on the next start.
+
+A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns that off when it
+installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
+as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `e2e-utils/php-errors.ts`
+reads what was logged while a page rendered: with no add-ons active every new line fails the test;
+with add-ons (`E2E_ADDONS`) only Give's lines do, meaning lines from its files, the `give` text
+domain's too-early translation notice and its own deprecation notices. A database error fails the
+test either way. On a site that logs nowhere readable, only the page is checked, and the test notes that the log was not.
 
 ### Gateway sandbox tests
 
@@ -266,8 +296,11 @@ or screenshot, because PayPal's popup shows the buyer's email.
 ### CI
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
-starts wp-env on the port in `.wp-env.json`, and runs the suite. Failure artifacts (screenshot,
-video, trace) upload on failure. Open a trace with `npx playwright show-trace <path to trace.zip>`.
+starts wp-env on the port in `.wp-env.json`, and runs the suite. On pull requests and pushes the
+suite is split over five shards (`--shard=1/5` and so on), each on its own runner with its own
+site, because the tests on one site run one at a time. A job named `e2e`, which the branch ruleset
+requires, passes only when every shard does. Failure artifacts (screenshot, video, trace) upload
+on failure. Open a trace with `npx playwright show-trace <path to trace.zip>`.
 
 ### Running locally
 

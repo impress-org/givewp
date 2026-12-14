@@ -108,6 +108,9 @@ export async function applyFilter(
 
     await option.first().check();
     await page.keyboard.press('Escape');
+
+    // The popover stays mounted while it animates closed, so opening the next chip at once would find two.
+    await expect(popover(page)).toHaveCount(0);
 }
 
 /**

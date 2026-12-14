@@ -1,6 +1,9 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {createDonation} from '@givewp/e2e-utils/donation';
+import {rowWithText, visitList} from '@givewp/e2e-utils/list-table';
+import {debugLogEnd, expectNoGivewpErrors} from '@givewp/e2e-utils/php-errors';
+import {failedCalls, watchRestCalls} from '@givewp/e2e-utils/rest';
 import {createDonorWithRenewal} from '@givewp/e2e-utils/subscription';
 
 /**
@@ -31,5 +34,35 @@ test.describe('Donor details', () => {
         // The first donation and the renewal.
         await expect(transactions.getByText('Completed', {exact: true})).toHaveCount(2);
         await expect(transactions.getByText('Pending', {exact: true})).toHaveCount(0);
+    });
+
+    // Ports Ghost Inspector: "Check donor profile for errors"
+    test('opens from the donors list, and its Profile tab shows every section', async ({page, admin, requestUtils}) => {
+        const {formId} = await createCampaignWithForm(requestUtils);
+        // The route leaves the donor's email out unless an admin asks for it.
+        const {donorId, email} = await requestUtils.rest<{donorId: number; email: string}>({
+            path: `/givewp/v3/donations/${createDonation(formId)}`,
+            params: {includeSensitiveData: true},
+        });
+        const calls = watchRestCalls(page);
+        const logEnd = debugLogEnd();
+
+        await visitList(page, admin, 'post_type=give_forms&page=give-donors');
+        // The donors list has no ID column, so the row is found by the donor's address.
+        await rowWithText(page, email).locator(`a[href*="id=${donorId}"]`).first().click();
+
+        await expect(page).toHaveURL(new RegExp(`page=give-donors&id=${donorId}`));
+        await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByRole('heading', {name: 'Recent Transactions'})).toBeVisible({timeout: 15_000});
+
+        await page.getByRole('tab', {name: 'Profile'}).click();
+
+        for (const section of ['Personal Details', 'Email Address', 'Address']) {
+            await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
+        }
+        await expect(page.locator('#givewp-donor-upload-avatar')).toBeAttached();
+
+        expect(failedCalls(calls)).toEqual([]);
+        await expectNoGivewpErrors(admin, logEnd);
     });
 });

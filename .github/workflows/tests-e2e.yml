@@ -44,7 +44,7 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    e2e:
+    e2e-tests:
         # Which add-ons run next to core comes from impress-org/give-qa's catalog.yml. Pull requests
         # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
         # can, one job per kind, so a red job names a smaller set to look through. Legacy add-ons
@@ -56,7 +56,10 @@ jobs:
         # run, on the oldest WordPress readme.txt says is supported, as wordpress.yml does for
         # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
         # Nightly WordPress is early warning only: its job can go red without failing the run.
-        name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || ((matrix.addons == 'pr' && matrix.wordpress == 'latest') && 'e2e' || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress)) }}
+        #
+        # The pull request job splits its tests over five shards, each with its own runner and its
+        # own site, since one site runs its tests one at a time. The e2e job below sums them up.
+        name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || matrix.shard && format('e2e (shard {0}/5)', matrix.shard) || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
         # A push runs these checks only in givewp itself. A fork or other copy of the repository
         # still runs them on its pull requests, but a push there repeats checks givewp already ran.
         if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
@@ -72,6 +75,8 @@ jobs:
             matrix:
                 addons: ${{ fromJSON(inputs.gateway && '["pr"]' || (github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
                 wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
+                # 0 means the job runs every test.
+                shard: ${{ fromJSON((!inputs.gateway && github.event_name != 'schedule' && (inputs.addons || 'pr') == 'pr' && (inputs.wordpress || 'latest') == 'latest') && '[1,2,3,4,5]' || '[0]') }}
                 include: ${{ fromJSON((!inputs.gateway && (github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
@@ -342,19 +347,35 @@ jobs:
                     GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_MERCHANT_ID || '' }}
                     GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL || '' }}
                     GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD || '' }}
+                    SHARD: ${{ matrix.shard && format('--shard={0}/5', matrix.shard) || '' }}
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
-                    npm run "$SCRIPT" -- $SPECS
+                    npm run "$SCRIPT" -- $SPECS $SHARD
 
             -   name: Upload artifacts on failure
                 uses: actions/upload-artifact@v7
                 if: failure()
                 with:
-                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ inputs.gateway && format('-{0}', inputs.gateway) || '' }}
+                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ inputs.gateway && format('-{0}', inputs.gateway) || '' }}${{ matrix.shard && format('-shard{0}', matrix.shard) || '' }}
                     # Not all of artifacts/ - that directory also holds the storage state, which
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
                     retention-days: 7
+
+    # The branch ruleset requires a check named e2e. This job is it: green only when every E2E job
+    # above passed or was skipped.
+    e2e:
+        needs: e2e-tests
+        if: always()
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            -   name: Check the E2E jobs
+                env:
+                    RESULT: ${{ needs.e2e-tests.result }}
+                run: |
+                    echo "The E2E jobs finished with: $RESULT"
+                    [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
     # Files nightly failures where people already look: one open issue per nightly job, labelled
     # nightly-e2e. A red job opens its issue or comments on the open one; a job that is green again
@@ -362,7 +383,7 @@ jobs:
     # the titles of the failing tests, never log output. A manual nightly run only prints what it
     # would do, so trying the workflow from a branch never files anything.
     report:
-        needs: e2e
+        needs: e2e-tests
         if: always() && (github.event_name == 'schedule' || inputs.addons == 'nightly')
         runs-on: ubuntu-latest
         permissions:

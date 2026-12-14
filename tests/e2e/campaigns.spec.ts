@@ -2,6 +2,7 @@ import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {donationForm, expectReceipt, fillDonorDetails, payWithTestGateway, waitForForm} from '@givewp/e2e-utils/donation-form';
 import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
 import {createDonation} from '@givewp/e2e-utils/donation';
+import {editForm} from '@givewp/e2e-utils/form';
 import {
     chip,
     expectCell,
@@ -83,6 +84,91 @@ test.describe('Campaigns', () => {
         await fillDonorDetails(form);
         await form.getByRole('button', {name: 'Continue'}).click();
 
+        await payWithTestGateway(form);
+        await form.getByRole('button', {name: 'Donate now'}).click();
+
+        await expectReceipt(form, '$10.00');
+    });
+});
+
+/**
+ * What a fundraiser does with a campaign once it exists: archive it from its overview, and send donors
+ * to its page.
+ */
+// Ports Ghost Inspector: "Archiving a Campaign", "Donation on Campaign Page V3 Classic"
+test.describe('Campaign details', () => {
+    test('archives a campaign from its overview and moves it back to active', async ({page, admin, requestUtils}) => {
+        const {campaignId, title} = await createCampaignWithForm(requestUtils);
+
+        await admin.visitAdminPage('edit.php', `${CAMPAIGNS}&id=${campaignId}&tab=overview`);
+
+        // The build hashes the header's class names, so the badge is found from the title it sits beside.
+        const badge = page.getByRole('heading', {level: 1, name: title}).locator('xpath=following-sibling::div[1]');
+        await expect(badge).toHaveText('Active', {timeout: 15_000});
+
+        /*
+         * The menu button carries no label of its own, so it is found as the header's secondary
+         * button. The header renders it twice and shows one.
+         */
+        const menu = page.locator('header button.button-secondary').filter({visible: true});
+        const statusSaved = () =>
+            page.waitForResponse(
+                (response) =>
+                    response.url().includes(`/givewp/v3/campaigns/${campaignId}`) &&
+                    response.request().method() !== 'GET'
+            );
+
+        await menu.click();
+        await page.getByRole('link', {name: 'Archive Campaign'}).click();
+
+        let saved = statusSaved();
+        /*
+         * The page opens two identical confirmation dialogs, one over the other, wired to the same
+         * handler. The one on top is the last in the document.
+         */
+        await page.getByRole('button', {name: 'Archive campaign'}).last().click();
+        expect((await saved).ok(), 'Archiving the campaign should succeed').toBe(true);
+        await expect(badge).toHaveText('Archived');
+
+        // After a reload the badge reads what was stored, not what the page still holds.
+        await page.reload();
+        await expect(badge).toHaveText('Archived', {timeout: 15_000});
+
+        await menu.click();
+        saved = statusSaved();
+        await page.getByRole('link', {name: 'Move to Active'}).click();
+        expect((await saved).ok(), 'Moving the campaign back to active should succeed').toBe(true);
+        await expect(badge).toHaveText('Active');
+    });
+
+    test('the campaign page opens its classic form from the donate button and takes a donation', async ({
+        page,
+        requestUtils,
+    }) => {
+        const {campaignId, formId} = await createCampaignWithForm(requestUtils);
+
+        await editForm(requestUtils, formId, (form) => {
+            form.settings.designId = 'classic';
+        });
+
+        // A new campaign's page is a draft until the fundraiser publishes it.
+        const {pageId} = await requestUtils.rest<{pageId: number}>({path: `/givewp/v3/campaigns/${campaignId}`});
+        const campaignPage = await requestUtils.rest<{link: string}>({
+            method: 'POST',
+            path: `/wp/v2/pages/${pageId}`,
+            data: {status: 'publish'},
+        });
+
+        // Donors are not logged in, and a logged-in donor gets a prefilled email and a linked account.
+        await page.context().clearCookies();
+        await page.goto(campaignPage.link);
+
+        await page.getByRole('button', {name: 'Donate', exact: true}).click();
+
+        const form = donationForm(page);
+        await waitForForm(form);
+
+        await fillDonorDetails(form);
         await payWithTestGateway(form);
         await form.getByRole('button', {name: 'Donate now'}).click();
 

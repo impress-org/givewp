@@ -29,6 +29,24 @@ export type LegacyFormOptions = {
 };
 
 /**
+ * Two donation levels shown as buttons, a custom amount of at least $5, a $1,000 goal and the comment
+ * field: the parts of a v2 form its templates each draw their own way.
+ *
+ * @since TBD
+ */
+export const LEVELS_GOAL_AND_COMMENTS: LegacyFormOptions = {
+    levels: [10, 25],
+    meta: {
+        _give_custom_amount: 'enabled',
+        _give_custom_amount_range: {minimum: '5.000000', maximum: '999999.990000'},
+        _give_goal_option: 'enabled',
+        _give_goal_format: 'amount',
+        _give_set_goal: '1000.000000',
+        _give_donor_comment: 'enabled',
+    },
+};
+
+/**
  * Creates a published v2 form and returns its title and id: by default on the multi-step (Sequoia)
  * template with one set amount.
  *
