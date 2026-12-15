@@ -280,6 +280,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix - Resolved an issue where sites with Give add-ons logged a translation loading notice on every admin page
 * Fix - Restricted webhook setup after connecting a Stripe account to the newly connected account, so a webhook endpoint an admin disabled on another connected account stays disabled
 * Tweak - Reworded the Stripe webhook setup dialog to separate each account name from its status message, to say "This sets up" instead of "This set up", and to mention added events only when events were added.
+* Fix - Resolved an issue where sites with older Give payment gateway add-ons, such as Moneris, logged a translation loading notice on every page
 
 = [4.21.0.2] 2026-12-15 =
 
