@@ -282,13 +282,24 @@ confirm the PaymentIntent while the form submits, so they complete without the w
 Tests tagged `@webhook` change something at Stripe, such as a refund made in Stripe, and wait for
 Stripe's own event to reach the site. They skip unless `GIVE_E2E_STRIPE_WEBHOOKS` is set, which says
 the Stripe CLI is forwarding the account's events to the site's listener. The listener trusts only
-the event id and checks no signature, so the CLI's signing secret is not needed. Locally, with the
-same key in `STRIPE_API_KEY` (the CLI reads it there, so it stays off the command line):
+the event id and checks no signature, so the CLI's signing secret is not needed. Locally, start the
+forwarder in one terminal, with the same key in `STRIPE_API_KEY` (the CLI reads it there, so it stays
+off the command line), and the events Give subscribes an endpoint to (`WebhookTarget::REQUIRED_EVENTS`;
+`tests-e2e.yml` has the list):
 
 ```bash
-stripe listen --forward-to 'http://localhost:8888/?give-listener=stripe'
+stripe listen --events charge.refunded,payment_intent.succeeded,invoice.payment_succeeded \
+    --forward-to 'http://localhost:8888/?give-listener=stripe'
+```
+
+Once it prints `Ready!`, run the tests in a second terminal:
+
+```bash
 GIVE_E2E_STRIPE_WEBHOOKS=1 npm run test:e2e:stripe
 ```
+
+With the forwarder on, the other Stripe tests wait for Stripe's events to complete their donations
+instead of posting the events themselves.
 
 #### PayPal
 

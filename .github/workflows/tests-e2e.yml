@@ -334,8 +334,9 @@ jobs:
             # posts each to the site's listener, which fetches the event from Stripe again by its id
             # before acting on it, and checks no signature. GIVE_E2E_STRIPE_WEBHOOKS then turns on the
             # @webhook tests. The CLI is a pinned release checked against its SHA-256, and reads the
-            # key from STRIPE_API_KEY, never its command line. Its log carries the session's signing
-            # secret, so a failure prints the log with that taken out.
+            # key from STRIPE_API_KEY, never its command line. It forwards the events Give subscribes
+            # a live site's endpoint to, WebhookTarget::REQUIRED_EVENTS. Its log carries the session's
+            # signing secret, so a failure prints the log with that taken out.
             -   name: Forward Stripe webhooks to the site
                 if: inputs.gateway == 'stripe' || inputs.gateway == 'gateways'
                 env:
@@ -343,6 +344,7 @@ jobs:
                     STRIPE_CLI_TELEMETRY_OPTOUT: '1'
                     STRIPE_CLI_VERSION: 1.56.4
                     STRIPE_CLI_SHA256: d0e3f0d3dcdd079cf5aa50358bac476da40d990b52b33bde7c714ee876abac2b
+                    EVENTS: checkout.session.completed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.processing,charge.refunded,invoice.payment_succeeded,invoice.payment_failed,customer.subscription.created,customer.subscription.deleted,customer.subscription.updated,customer.subscription.resumed,customer.subscription.paused
                 run: |
                     archive="$RUNNER_TEMP/stripe-cli.tar.gz"
                     curl -fsSL --retry 3 -o "$archive" "https://github.com/stripe/stripe-cli/releases/download/v$STRIPE_CLI_VERSION/stripe_${STRIPE_CLI_VERSION}_linux_x86_64.tar.gz"
@@ -351,7 +353,7 @@ jobs:
 
                     port=$(jq -r '.port // 8888' .wp-env.json)
                     log="$RUNNER_TEMP/stripe-listen.log"
-                    "$RUNNER_TEMP/stripe" listen --forward-to "http://localhost:$port/?give-listener=stripe" > "$log" 2>&1 &
+                    "$RUNNER_TEMP/stripe" listen --events "$EVENTS" --forward-to "http://localhost:$port/?give-listener=stripe" > "$log" 2>&1 &
                     echo $! > "$RUNNER_TEMP/stripe-listen.pid"
 
                     for _ in $(seq 60); do

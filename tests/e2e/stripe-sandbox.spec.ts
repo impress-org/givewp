@@ -124,12 +124,24 @@ async function donateWithPaymentElement(
     });
 
     await test.step("Stripe's payment event completes the donation", async () => {
-        await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
-
-        const completed = await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`});
+        /*
+         * With Stripe's events forwarded, the event arrives by itself, and waiting for it means no late
+         * copy of it lands after the test has moved on.
+         */
+        if (!STRIPE_WEBHOOKS_FORWARDED) {
+            await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
+        }
 
         // A completed donation is stored with the status "publish".
-        expect(completed.status).toBe('publish');
+        await expect
+            .poll(
+                async () =>
+                    (
+                        await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`})
+                    ).status,
+                {message: 'The donation should complete once payment_intent.succeeded arrives', timeout: 60_000}
+            )
+            .toBe('publish');
     });
 
     return donation;
@@ -183,6 +195,9 @@ test.describe('Stripe Payment Element on v3 forms', {tag: ['@gateway', '@stripe'
  */
 test.describe('Stripe webhooks', {tag: ['@gateway', '@stripe', '@webhook']}, () => {
     test.skip(!STRIPE_WEBHOOKS_FORWARDED, STRIPE_WEBHOOKS_SKIP_REASON);
+
+    // A donation, then a wait of up to a minute for each event Stripe sends.
+    test.setTimeout(180_000);
 
     test('marks a donation refunded when it is refunded in Stripe', async ({page, request, requestUtils}) => {
         const donation = await donateWithPaymentElement(page, request, requestUtils, 'classic');
