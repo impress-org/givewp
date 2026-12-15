@@ -41,7 +41,7 @@ class CreatedAtColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared date formatter.
+     * @since 4.21.0 Format with the shared date formatter.
      * @since 4.13.0 updated the date format
      *
      * @since 2.24.0
@@ -56,7 +56,7 @@ class CreatedAtColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -66,7 +66,7 @@ class CreatedAtColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

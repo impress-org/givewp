@@ -19,7 +19,7 @@ use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\TestTraits\SwitchesNumberSeparators;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class DonorColumnsFormattingTest extends TestCase
 {
@@ -27,7 +27,7 @@ class DonorColumnsFormattingTest extends TestCase
     use SwitchesNumberSeparators;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -51,7 +51,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -67,7 +67,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRevenueFollowsTheBrowserLocaleWhenAutoFormatIsOn(): void
     {
@@ -82,7 +82,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRevenueFollowsSiteSettingsWhenAutoFormatIsOff(): void
     {
@@ -93,7 +93,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationCountIsACount(): void
     {
@@ -105,7 +105,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationCountFollowsTheLocale(): void
     {
@@ -122,7 +122,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDateCreatedNoLongerUsesAFixedPattern(): void
     {
@@ -139,7 +139,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonorWithoutDonationsShowsTheDash(): void
     {
@@ -155,7 +155,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLatestDonationUsesTheSharedDateShape(): void
     {
@@ -172,7 +172,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLatestDonationRawValueAddsNoQuery(): void
     {
@@ -190,7 +190,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLatestDonationReadsThePageDataWithoutQuerying(): void
     {
@@ -224,7 +224,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testPageDataGivesTheSameValuesAsTheSingleDonorQuery(): void
     {
@@ -242,7 +242,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function createDonation(Donor $donor, string $date, DonationStatus $status): Donation
     {
@@ -254,7 +254,7 @@ class DonorColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonorCellEscapesTheNameAndEmail(): void
     {

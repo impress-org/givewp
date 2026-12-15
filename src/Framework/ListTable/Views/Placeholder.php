@@ -5,14 +5,14 @@ namespace Give\Framework\ListTable\Views;
 /**
  * The placeholder for a list table cell that has no value.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class Placeholder
 {
     /**
      * A dash that sighted users see and screen readers replace with the label.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $label What is missing, for example "No amount".
      */

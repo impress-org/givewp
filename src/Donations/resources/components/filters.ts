@@ -13,8 +13,8 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  *
  * Call it at module level or memoize the result: a new array on every render recomputes what depends on it.
  *
- * @since TBD Say that a name matches the first or the last name and that an email needs the @ sign.
- * @since TBD
+ * @since 4.21.0 Say that a name matches the first or the last name and that an email needs the @ sign.
+ * @since 4.21.0
  */
 export function donationFilters({
     recurringDonationsEnabled,
@@ -101,7 +101,7 @@ export function donationFilters({
 /**
  * The Donations list filters for this site, built once.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const donationsFilters: FilterDeclaration[] = donationFilters({
     recurringDonationsEnabled: Boolean(window.GiveDonations?.recurringDonationsEnabled),

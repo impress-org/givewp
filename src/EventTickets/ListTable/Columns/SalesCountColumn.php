@@ -20,7 +20,7 @@ class SalesCountColumn extends ModelColumn
     /**
      * Data loaded here, one event at a time, when the list table has no page data.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, EventsDataRepository>
      */
@@ -49,7 +49,7 @@ class SalesCountColumn extends ModelColumn
     /**
      * @inheritDoc
      *
-     * @since TBD Read the sold count and the capacity from the page data, and write both numbers in the browser's language.
+     * @since 4.21.0 Read the sold count and the capacity from the page data, and write both numbers in the browser's language.
      * @since 4.19.1 Add translators comments.
      * @since 3.6.0
      *
@@ -75,7 +75,7 @@ class SalesCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -85,7 +85,7 @@ class SalesCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *
@@ -99,7 +99,7 @@ class SalesCountColumn extends ModelColumn
     /**
      * The page data, or data for this event alone when the column is used without page data.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function dataFor(Event $event): EventsDataRepository
     {

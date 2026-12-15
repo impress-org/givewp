@@ -21,7 +21,6 @@ export default function CampaignComments({
         addQueryArgs(`/givewp/v3/campaigns/${attributes?.campaignId}/comments`, {
             id: attributes?.campaignId,
             perPage: attributes?.commentsPerPage,
-            anonymous: attributes?.showAnonymous,
         }),
         (url) => apiFetch({path: url})
     );

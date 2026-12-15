@@ -9,12 +9,12 @@ use Give\Framework\QueryBuilder\QueryBuilder;
 /**
  * Donation forms that are published, draft, pending or private. A draft form has a "(Draft)" suffix.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class FormFilterOptions extends AbstractFilterOptionSource
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function currentUserCanView(): bool
     {
@@ -22,7 +22,7 @@ class FormFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function query(): QueryBuilder
     {
@@ -32,7 +32,7 @@ class FormFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function idColumn(): string
     {
@@ -40,7 +40,7 @@ class FormFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function labelColumn(): string
     {
@@ -48,7 +48,7 @@ class FormFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function selectColumns(QueryBuilder $query): QueryBuilder
     {
@@ -56,7 +56,7 @@ class FormFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function optionLabel(string $label, object $row): string
     {

@@ -184,7 +184,7 @@ class Page
     }
 
     /**
-     * @since TBD Skip the redirect in WP-CLI and keep it for the first browser visit.
+     * @since 4.20.0.2 Skip the redirect in WP-CLI and keep it for the first browser visit.
      */
     public function redirect()
     {

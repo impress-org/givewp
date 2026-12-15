@@ -6,14 +6,14 @@ use Give\Helpers\AdminMenuIcon;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class AdminMenuIconTest extends TestCase
 {
     /**
      * WordPress only paints an icon with the admin color scheme when it is a base64 SVG data URI.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDataUriIsABase64Svg()
     {
@@ -29,7 +29,7 @@ class AdminMenuIconTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGiveFormsPostTypeUsesTheIcon()
     {

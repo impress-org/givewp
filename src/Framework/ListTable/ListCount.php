@@ -10,14 +10,14 @@ use WP_REST_Response;
  * `withCount=false` skips the total, and `<route>/count` answers it with the same filters.
  * The rows never depend on the total, so a slow count cannot hide data.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListCount
 {
     /**
      * The REST argument that turns the total off for a rows request.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, array<string, mixed>>
      */
@@ -36,7 +36,7 @@ class ListCount
     /**
      * Whether the response must carry the total. True unless the request sent withCount=false.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function isRequested(WP_REST_Request $request): bool
     {
@@ -47,7 +47,7 @@ class ListCount
      * How many rows a page read asks for: one more than the page when the total is skipped, to
      * see whether another page follows.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function limit(WP_REST_Request $request): int
     {
@@ -57,7 +57,7 @@ class ListCount
     /**
      * Drops the extra row a page read asked for.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{0: array, 1: bool} the rows of the page and whether another page follows
      */
@@ -75,7 +75,7 @@ class ListCount
     /**
      * The totals part of a response.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{totalItems: int, totalPages: int}
      */
@@ -90,7 +90,7 @@ class ListCount
     /**
      * The response of the count route.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function response(int $total, WP_REST_Request $request): WP_REST_Response
     {

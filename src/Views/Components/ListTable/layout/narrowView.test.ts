@@ -77,6 +77,8 @@ describe('toNarrowView', () => {
     it('puts the ID in the badge', () => {
         expect(narrow.fields).toEqual(['status', 'createdAt', 'id']);
         expect((narrow as {layout: {badgeFields: string[]}}).layout.badgeFields).toEqual(['id']);
+        // One card per row at every narrow width.
+        expect((narrow as {layout: {previewSize: number}}).layout.previewSize).toBe(782);
     });
 
     it('has no badge without an ID column', () => {

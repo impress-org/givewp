@@ -13,7 +13,7 @@ const donorsApi = new ListTableApi(window.GiveDonors);
 const deleteLabel = __('Delete', 'give');
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 type DeleteDonorsDialogProps = ListTableActionDialogProps & {
     onDelete: (ids: string[], deleteDonationsAndRecords: boolean) => Promise<unknown>;
@@ -22,7 +22,7 @@ type DeleteDonorsDialogProps = ListTableActionDialogProps & {
 /**
  * Deletes the chosen donors, and their donations and records unless the admin unticks that.
  *
- * @since TBD Controlled checkbox in place of reading the old confirm dialog's markup.
+ * @since 4.21.0 Controlled checkbox in place of reading the old confirm dialog's markup.
  */
 function DeleteDonorsDialog({items, onClose, onDelete, ...context}: DeleteDonorsDialogProps) {
     const [deleteDonationsAndRecords, setDeleteDonationsAndRecords] = useState(true);
@@ -59,7 +59,7 @@ function DeleteDonorsDialog({items, onClose, onDelete, ...context}: DeleteDonors
 /**
  * Donor actions: "Edit" inline, "Delete" in the row menu and the selection bar.
  *
- * @since TBD Declare the actions as data for the list engine; Delete serves rows and selections.
+ * @since 4.21.0 Declare the actions as data for the list engine; Delete serves rows and selections.
  */
 export const donorsRowActions: ListTableRowAction[] = [
     {

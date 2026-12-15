@@ -8,7 +8,7 @@ use Throwable;
 /**
  * The one way list tables write a count.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class CountFormatter
 {
@@ -16,7 +16,7 @@ final class CountFormatter
      * Writes the number for the given locale, which is the browser's language when the list screen asks. With
      * no locale, or without the PHP intl extension, it is WordPress's own format.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int|float|string $value
      */

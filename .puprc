@@ -17,14 +17,10 @@
     "checks": {
         "tbd": {
             "dirs": [
-                "src",
-                "includes",
-                "blocks",
-                "templates",
-                "assets/src",
-                "tests"
+                "."
             ],
-            "skip_directories": "bin|build|vendor|node_modules|.git|.github|bats"
+            "skip_directories": "bin|build|vendor|node_modules|.git|.github|bats|languages|changelog",
+            "skip_files": ".min.css|.min.js|.map.js|.css|.png|.jpg|.jpeg|.svg|.gif|.ico|.md|.txt|.json|.lock|.xml"
         }
     },
     "paths": {

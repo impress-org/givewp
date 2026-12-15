@@ -32,7 +32,7 @@ class DonationsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Write the count in the browser's language.
+     * @since 4.21.0 Write the count in the browser's language.
      * @since 4.0.0
      *
      * @param Campaign $model
@@ -57,7 +57,7 @@ class DonationsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -67,7 +67,7 @@ class DonationsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

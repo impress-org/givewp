@@ -6,12 +6,12 @@ use Give\Tests\TestCase;
 use Give\Uninstall\Actions\GetGiveTableNames;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class GetGiveTableNamesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testItListsGiveWPTablesAndLeavesTablesOfOtherPlugins()
     {
@@ -51,7 +51,7 @@ class GetGiveTableNamesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheMultisiteDropFilterLeavesTablesOfOtherPlugins()
     {

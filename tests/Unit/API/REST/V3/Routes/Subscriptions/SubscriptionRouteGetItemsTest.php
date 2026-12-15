@@ -341,6 +341,65 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
     }
 
     /**
+     * In redact mode, a logged-out request filtered by donorId must not single out that donor's
+     * anonymous subscription; an administrator keeps seeing it.
+     *
+     * @since 4.20.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetSubscriptionsRedactedExcludesAnonymousWhenFilteredByDonorId()
+    {
+        DB::query("DELETE FROM " . DB::prefix('give_subscriptions'));
+
+        $donor = Donor::factory()->create();
+
+        $publicSubscription = Subscription::factory()->createWithDonation([
+            'gatewayId' => TestGateway::id(),
+            'amount' => new Money(100, 'USD'),
+            'status' => new SubscriptionStatus('active'),
+            'period' => SubscriptionPeriod::MONTH(),
+            'frequency' => 1,
+            'installments' => 0,
+            'mode' => SubscriptionMode::LIVE(),
+            'donorId' => $donor->id,
+        ], [
+            'anonymous' => false,
+            'donorId' => $donor->id,
+        ]);
+
+        Subscription::factory()->createWithDonation([
+            'gatewayId' => TestGateway::id(),
+            'amount' => new Money(200, 'USD'),
+            'status' => new SubscriptionStatus('active'),
+            'period' => SubscriptionPeriod::MONTH(),
+            'frequency' => 1,
+            'installments' => 0,
+            'mode' => SubscriptionMode::LIVE(),
+            'donorId' => $donor->id,
+        ], [
+            'anonymous' => true,
+            'donorId' => $donor->id,
+        ]);
+
+        $route = '/' . SubscriptionRoute::NAMESPACE . '/' . SubscriptionRoute::BASE;
+
+        $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $request->set_query_params(['anonymousDonors' => 'redact', 'donorId' => $donor->id]);
+        $response = $this->dispatchRequest($request);
+        $data = $response->get_data();
+
+        $this->assertCount(1, $data);
+        $this->assertEquals($publicSubscription->id, $data[0]['id']);
+
+        $adminRequest = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $adminRequest->set_query_params(['anonymousDonors' => 'redact', 'donorId' => $donor->id]);
+        $adminResponse = $this->dispatchRequest($adminRequest);
+
+        $this->assertCount(2, $adminResponse->get_data());
+    }
+
+    /**
      * @since 4.8.0
      *
      * @throws Exception

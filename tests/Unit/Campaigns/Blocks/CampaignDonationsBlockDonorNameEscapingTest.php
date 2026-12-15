@@ -46,6 +46,7 @@ final class CampaignDonationsBlockDonorNameEscapingTest extends TestCase
      * The donor name rendered by the donations block must have its shortcode syntax neutralized,
      * including a self-nested tag that survives a single strip pass.
      *
+     * @since 4.20.0.2 Update to the bracket-encoding fix, which runs on the finished markup.
      * @since 4.16.9
      */
     public function testNeutralizesShortcodesInDonorName(): void
@@ -71,12 +72,14 @@ final class CampaignDonationsBlockDonorNameEscapingTest extends TestCase
 
         $html = $this->renderViewModel($campaign, [$donation], $attributes);
 
-        $expectedName = esc_html(give_strip_shortcodes_deep($nameInput));
+        $expectedName = give_encode_shortcode_brackets(esc_html($nameInput));
 
         $this->assertStringContainsString($expectedName, $html);
         $this->assertStringNotContainsString($nameInput, $html);
         $this->assertStringNotContainsString('[' . self::TAG . ']', $html);
         $this->assertStringNotContainsString('RENDERED', $html);
+        // the_content runs do_shortcode() over this block's output on a real page view.
+        $this->assertStringNotContainsString('RENDERED', do_shortcode($html));
     }
 
     /**

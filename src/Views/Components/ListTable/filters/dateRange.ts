@@ -23,7 +23,7 @@ function isRealDay(day: string): boolean {
  * Reads the text of a date filter: a preset, or `<day>_<day>`, `<day>_` or `_<day>` with real days
  * and the start not after the end. Anything else gives undefined.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function parseDateToken(token: string): DateRangeValue | undefined {
     if ((DATE_PRESETS as readonly string[]).includes(token)) {
@@ -56,7 +56,7 @@ export function parseDateToken(token: string): DateRangeValue | undefined {
 /**
  * The text of a date filter value. The opposite of `parseDateToken`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function dateToken(value: DateRangeValue): string {
     if ('preset' in value) {
@@ -90,7 +90,7 @@ function startOfMonth(today: string, monthsAgo: number): string {
  * The days a date value covers, counted from `today` (a `YYYY-MM-DD` day in the site's calendar).
  * A range with one end stays open on the other end.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function resolveDateRange(value: DateRangeValue, today: string): {start?: string; end?: string} {
     if (!('preset' in value)) {
@@ -114,7 +114,7 @@ export function resolveDateRange(value: DateRangeValue, today: string): {start?:
 /**
  * Whether both days are set and the end comes before the start.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function isEndBeforeStart(start?: string, end?: string): boolean {
     return Boolean(start && end && end < start);
@@ -124,7 +124,7 @@ export function isEndBeforeStart(start?: string, end?: string): boolean {
  * The request bounds of a range: the whole start day and the whole end day, without an offset, so
  * the server reads them as site time.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function dayBounds(range: {start?: string; end?: string}): {start?: string; end?: string} {
     return {
@@ -136,7 +136,7 @@ export function dayBounds(range: {start?: string; end?: string}): {start?: strin
 /**
  * The translated name of a preset.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function datePresetLabel(preset: DatePreset): string {
     switch (preset) {

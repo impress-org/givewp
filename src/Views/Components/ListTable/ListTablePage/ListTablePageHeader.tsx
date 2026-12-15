@@ -9,7 +9,7 @@ import type {TestModeToggle} from './types';
 import styles from './ListTablePage.module.scss';
 
 /**
- * @since TBD Take the test-mode switch as `testModeToggle`; drop the stats props (the tiles render in the list sheet).
+ * @since 4.21.0 Take the test-mode switch as `testModeToggle`; drop the stats props (the tiles render in the list sheet).
  */
 export type ListTablePageHeaderProps = {
     title: string;
@@ -25,7 +25,7 @@ export type ListTablePageHeaderProps = {
 /**
  * The Give part of a list screen above the list: title, header buttons, banner and test-mode toggle.
  *
- * @since TBD Take the test-mode switch as `testModeToggle` and show it in the header with the stock form toggle; the stat tiles move to the list sheet. Render no banner landmark when the banner returns nothing.
+ * @since 4.21.0 Take the test-mode switch as `testModeToggle` and show it in the header with the stock form toggle; the stat tiles move to the list sheet. Render no banner landmark when the banner returns nothing.
  */
 export default function ListTablePageHeader({
     title,

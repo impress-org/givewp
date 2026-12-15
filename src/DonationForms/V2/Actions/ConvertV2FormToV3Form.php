@@ -87,6 +87,7 @@ class ConvertV2FormToV3Form
     }
 
     /**
+     * @since TBD Use the TRASH enum constant instead of the undefined TRASHED.
      * @since 4.2.0
      */
     public function convertStatus(): V3DonationFormStatus
@@ -96,8 +97,8 @@ class ConvertV2FormToV3Form
                 return V3DonationFormStatus::DRAFT();
             case DonationFormStatus::PUBLISHED():
                 return V3DonationFormStatus::PUBLISHED();
-            case DonationFormStatus::TRASHED():
-                return V3DonationFormStatus::TRASHED();
+            case DonationFormStatus::TRASH():
+                return V3DonationFormStatus::TRASH();
             case DonationFormStatus::PENDING():
                 return V3DonationFormStatus::PENDING();
             case DonationFormStatus::PRIVATE():

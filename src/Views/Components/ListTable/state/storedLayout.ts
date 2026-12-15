@@ -5,7 +5,7 @@ import type {ListTableDensity, ListTableView, ScreenDefaults, StoredLayout, View
 /**
  * The densities DataViews offers.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const DENSITIES: ListTableDensity[] = ['compact', 'balanced', 'comfortable'];
 
@@ -50,7 +50,7 @@ function visibilityChanges(visible: string[], defaults: ScreenDefaults): Record<
  * The record to store for a view: only what differs from the screen defaults, so a column the user
  * never changed keeps following its default (a column hidden and shown again counts as never changed).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function toStoredLayout(view: ListTableView, defaults: ScreenDefaults): StoredLayout {
     const layout = layoutOf(view, defaults);
@@ -99,7 +99,7 @@ function mergeOrder(storedOrder: unknown, visible: string[], defaults: ScreenDef
  * tolerantly: another version or shape gives the defaults, unknown ids are ignored, locked fields stay
  * visible, and an invalid density or page size falls back to the default.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function applyStoredLayout(defaults: ScreenDefaults, stored: unknown): ViewLayoutPart {
     const fallback: ViewLayoutPart = {fields: defaults.fields, density: defaults.density, perPage: defaults.perPage};
@@ -121,7 +121,7 @@ export function applyStoredLayout(defaults: ScreenDefaults, stored: unknown): Vi
 /**
  * Whether the view shows the screen's default layout. Drives whether the "Reset view" button is enabled.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function isDefaultLayout(view: ListTableView, defaults: ScreenDefaults): boolean {
     return Object.keys(toStoredLayout(view, defaults)).every((key) => key === 'version');

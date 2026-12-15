@@ -15,7 +15,7 @@ use Give\Subscriptions\ListTable\Columns\RenewalDateColumn;
 use Give\Subscriptions\ListTable\Columns\StatusColumn;
 
 /**
- * @since TBD Send the status vocabulary.
+ * @since 4.21.0 Send the status vocabulary.
  * @since 2.24.0
  */
 class SubscriptionsListTable extends ListTable
@@ -67,7 +67,7 @@ class SubscriptionsListTable extends ListTable
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function statuses(): ?StatusVocabulary
     {

@@ -39,7 +39,7 @@ use WP_Post;
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
@@ -98,7 +98,7 @@ class SyncDonationCounters
     /**
      * Registers the handlers on every write path.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function register(): void
     {
@@ -109,7 +109,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function registerModelHooks(): void
     {
@@ -150,7 +150,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function endModelWrite(int $donationId): void
     {
@@ -163,7 +163,7 @@ class SyncDonationCounters
      * A meta change skipped during a model create belongs to that create when it is the created
      * donation. Any other one was a change to another donation that was not counted.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function settleSkippedDuringCreate(int $createdId): void
     {
@@ -176,7 +176,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function registerPostHooks(): void
     {
@@ -242,7 +242,7 @@ class SyncDonationCounters
      * The mode and subscription keys, through the WordPress metadata API (Give_Payment, the importer,
      * add-ons). The donation meta type is "payment" until the 2.2.0 rename upgrade has run.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function registerMetaHooks(): void
     {
@@ -271,7 +271,7 @@ class SyncDonationCounters
      * already counted and nothing moves. Alone, they mark the counters dirty: they carry no state
      * that could tell a new change from the same one delivered again.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function registerLegacyHooks(): void
     {
@@ -295,7 +295,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function beforeMeta(int $donationId, string $metaKey): void
     {
@@ -309,7 +309,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function afterMeta(int $donationId, string $metaKey): void
     {
@@ -329,7 +329,7 @@ class SyncDonationCounters
      * another and roll back the donation write itself. During a model create the new donation is not
      * known yet, so an unknown donation's meta is skipped then.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function tracksMeta(int $donationId, string $metaKey): bool
     {
@@ -353,7 +353,7 @@ class SyncDonationCounters
     /**
      * Before a write: opens it and remembers the donation's bucket.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function before(int $donationId): void
     {
@@ -372,7 +372,7 @@ class SyncDonationCounters
     /**
      * After a write: moves the donation and closes the write.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function after(int $donationId): void
     {
@@ -383,7 +383,7 @@ class SyncDonationCounters
     /**
      * Moves the donation from the bucket the counters count it in to the one it belongs to now.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array{created?: bool} $hints what the hook says about the old state
      */
@@ -429,7 +429,7 @@ class SyncDonationCounters
     /**
      * The donation's bucket from the database, or null when it is not a donation (deleted).
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function classify(int $donationId): ?string
     {
@@ -462,7 +462,7 @@ class SyncDonationCounters
     /**
      * Opens a write. The first open write of the request takes the writing row.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function open(string $key): void
     {
@@ -476,7 +476,7 @@ class SyncDonationCounters
     /**
      * Closes a write. When none is left open, the writing row is released.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function close(string $key): void
     {
@@ -494,7 +494,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function holdWritingRow(): void
     {
@@ -515,7 +515,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function releaseWritingRow(): void
     {
@@ -533,7 +533,7 @@ class SyncDonationCounters
      * dirty when a model create that never finished made the request skip meta changes. Hooked to
      * shutdown.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function releaseAll(): void
     {
@@ -558,7 +558,7 @@ class SyncDonationCounters
     /**
      * Runs a handler; on any error marks the counters dirty instead, so the write goes on.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function guard(callable $handler): void
     {
@@ -593,7 +593,7 @@ class SyncDonationCounters
      * Whether the counters are enabled; false when a filter callback throws, so a shutdown hook
      * never fails on it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function isEnabledSafely(): bool
     {
@@ -605,7 +605,7 @@ class SyncDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $post
      */
@@ -617,7 +617,7 @@ class SyncDonationCounters
     /**
      * Forgets what this request knows. For tests and long-running processes.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function reset(): void
     {

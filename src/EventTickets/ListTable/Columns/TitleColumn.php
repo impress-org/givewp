@@ -39,7 +39,7 @@ class TitleColumn extends ModelColumn
     /**
      * @inheritDoc
      *
-     * @since TBD Escape the title, and drop the aria-label so the link is named by its visible text.
+     * @since 4.21.0 Escape the title, and drop the aria-label so the link is named by its visible text.
      * @since 3.6.0
      *
      * @param Event $model

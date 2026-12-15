@@ -236,6 +236,7 @@ final class ManageWebhookEndpointsController
     }
 
     /**
+     * @since TBD Refuse a URL that an endpoint of the account already delivers to.
      * @since 4.20.0
      *
      * @return array{level: string, message: string}
@@ -251,7 +252,28 @@ final class ManageWebhookEndpointsController
             return $this->notice('error', __('Enter a URL and choose at least one event.', 'give'));
         }
 
-        if (count(($this->listEndpoints)($account, $mode)) >= WebhookTarget::MAX_ENDPOINTS_PER_ACCOUNT) {
+        $endpoints = ($this->listEndpoints)($account, $mode);
+
+        /*
+         * Stripe sends each event once per endpoint, so a second endpoint for the same URL delivers every event
+         * twice. This checks the whole account, including endpoints the modal does not list.
+         */
+        $duplicate = $this->findEndpointFor($endpoints, $url);
+
+        if ($duplicate) {
+            /* The modal lists listener endpoints only, so the admin can edit those and must use Stripe for the rest. */
+            return $this->notice(
+                'error',
+                $this->target->onlyListeners([$duplicate])
+                    ? __('This account already has a webhook endpoint for this URL. Edit that endpoint instead.', 'give')
+                    : __(
+                        'This account already has a webhook endpoint for this URL. Manage it in the Stripe Dashboard.',
+                        'give'
+                    )
+            );
+        }
+
+        if (count($endpoints) >= WebhookTarget::MAX_ENDPOINTS_PER_ACCOUNT) {
             return $this->notice(
                 'error',
                 sprintf(
@@ -361,6 +383,27 @@ final class ManageWebhookEndpointsController
     }
 
     /**
+     * The endpoint that already delivers to the URL. The site's listener URL is compared the way WebhookTarget
+     * matches it, so the home URL and the site URL, either scheme and a trailing slash count as one URL.
+     *
+     * @since TBD
+     *
+     * @param WebhookEndpointDto[] $endpoints
+     */
+    private function findEndpointFor(array $endpoints, string $url): ?WebhookEndpointDto
+    {
+        $isListenerUrl = $this->target->matches($url);
+
+        foreach ($endpoints as $endpoint) {
+            if ($endpoint->url === $url || ($isListenerUrl && $this->target->matches($endpoint->url))) {
+                return $endpoint;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The required events that were checked in the form.
      *
      * @since 4.20.0
@@ -369,7 +412,7 @@ final class ManageWebhookEndpointsController
      */
     private function events(): array
     {
-        $posted = isset($_POST['events']) ? array_map('sanitize_text_field', (array)wp_unslash($_POST['events'])) : [];
+        $posted = isset($_POST['events']) ? array_map('sanitize_text_field', (array)wp_unslash($_POST['events'])) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is verified in __invoke() with check_ajax_referer() before this method is called.
 
         return array_values(array_intersect(WebhookTarget::REQUIRED_EVENTS, $posted));
     }

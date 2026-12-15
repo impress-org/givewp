@@ -160,7 +160,7 @@ class TestGiveImportSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDryRunDoesNotCreateDonorsUsersOrSubscriptions(): void
     {
@@ -192,7 +192,7 @@ class TestGiveImportSubscriptions extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDryRunWithExistingDonorEmailLeavesDonorUnchanged(): void
     {

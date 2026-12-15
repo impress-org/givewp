@@ -10,7 +10,7 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  *
  * Call it at module level or memoize the result: a new array on every render recomputes what depends on it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function donationFormFilters({withCampaign}: {withCampaign: boolean}): FilterDeclaration[] {
     const filters: FilterDeclaration[] = [];

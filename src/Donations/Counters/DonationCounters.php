@@ -29,39 +29,39 @@ use Throwable;
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
 class DonationCounters
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const BUCKET_PREFIX = 'give_donation_count_';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const STATE_PREFIX = 'give_donation_counters_';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const BUILT_AT = self::STATE_PREFIX . 'built_at';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const DIRTY = self::STATE_PREFIX . 'dirty';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const CLEAN = self::STATE_PREFIX . 'clean';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const LAST_REBUILD = self::STATE_PREFIX . 'last_rebuild';
 
@@ -69,17 +69,17 @@ class DonationCounters
      * Prefix of the rows a request holds while one of its donation writes is between its before and
      * after hooks. The rebuild waits for none to be held.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const WRITING_PREFIX = self::STATE_PREFIX . 'writing_';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const MODES = ['live', 'test'];
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const TYPES = ['onetime', 'recurring'];
 
@@ -87,7 +87,7 @@ class DonationCounters
      * Whether the counters are on. Off, the screens use the computed totals. Always off on
      * table storage.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function isEnabled(): bool
     {
@@ -104,7 +104,7 @@ class DonationCounters
          * Temporary stopgap, do not rely on it: it goes away when donations read from the
          * give_donations table (SOFT-5015).
          *
-         * @since TBD
+         * @since 4.21.0
          *
          * @param bool $enabled
          */
@@ -115,7 +115,7 @@ class DonationCounters
      * Whether the donation storage flag (give_donation_storage) says the give_donations table is
      * the source of donations. Counts from that table replace the counters.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function usesTableStorage(): bool
     {
@@ -125,7 +125,7 @@ class DonationCounters
     /**
      * The option name of a bucket.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function bucket(string $mode, string $type, string $status): string
     {
@@ -135,7 +135,7 @@ class DonationCounters
     /**
      * Adds deltas to buckets in one atomic statement.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, int> $deltas bucket option name => delta
      */
@@ -171,7 +171,7 @@ class DonationCounters
      * Records that a change could not be counted exactly. The counters are not used until a recount
      * that started after this, which is scheduled here.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function markDirty(bool $scheduleRecount = true): void
     {
@@ -195,7 +195,7 @@ class DonationCounters
     /**
      * The buckets and the state, straight from the table.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{buckets: array<string, int>, builtAt: float, dirty: int, clean: int}
      */
@@ -228,7 +228,7 @@ class DonationCounters
     /**
      * The three stat tiles for a mode, or null when the counters cannot be used.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{donationsCount: int, oneTimeDonationsCount: int, recurringDonationsCount: int}|null
      */
@@ -255,7 +255,7 @@ class DonationCounters
      * The number of donations of a mode with one of the statuses (every status but trash when
      * none is given), or null when the counters cannot be used.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string[]|null $statuses
      */
@@ -274,7 +274,7 @@ class DonationCounters
      * The state when the counters may be used. Otherwise null, and a recount is scheduled when
      * they are missing, dirty or wrong.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{buckets: array<string, int>, builtAt: float, dirty: int, clean: int}|null
      */
@@ -308,7 +308,7 @@ class DonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, int> $buckets
      * @param string[]           $types
@@ -339,7 +339,7 @@ class DonationCounters
     /**
      * A post status as it appears in a bucket name.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function sanitizeStatus(string $status): string
     {

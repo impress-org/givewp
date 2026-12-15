@@ -5,7 +5,7 @@ import {__} from '@wordpress/i18n';
 import styles from './styles.module.scss';
 
 /**
- * @since TBD Add title, ariaLabel and dismissLabel props
+ * @since 4.21.0 Add title, ariaLabel and dismissLabel props
  * @since 4.10.0 Add className prop
  * @since 4.8.0
  */
@@ -23,7 +23,7 @@ interface Props {
 }
 
 /**
- * @since TBD Add title, ariaLabel and dismissLabel props; fix the class name showing "undefined"
+ * @since 4.21.0 Add title, ariaLabel and dismissLabel props; fix the class name showing "undefined"
  * @since 4.10.0 Add className prop
  * @since 4.8.0
  */

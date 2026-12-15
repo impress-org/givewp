@@ -13,12 +13,12 @@ use RecursiveIteratorIterator;
  * name ended in "Rebuild.php" from the zip, and the job that used it failed on a site with
  * "class not found". No file in `src` or `includes` may contain a loose `.distignore` pattern.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class DistIgnoreTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNoLoosePatternExcludesPluginCode(): void
     {
@@ -48,7 +48,7 @@ final class DistIgnoreTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */

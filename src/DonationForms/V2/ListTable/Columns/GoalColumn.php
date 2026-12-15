@@ -40,9 +40,9 @@ class GoalColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Write a count goal in the admin's locale.
-     * @since TBD Show a labeled dash when the form has no goal.
-     * @since TBD Show the goal target with its type, not the current amount, beside a progress ring, and a check with "Goal achieved" once the goal is met or the givewp_list_table_goal_progress_achieved_opacity filter returns a value above 0.
+     * @since 4.21.0 Write a count goal in the admin's locale.
+     * @since 4.21.0 Show a labeled dash when the form has no goal.
+     * @since 4.21.0 Show the goal target with its type, not the current amount, beside a progress ring, and a check with "Goal achieved" once the goal is met or the givewp_list_table_goal_progress_achieved_opacity filter returns a value above 0.
      * @since 4.3.0 use DonationFormDataRepository
      * @since 4.2.0 convert goal data to v3 form format
      * @since 3.16.0 Remove "give_get_form_earnings_stats" filter logic and add filters to change the cell value content

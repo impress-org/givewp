@@ -12,7 +12,7 @@ import type {
 /**
  * The most values one filter keeps. More are cut off.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const MAX_FILTER_VALUES = 50;
 
@@ -44,7 +44,7 @@ function exclusiveValuesOf(declaration: OptionsFilterDeclaration | EntityFilterD
 /**
  * The value as plain text for the URL, or undefined when the filter holds nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function serializeFilterValue(declaration: BarFilterDeclaration, value: FilterValue): string | undefined {
     const text = Array.isArray(value) ? value.slice(0, MAX_FILTER_VALUES).join(',') : value;
@@ -62,7 +62,7 @@ export function serializeFilterValue(declaration: BarFilterDeclaration, value: F
  * Reads the plain text of a filter. Invalid parts are dropped and `corrected` says the address must
  * be rewritten. `parse(serialize(value))` gives back every valid value.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function parseFilterValue(
     declaration: BarFilterDeclaration,

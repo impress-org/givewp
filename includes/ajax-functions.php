@@ -751,7 +751,7 @@ add_action( 'wp_ajax_nopriv_give_confirm_email_for_donations_access', 'give_conf
  * so give_receipt_shortcode() sanitizes them along with the rest.
  * Note: only for internal use
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @param mixed $shortcodeAtts JSON-encoded shortcode attributes.
  *
@@ -765,7 +765,7 @@ function give_decode_receipt_shortcode_atts( $shortcodeAtts ) {
  * Render receipt by ajax
  * Note: only for internal use
  *
- * @since TBD Keep JSON escapes in the shortcode attributes so translated text survives, and decode nested values as arrays so they are sanitized.
+ * @since 4.21.0 Keep JSON escapes in the shortcode attributes so translated text survives, and decode nested values as arrays so they are sanitized.
  * @since 4.9.0 rename function - PHP 8 compatibility
  * @since 2.2.0
  */

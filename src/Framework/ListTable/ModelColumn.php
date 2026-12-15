@@ -55,7 +55,7 @@ abstract class ModelColumn implements Arrayable
     /**
      * Returns what the column holds, one of the ColumnKind constants. Clients use it to lay out the column.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getKind(): string
     {
@@ -67,7 +67,7 @@ abstract class ModelColumn implements Arrayable
      * cell in the row's "rawValues" key: money as ['amount' => '1331.28', 'currency' => 'USD'], a date as an
      * ISO 8601 string in UTC, a count as an int.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param M $model
      *
@@ -117,7 +117,7 @@ abstract class ModelColumn implements Arrayable
     /**
      * Whether visible() was called for this column.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function hasVisibility(): bool
     {
@@ -135,7 +135,7 @@ abstract class ModelColumn implements Arrayable
     }
 
     /**
-     * @since TBD Add the column kind.
+     * @since 4.21.0 Add the column kind.
      * @since 2.24.0
      *
      * @return array

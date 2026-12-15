@@ -39,7 +39,7 @@ function tileState(statConfig: StatConfig, status: StatsStatus, hasValue: boolea
  * A tile with a declared filter is a toggle, and it is pressed when the view's filters say so (never
  * from state of its own), so a value set in the toolbar presses the matching tile.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function StatTiles({
     config,

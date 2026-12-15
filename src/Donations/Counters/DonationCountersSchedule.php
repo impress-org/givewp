@@ -19,50 +19,50 @@ use Throwable;
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
 class DonationCountersSchedule
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const REBUILD_HOOK = 'givewp_donation_counters_rebuild';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const RECOUNT_HOOK = 'givewp_donation_counters_recount';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const GROUP = 'givewp_donation_counters';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const DEFAULT_INTERVAL = 3600;
 
     /**
      * The shortest interval a filter may set, so a site cannot recount the donations all the time.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const MIN_INTERVAL = 60;
 
     /**
      * How long after a dirty write the recount runs, so a burst of writes asks for one.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const RECOUNT_DELAY = 60;
 
     /**
      * How often a read checks that the scheduled rebuild matches the interval, in seconds.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const CHECK_EVERY = 600;
 
@@ -79,7 +79,7 @@ class DonationCountersSchedule
     /**
      * Seconds between scheduled rebuilds, or 0 when they are off.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function interval(): int
     {
@@ -91,7 +91,7 @@ class DonationCountersSchedule
          * Temporary stopgap, do not rely on it: it goes away when donations read from the
          * give_donations table (SOFT-5015).
          *
-         * @since TBD
+         * @since 4.21.0
          *
          * @param int $interval
          */
@@ -115,7 +115,7 @@ class DonationCountersSchedule
      * interval differs, removes it when the interval is 0 or the counters are off. Checked at most
      * once per CHECK_EVERY seconds from reads, unless the counters look overdue.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function ensureScheduled(float $builtAt = 0.0, bool $force = false): void
     {
@@ -141,7 +141,7 @@ class DonationCountersSchedule
     /**
      * Schedules one recount about a minute from now unless one is already waiting.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function scheduleRecount(): void
     {
@@ -159,7 +159,7 @@ class DonationCountersSchedule
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private static function syncRecurringAction(int $interval): void
     {
@@ -191,7 +191,7 @@ class DonationCountersSchedule
     /**
      * Runs the callback once Action Scheduler can take actions: now, or when it initializes.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function whenReady(callable $callback): void
     {
@@ -219,7 +219,7 @@ class DonationCountersSchedule
     /**
      * Forgets what this request already scheduled. For tests and long-running processes.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function reset(): void
     {

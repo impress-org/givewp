@@ -5,8 +5,8 @@ import type {ListTableScreen} from '@givewp/components/ListTable/state/types';
  * Every form in the tab belongs to the campaign, so the Campaign column starts hidden and the cards
  * on narrow screens leave it out.
  *
- * @since TBD Add the card fields.
- * @since TBD
+ * @since 4.21.0 Add the card fields.
+ * @since 4.21.0
  */
 const listTableScreen: ListTableScreen = {
     key: 'campaign-forms',

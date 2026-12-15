@@ -22,7 +22,7 @@ class DonorsQuery
     /**
      * The same filters on the donors table alone, so a count does not join the donor meta.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var QueryBuilder
      */
@@ -31,14 +31,14 @@ class DonorsQuery
     /**
      * Whether a call reached the model query that the count query does not repeat.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var bool
      */
     protected $countQueryIsIncomplete = false;
 
     /**
-     * @since TBD Start the count query.
+     * @since 4.21.0 Start the count query.
      * @since 4.4.0
      */
     public function __construct()
@@ -51,7 +51,7 @@ class DonorsQuery
      * Delegates methods not defined locally to the underlying query. A where clause is applied to
      * the count query too.
      *
-     * @since TBD Repeat where clauses on the count query and return this query, so a chained where clause is repeated too.
+     * @since 4.21.0 Repeat where clauses on the count query and return this query, so a chained where clause is repeated too.
      * @since 4.4.0
      *
      * @return mixed
@@ -76,7 +76,7 @@ class DonorsQuery
     }
 
     /**
-     * @since TBD Compare the donor ID as a string, so the (meta_key, meta_value) index finds each donor's donations
+     * @since 4.21.0 Compare the donor ID as a string, so the (meta_key, meta_value) index finds each donor's donations
      * @since 4.8.0 Fix subqueries to not return duplicate donors
      * @since 4.4.0
      */
@@ -139,7 +139,7 @@ class DonorsQuery
     }
 
     /**
-     * @since TBD Apply the clause to the count query too.
+     * @since 4.21.0 Apply the clause to the count query too.
      * @since 4.19.0.1
      */
     public function whereDonorsAreNotAnonymous(): self
@@ -209,7 +209,7 @@ class DonorsQuery
      * live: the donor lookups are indexed, so it is not cached. When a call reached the model query
      * that the count query does not repeat, the model query counts.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function count(): int
     {
@@ -223,7 +223,7 @@ class DonorsQuery
     /**
      * Clone the query builder.
      *
-     * @since TBD Clone the count query too.
+     * @since 4.21.0 Clone the count query too.
      * @since 4.14.0
      *
      * @return self

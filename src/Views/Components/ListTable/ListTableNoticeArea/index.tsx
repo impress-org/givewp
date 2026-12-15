@@ -6,7 +6,7 @@ import type {ListTableNotice} from '../notices/types';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface ListTableNoticeAreaProps {
     notices: ListTableNotice[];
@@ -24,7 +24,7 @@ export interface ListTableNoticeAreaProps {
 const NOTICE_CLASS = 'givewp-list-table-notice';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 function NoticeLink({href, label, opensInNewTab}: {href: string; label: string; opensInNewTab?: boolean}) {
     return (
@@ -53,7 +53,7 @@ function NoticeLink({href, label, opensInNewTab}: {href: string; label: string; 
  *
  * Order: `children`, system notices, onboarding tips, the recommendation, then `trailing`.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function ListTableNoticeArea({
     notices,

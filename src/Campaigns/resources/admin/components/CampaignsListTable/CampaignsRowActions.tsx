@@ -5,7 +5,7 @@ import type {ListTableRowAction} from '@givewp/components/ListTable/ListTablePag
 /**
  * Campaign row actions: "Edit" inline, "Duplicate" in the row menu.
  *
- * @since TBD Declare the row actions as data for the list engine.
+ * @since 4.21.0 Declare the row actions as data for the list engine.
  */
 export const campaignsRowActions: ListTableRowAction[] = [
     {

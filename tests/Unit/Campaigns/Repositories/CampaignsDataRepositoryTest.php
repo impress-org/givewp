@@ -200,7 +200,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testASecondTestModeReadRunsNoStatsQuery(): void
     {
@@ -218,7 +218,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testANewOrDeletedTestDonationClearsTheTestModeCache(): void
     {
@@ -238,7 +238,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     /**
      * Filling in another campaign must not give the figures already cached a longer life.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheTestModeCacheKeepsItsFirstExpiry(): void
     {
@@ -259,7 +259,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     /**
      * A live site that never used test mode stores nothing for it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testClearingWritesNothingWhenTestModeWasNeverCached(): void
     {
@@ -271,7 +271,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     /**
      * After the first change the token is gone, so later donations on a live site write nothing for it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testClearingRemovesTheToken(): void
     {
@@ -283,7 +283,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return Donation[]
      */
@@ -307,7 +307,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     /**
      * The queries over the donation meta that the callback runs.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function countStatsQueries(callable $callback): int
     {
@@ -343,7 +343,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFillingMissingCampaignsDoesNotUndoARefreshThatFinishedMeanwhile()
     {
@@ -384,7 +384,7 @@ final class CampaignsDataRepositoryTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testGetRowsHoldsOnlyTheRequestedCampaigns()
     {

@@ -7,7 +7,7 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  * not a filter. The search hint follows `ListSubscriptions`: digits match the subscription ID
  * exactly, other text matches the donor's name or email anywhere.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const subscriptionFilters: FilterDeclaration[] = [
     {

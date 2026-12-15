@@ -9,7 +9,7 @@ interface DashPlaceholderProps {
  * An empty value: a dash for sighted users and the label for screen readers. The markup matches
  * the PHP Give\Framework\ListTable\Views\Placeholder::dash(), which the same styles serve.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function DashPlaceholder({label}: DashPlaceholderProps) {
     return (

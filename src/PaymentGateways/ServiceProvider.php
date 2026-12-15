@@ -13,6 +13,7 @@ use Give\PaymentGateways\Gateways\Stripe\CheckoutGateway;
 use Give\PaymentGateways\Gateways\Stripe\Controllers\UpdateStatementDescriptorAjaxRequestController;
 use Give\PaymentGateways\Gateways\Stripe\Migrations\AddMissingTransactionIdForUncompletedDonations;
 use Give\PaymentGateways\Gateways\Stripe\Migrations\AddStatementDescriptorToStripeAccounts;
+use Give\PaymentGateways\Gateways\Stripe\Migrations\DeleteSettingsImportBackup;
 use Give\PaymentGateways\Gateways\Stripe\Migrations\RemovePaymentIntentSecretMeta;
 use Give\PaymentGateways\Migrations\CopyV2GatewaysSettingsToV3;
 use Give\PaymentGateways\PayPalCommerce\Banners\GatewaySettingPageBanner;
@@ -67,6 +68,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.0.1 add DeleteSettingsImportBackup migration
      * @since 3.0.0 add CopyV2GatewaysSettingsToV3 migration
      * @since 2.33.0 add RemovePaymentIntentSecretMeta migration
      * @since 2.19.6
@@ -80,6 +82,7 @@ class ServiceProvider implements ServiceProviderInterface
             RemovePaymentIntentSecretMeta::class,
             RegisterPayPalDonationsRefreshTokenCronJobByMode::class,
             CopyV2GatewaysSettingsToV3::class,
+            DeleteSettingsImportBackup::class,
         ]);
     }
 

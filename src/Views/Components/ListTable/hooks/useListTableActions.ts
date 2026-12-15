@@ -14,12 +14,12 @@ import {rowActionsToActions} from '../adapters/rowActionsToActions';
 import {insertNumbers} from '../formatNumber';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type CustomActionRequest = {config: BulkActionsConfig; items: ListTableItem[]; isOpen: boolean};
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ActionDialogRequest = {rowAction: ListTableRowAction; items: ListTableItem[]};
 
@@ -42,7 +42,7 @@ type UseListTableActionsArgs = ListActionContext & {
  * (`actionDialog`), and a `custom` bulk action (`customAction`, the last one opened; a closed
  * dialog stays mounted, as with the old table: its buttons close it mid-click).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableActions({
     rowActions,

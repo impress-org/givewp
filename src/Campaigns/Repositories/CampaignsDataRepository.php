@@ -52,8 +52,8 @@ class CampaignsDataRepository
      * The options hold live-mode stats only: the queries filter by the site's payment mode, and the
      * options carry no mode. Test mode has its own short-lived cache (TestModeStatsCache).
      *
-     * @since TBD Cache the test mode stats for a few minutes, apart from the live cache.
-     * @since TBD Add missing campaigns to the freshly read option, so a finished refresh is not undone.
+     * @since 4.21.0 Cache the test mode stats for a few minutes, apart from the live cache.
+     * @since 4.21.0 Add missing campaigns to the freshly read option, so a finished refresh is not undone.
      * @since 4.18.0 Query and cache campaigns that are missing from the cache; read subscriptions from the option they are written to; bypass the cache in test mode.
      * @since 4.8.0 added data caching layer
      *
@@ -132,7 +132,7 @@ class CampaignsDataRepository
      * Temporary: this cache is replaced by live goals (SOFT-5098), so this method goes away without
      * a deprecation. Not part of the public API.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @internal
      *
@@ -153,7 +153,7 @@ class CampaignsDataRepository
     /**
      * The rows of the requested campaigns, so a reader does not scan every cached campaign.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function onlyRequested(array $rows): array
     {
@@ -169,7 +169,7 @@ class CampaignsDataRepository
      * Just before the write the option is read again, and only campaigns it has no row for are
      * added, so a row a refresh wrote in the meantime is never overwritten.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, array> $cache   the cache as this request read it
      * @param array<string, array> $newRows rows by cache key, for campaigns that were missing
@@ -195,7 +195,7 @@ class CampaignsDataRepository
     /**
      * The cache with the rows of the campaigns it has no row for added.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, array> $newRows rows by cache key
      *
@@ -324,7 +324,7 @@ class CampaignsDataRepository
 
 
     /**
-     * @since TBD Add $useListTableFormat to write the amounts with the shared money formatter, and the counts in the browser's language.
+     * @since 4.21.0 Add $useListTableFormat to write the amounts with the shared money formatter, and the counts in the browser's language.
      * @since 4.0.0
      *
      * Get goal data for campaign

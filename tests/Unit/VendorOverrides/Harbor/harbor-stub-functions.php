@@ -20,7 +20,12 @@ function lw_harbor_is_product_license_active(string $product): bool
     return HarborStubs::$productActive || in_array($product, HarborStubs::$activeProducts, true);
 }
 
+/**
+ * @since TBD counts its calls in HarborStubs::$featureChecks
+ */
 function lw_harbor_is_feature_available(string $slug): bool
 {
+    HarborStubs::$featureChecks++;
+
     return in_array($slug, HarborStubs::$availableFeatures, true);
 }

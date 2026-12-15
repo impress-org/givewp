@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Views\Placeholder;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class PlaceholderTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDashHidesTheGlyphAndNamesTheValue(): void
     {
@@ -22,7 +22,7 @@ class PlaceholderTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLabelIsEscaped(): void
     {

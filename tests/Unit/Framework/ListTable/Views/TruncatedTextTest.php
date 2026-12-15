@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Views\TruncatedText;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class TruncatedTextTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWrapsTheMarkupAndPutsTheFullTextInTheTitle(): void
     {
@@ -22,7 +22,7 @@ class TruncatedTextTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testEscapesTheTitleAndKeepsTheGivenMarkup(): void
     {

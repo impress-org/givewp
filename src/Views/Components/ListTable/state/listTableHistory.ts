@@ -5,14 +5,14 @@ import type {WriteViewQueryOptions} from './viewQuery';
  * A search-only change this soon after the previous one replaces the entry instead of adding one, so
  * one typed term is one history entry even with pauses.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const SEARCH_COLLAPSE_MS = 1500;
 
 /**
  * Which of the screen's parameters a write replaces: its own `give-` keys and the legacy names it read.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type HistoryWriteOptions = Omit<WriteViewQueryOptions, 'addressLength'>;
 
@@ -40,7 +40,7 @@ function write(method: 'pushState' | 'replaceState', parameters: Record<string, 
 /**
  * The address's query parameters.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function readQuery(): URLSearchParams {
     return new URLSearchParams(window.location.search);
@@ -50,7 +50,7 @@ export function readQuery(): URLSearchParams {
  * Adds a history entry for a user change. A search-only change within `SEARCH_COLLAPSE_MS` of the
  * previous search-only change replaces the entry instead.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function pushEntry(
     parameters: Record<string, string>,
@@ -67,7 +67,7 @@ export function pushEntry(
 /**
  * Replaces the current history entry, for corrections and legacy rewrites. It adds no entry.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function replaceEntry(parameters: Record<string, string>, options: HistoryWriteOptions) {
     write('replaceState', parameters, options);
@@ -76,7 +76,7 @@ export function replaceEntry(parameters: Record<string, string>, options: Histor
 /**
  * Calls back when the browser moves through history (back and forward). Returns the unsubscribe.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function onPopState(callback: () => void): () => void {
     window.addEventListener('popstate', callback);

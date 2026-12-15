@@ -12,14 +12,14 @@ use Give\Framework\Support\Facades\DateTime\Temporal;
 /**
  * Loads the donors list table data for a whole page at once, so the columns do not query once per row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class DonorsDataRepository
 {
     /**
      * The latest donation date by donor id. Donors without donations are missing.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, DateTimeInterface>
      */
@@ -28,7 +28,7 @@ class DonorsDataRepository
     /**
      * Loads the data of the given donors with one query.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int[] $donorIds
      */
@@ -65,7 +65,7 @@ class DonorsDataRepository
     /**
      * The date of the donor's latest donation, or null when the donor has none.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getLatestDonationDate(int $donorId): ?DateTimeInterface
     {

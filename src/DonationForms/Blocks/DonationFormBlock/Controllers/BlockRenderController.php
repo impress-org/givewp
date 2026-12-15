@@ -2,6 +2,7 @@
 
 namespace Give\DonationForms\Blocks\DonationFormBlock\Controllers;
 
+use Give\DonationForms\Actions\AddEmbedHomeUrlInlineScript;
 use Give\DonationForms\Actions\GenerateDonationConfirmationReceiptViewRouteUrl;
 use Give\DonationForms\Actions\GenerateDonationFormPageUrl;
 use Give\DonationForms\Actions\GenerateDonationFormViewRouteUrl;
@@ -161,6 +162,7 @@ class BlockRenderController
      * Load embed givewp script to resize iframe
      * @see        https://github.com/davidjbradshaw/iframe-resizer
      *
+     * @since 4.20.0.2 print the site's home URL so the embed script can validate the embed roots it reads.
      * @since 4.19.1 Set explicit versions on the enqueued assets.
      * @since 3.0.0
      */
@@ -183,5 +185,7 @@ class BlockRenderController
             [],
             GIVE_VERSION
         );
+
+        (new AddEmbedHomeUrlInlineScript())('givewp-donation-form-embed-app');
     }
 }

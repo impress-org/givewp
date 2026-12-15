@@ -13,7 +13,7 @@ const TEST_MODE_SETTING = 'toggle';
 /**
  * What the old filter settings of a screen mean in the declaration model.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LegacyFilterDeclarations = {
     filters: FilterDeclaration[];
@@ -97,7 +97,7 @@ function declarationOf(filter: FilterConfig): FilterDeclaration | undefined {
  * @deprecated Kept only so add-ons that still pass `filterSettings` to `ListTablePage` keep working
  * (CQ-006). Pass `filters`, `scope` and `testModeToggle` instead.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function filterSettingsToDeclarations(
     filterSettings: FilterConfig[],

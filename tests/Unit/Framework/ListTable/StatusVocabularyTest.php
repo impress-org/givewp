@@ -6,12 +6,12 @@ use Give\Framework\ListTable\StatusVocabulary;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class StatusVocabularyTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testToArrayListsOfferedValuesFirstInTheirOrderThenTheRest(): void
     {
@@ -25,7 +25,7 @@ class StatusVocabularyTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLabelIsNullForAnUnknownValue(): void
     {
@@ -33,7 +33,7 @@ class StatusVocabularyTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAnOfferedValueWithoutALabelIsIgnored(): void
     {

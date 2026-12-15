@@ -109,7 +109,7 @@ class TestListDonorsStats extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountsComeFormatted()
     {

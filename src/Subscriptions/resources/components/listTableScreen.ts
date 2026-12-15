@@ -5,8 +5,8 @@ import type {ListTableScreen} from '@givewp/components/ListTable/state/types';
  * narrow screens each subscription is a card with the donor, the amount under it, then the billing
  * period, the status, the renewal date and the campaign.
  *
- * @since TBD Add the card fields.
- * @since TBD
+ * @since 4.21.0 Add the card fields.
+ * @since 4.21.0
  */
 const listTableScreen: ListTableScreen = {
     key: 'subscriptions',

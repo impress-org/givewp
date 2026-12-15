@@ -11,12 +11,12 @@ namespace Give\Uninstall\Actions;
  * LIKE pattern it matches any character and "{prefix}give_%" also matches tables of other plugins
  * (for example "wp_givebutter_test").
  *
- * @since TBD
+ * @since 4.21.0
  */
 class GetGiveTableNames
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */

@@ -5,7 +5,7 @@ import type {ListTableParameters, ListTableRowAction} from '../ListTablePage/typ
 import SetStatusDialog from '../SetStatusDialog';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type SetStatusRowActionArgs = {
     api: ListTableApi;
@@ -18,7 +18,7 @@ export type SetStatusRowActionArgs = {
  * One "Set status" action for rows and selections, through the list endpoint's `/setStatus`
  * action. Replaces a "Set To …" bulk action per status.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function setStatusRowAction({api, statuses, message, isVisible}: SetStatusRowActionArgs): ListTableRowAction {
     return {
