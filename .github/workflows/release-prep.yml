@@ -46,6 +46,7 @@ jobs:
         runs-on: ubuntu-24.04
         permissions:
             contents: write # the action commits the preparation to the branch
+            actions: write # starts Release QA on the branch
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -72,3 +73,12 @@ jobs:
                     branch: ${{ inputs.branch }}
                     version: ${{ inputs.version }}
                     date: ${{ inputs.date }}
+
+            # The preparation commit is made with this run's token, so it starts no push workflows.
+            # Release QA is started here instead, so the prepared branch gets its release candidate and
+            # regression. A dispatch is the one event a workflow's own token may start.
+            -   name: Start Release QA on the branch
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    BRANCH: ${{ inputs.branch }}
+                run: gh workflow run release-qa.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
