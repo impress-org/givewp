@@ -1,4 +1,5 @@
 import type {FrameLocator, Page} from '@playwright/test';
+import {test} from '@wordpress/e2e-test-utils-playwright';
 import {wp} from './wp-cli';
 
 /**
@@ -134,21 +135,23 @@ export async function openLegacyForm(
     formId: number,
     {toStep = 'amount'}: {toStep?: 'amount' | 'details'} = {}
 ): Promise<Page | FrameLocator> {
-    await page.goto(`/?post_type=give_forms&p=${formId}`);
+    return test.step(`Open the v2 form (${template.name} template)`, async () => {
+        await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-    if (template.id === 'legacy') {
-        return page;
-    }
-
-    const form = page.frameLocator('iframe[name="give-embed-form"]');
-
-    if (template.id === 'sequoia') {
-        await form.locator('.give-section.introduction .advance-btn').click();
-
-        if (toStep === 'details') {
-            await form.locator('.give-section.choose-amount .advance-btn').click();
+        if (template.id === 'legacy') {
+            return page;
         }
-    }
 
-    return form;
+        const form = page.frameLocator('iframe[name="give-embed-form"]');
+
+        if (template.id === 'sequoia') {
+            await form.locator('.give-section.introduction .advance-btn').click();
+
+            if (toStep === 'details') {
+                await form.locator('.give-section.choose-amount .advance-btn').click();
+            }
+        }
+
+        return form;
+    });
 }

@@ -65,27 +65,33 @@ test.describe('Stripe webhook setup modal', () => {
 
         await visitAfterAccountAdded(admin);
 
-        // The loader stays up for as long as the request is out, which is what the hold is for.
-        await expect(modal(page, 'notice')).toContainText('Setting up your Stripe webhook');
+        await test.step('The loader shows while the request runs', async () => {
+            // The loader stays up for as long as the request is out, which is what the hold is for.
+            await expect(modal(page, 'notice')).toContainText('Setting up your Stripe webhook');
+        });
 
-        release();
+        await test.step('The success result shows without a retry', async () => {
+            release();
 
-        await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
-        await expect(modal(page, 'success')).toContainText('GiveWP created the endpoint for this site.');
-        await expect(modal(page, 'notice')).toHaveCount(0);
-        await expect(retryButton(page)).toHaveCount(0);
+            await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
+            await expect(modal(page, 'success')).toContainText('GiveWP created the endpoint for this site.');
+            await expect(modal(page, 'notice')).toHaveCount(0);
+            await expect(retryButton(page)).toHaveCount(0);
+        });
 
-        /*
-         * The page swaps its URL for the one without `stripe_account`, so a reload does not start the setup
-         * again.
-         */
-        await expect(page).not.toHaveURL(/stripe_account=/);
-        await expect(page).toHaveURL(/section=stripe-settings/);
+        await test.step('The setup request was sent once with the page nonce', async () => {
+            /*
+             * The page swaps its URL for the one without `stripe_account`, so a reload does not start the setup
+             * again.
+             */
+            await expect(page).not.toHaveURL(/stripe_account=/);
+            await expect(page).toHaveURL(/section=stripe-settings/);
 
-        const nonce = await page.locator('#give-stripe-connected').getAttribute('data-webhook-nonce');
+            const nonce = await page.locator('#give-stripe-connected').getAttribute('data-webhook-nonce');
 
-        expect(nonce).toBeTruthy();
-        expect(setup.requests).toEqual([{action: SETUP_ACTION, nonce}]);
+            expect(nonce).toBeTruthy();
+            expect(setup.requests).toEqual([{action: SETUP_ACTION, nonce}]);
+        });
     });
 
     test('offers a retry on a warning, and the retry sends the request again', async ({page, admin}) => {
@@ -93,17 +99,23 @@ test.describe('Stripe webhook setup modal', () => {
 
         await visitAfterAccountAdded(admin);
 
-        await expect(modal(page, 'warning').locator('.give-modal__title')).toHaveText(RATE_LIMITED.title);
-        await expect(modal(page, 'warning')).toContainText('Stripe received too many requests from this site.');
+        await test.step('The warning result shows', async () => {
+            await expect(modal(page, 'warning').locator('.give-modal__title')).toHaveText(RATE_LIMITED.title);
+            await expect(modal(page, 'warning')).toContainText('Stripe received too many requests from this site.');
+        });
 
-        await retryButton(page).click();
+        await test.step('Retry', async () => {
+            await retryButton(page).click();
+        });
 
-        await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
-        await expect(modal(page, 'warning')).toHaveCount(0);
+        await test.step('The success result replaces the warning', async () => {
+            await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
+            await expect(modal(page, 'warning')).toHaveCount(0);
 
-        // The retry button carries the nonce of the request it repeats.
-        expect(setup.requests).toHaveLength(2);
-        expect(setup.requests[1]).toEqual(setup.requests[0]);
+            // The retry button carries the nonce of the request it repeats.
+            expect(setup.requests).toHaveLength(2);
+            expect(setup.requests[1]).toEqual(setup.requests[0]);
+        });
     });
 
     test('shows an error result with a retry', async ({page, admin}) => {
@@ -111,9 +123,11 @@ test.describe('Stripe webhook setup modal', () => {
 
         await visitAfterAccountAdded(admin);
 
-        await expect(modal(page, 'error').locator('.give-modal__title')).toHaveText(NO_ACCOUNTS.title);
-        await expect(modal(page, 'error')).toContainText('Add the endpoint yourself');
-        await expect(retryButton(page)).toBeVisible();
+        await test.step('The error result shows with a retry', async () => {
+            await expect(modal(page, 'error').locator('.give-modal__title')).toHaveText(NO_ACCOUNTS.title);
+            await expect(modal(page, 'error')).toContainText('Add the endpoint yourself');
+            await expect(retryButton(page)).toBeVisible();
+        });
     });
 
     test('falls back to the manual steps when the request fails', async ({page, admin}) => {
@@ -121,21 +135,23 @@ test.describe('Stripe webhook setup modal', () => {
 
         await visitAfterAccountAdded(admin);
 
-        /*
-         * The title attribute holds a <strong> around the sentence and the modal renders it as markup, so
-         * the heading's text is the attribute without its tags.
-         */
-        const title = await page.locator('#give-stripe-connected').getAttribute('data-title');
-        const titleText = (title ?? '').replace(/<[^>]+>/g, '').trim();
+        await test.step('The manual steps show with a retry', async () => {
+            /*
+             * The title attribute holds a <strong> around the sentence and the modal renders it as markup, so
+             * the heading's text is the attribute without its tags.
+             */
+            const title = await page.locator('#give-stripe-connected').getAttribute('data-title');
+            const titleText = (title ?? '').replace(/<[^>]+>/g, '').trim();
 
-        expect(titleText).toBeTruthy();
+            expect(titleText).toBeTruthy();
 
-        await expect(modal(page, 'error').locator('.give-modal__title')).toHaveText(titleText);
-        await expect(modal(page, 'error')).toContainText('?give-listener=stripe');
-        await expect(modal(page, 'error')).toContainText(
-            'Stripe webhooks are required so GiveWP can communicate properly with the payment gateway'
-        );
-        await expect(retryButton(page)).toBeVisible();
+            await expect(modal(page, 'error').locator('.give-modal__title')).toHaveText(titleText);
+            await expect(modal(page, 'error')).toContainText('?give-listener=stripe');
+            await expect(modal(page, 'error')).toContainText(
+                'Stripe webhooks are required so GiveWP can communicate properly with the payment gateway'
+            );
+            await expect(retryButton(page)).toBeVisible();
+        });
     });
 
     test('does not open a result when the loader was closed first', async ({page, admin}) => {
@@ -144,34 +160,42 @@ test.describe('Stripe webhook setup modal', () => {
 
         await visitAfterAccountAdded(admin);
 
-        await modal(page, 'notice').getByRole('button', {name: 'Close'}).click();
+        await test.step('Close the loader', async () => {
+            await modal(page, 'notice').getByRole('button', {name: 'Close'}).click();
 
-        // Magnific Popup keeps its wrapper for the 300 ms close animation, and the wrapper is what the page checks.
-        await expect(page.locator('.mfp-wrap')).toHaveCount(0);
+            // Magnific Popup keeps its wrapper for the 300 ms close animation, and the wrapper is what the page checks.
+            await expect(page.locator('.mfp-wrap')).toHaveCount(0);
+        });
 
-        const answered = page.waitForEvent('requestfinished', (request) => isSetupRequest(request.postData()));
-        release();
-        await answered;
+        await test.step('Let the request finish and see no result open', async () => {
+            const answered = page.waitForEvent('requestfinished', (request) => isSetupRequest(request.postData()));
+            release();
+            await answered;
 
-        /*
-         * Nothing on the page changes when the answer is dropped, so there is no event to wait for. The
-         * page parses the body and decides within a few tasks of the response; this gives it far longer.
-         */
-        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+            /*
+             * Nothing on the page changes when the answer is dropped, so there is no event to wait for. The
+             * page parses the body and decides within a few tasks of the response; this gives it far longer.
+             */
+            await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
 
-        await expect(page.locator('.give-modal')).toHaveCount(0);
-        expect(setup.requests).toHaveLength(1);
+            await expect(page.locator('.give-modal')).toHaveCount(0);
+            expect(setup.requests).toHaveLength(1);
+        });
     });
 
     test('does not start without stripe_account=connected', async ({page, admin}) => {
         const setup = await fakeWebhookSetup(page, [CREATED]);
 
-        await admin.visitAdminPage('edit.php', STRIPE_SETTINGS);
+        await test.step('Open the Stripe settings without a new account', async () => {
+            await admin.visitAdminPage('edit.php', STRIPE_SETTINGS);
+        });
 
-        // The setup starts on DOMContentLoaded, so by the load event `visitAdminPage` waits for it would have run.
-        await expect(page.locator('#give-stripe-connected')).toHaveAttribute('data-display', '1');
-        await expect(page.locator('.give-modal')).toHaveCount(0);
-        expect(setup.requests).toEqual([]);
+        await test.step('No setup runs and no modal opens', async () => {
+            // The setup starts on DOMContentLoaded, so by the load event `visitAdminPage` waits for it would have run.
+            await expect(page.locator('#give-stripe-connected')).toHaveAttribute('data-display', '1');
+            await expect(page.locator('.give-modal')).toHaveCount(0);
+            expect(setup.requests).toEqual([]);
+        });
     });
 });
 
@@ -179,25 +203,34 @@ test.describe('Stripe Webhooks settings group', () => {
     test('is in the Stripe menu and its button runs the setup', async ({page, admin}) => {
         const setup = await fakeWebhookSetup(page, [CREATED]);
 
-        await admin.visitAdminPage('edit.php', STRIPE_SETTINGS);
-        await page.locator('.give-settings-section-group-menu').getByRole('link', {name: 'Webhooks'}).click();
+        await test.step('Open Webhooks in the Stripe settings menu', async () => {
+            await admin.visitAdminPage('edit.php', STRIPE_SETTINGS);
+            await page.locator('.give-settings-section-group-menu').getByRole('link', {name: 'Webhooks'}).click();
+        });
 
         const group = webhooksGroup(page);
-        await expect(group).toBeVisible();
-        await expect(page).toHaveURL(/group=webhooks/);
-
-        // The manual instructions stay next to the button for sites that cannot use it.
-        await expect(group.locator('.give-stripe-webhooks-tr')).toContainText('Webhook URL:');
-
         const button = group.getByRole('button', {name: 'Set up webhooks'});
-        const nonce = await button.getAttribute('data-nonce');
 
-        expect(nonce).toBeTruthy();
+        const nonce = await test.step('The Webhooks group shows the button and the manual steps', async () => {
+            await expect(group).toBeVisible();
+            await expect(page).toHaveURL(/group=webhooks/);
 
-        await button.click();
+            // The manual instructions stay next to the button for sites that cannot use it.
+            await expect(group.locator('.give-stripe-webhooks-tr')).toContainText('Webhook URL:');
 
-        await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
-        expect(setup.requests).toEqual([{action: SETUP_ACTION, nonce}]);
+            const nonce = await button.getAttribute('data-nonce');
+
+            expect(nonce).toBeTruthy();
+
+            return nonce;
+        });
+
+        await test.step('Set up webhooks and see the result', async () => {
+            await button.click();
+
+            await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
+            expect(setup.requests).toEqual([{action: SETUP_ACTION, nonce}]);
+        });
     });
 });
 
@@ -206,19 +239,25 @@ test.describe('Stripe Webhooks settings group button while the request runs', ()
         const setup = await fakeWebhookSetup(page, [CREATED]);
         const release = setup.hold();
 
-        await admin.visitAdminPage('edit.php', STRIPE_SETTINGS + '&group=webhooks');
+        await test.step('Open the Stripe Webhooks settings', async () => {
+            await admin.visitAdminPage('edit.php', STRIPE_SETTINGS + '&group=webhooks');
+        });
 
         const button = webhooksGroup(page).getByRole('button', {name: 'Set up webhooks'});
 
-        await button.click();
-        await expect(modal(page, 'notice')).toContainText('Setting up your Stripe webhook');
-        await expect(button).toBeDisabled();
+        await test.step('Set up webhooks and see the button disabled while it runs', async () => {
+            await button.click();
+            await expect(modal(page, 'notice')).toContainText('Setting up your Stripe webhook');
+            await expect(button).toBeDisabled();
+        });
 
-        release();
+        await test.step('The result shows and the button is enabled again', async () => {
+            release();
 
-        await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
-        await expect(button).toBeEnabled();
-        expect(setup.requests).toHaveLength(1);
+            await expect(modal(page, 'success').locator('.give-modal__title')).toHaveText(CREATED.title);
+            await expect(button).toBeEnabled();
+            expect(setup.requests).toHaveLength(1);
+        });
     });
 });
 
@@ -239,20 +278,26 @@ test.describe('Stripe webhook health email setting', () => {
     test('defaults to Enabled and keeps Disabled once saved', async ({page, admin}) => {
         await visitWebhooksGroup(admin);
 
-        await expect(healthEmailOption(page, 'Enabled')).toBeChecked();
+        await test.step('Enabled is chosen by default', async () => {
+            await expect(healthEmailOption(page, 'Enabled')).toBeChecked();
+        });
 
-        await healthEmailOption(page, 'Disabled').check();
-        await page.getByRole('button', {name: 'Save changes'}).click();
-        /*
-         * The saved notice is only in the page the save returns. This screen keeps it hidden, so the check
-         * is for its presence.
-         */
-        await expect(page.getByText('Your settings have been saved.').first()).toBeAttached();
+        await test.step('Choose Disabled and save', async () => {
+            await healthEmailOption(page, 'Disabled').check();
+            await page.getByRole('button', {name: 'Save changes'}).click();
+            /*
+             * The saved notice is only in the page the save returns. This screen keeps it hidden, so the check
+             * is for its presence.
+             */
+            await expect(page.getByText('Your settings have been saved.').first()).toBeAttached();
+        });
 
-        await visitWebhooksGroup(admin);
+        await test.step('Disabled is still chosen after reloading', async () => {
+            await visitWebhooksGroup(admin);
 
-        await expect(healthEmailOption(page, 'Disabled')).toBeChecked();
-        expect(wp('eval', `echo give_get_option('${HEALTH_EMAIL_SETTING}');`)).toBe('disabled');
+            await expect(healthEmailOption(page, 'Disabled')).toBeChecked();
+            expect(wp('eval', `echo give_get_option('${HEALTH_EMAIL_SETTING}');`)).toBe('disabled');
+        });
     });
 });
 
@@ -331,11 +376,15 @@ function formField(body: string | null, name: string): string | null {
  * Visits the page Stripe Connect sends the admin back to after an account is added.
  */
 async function visitAfterAccountAdded(admin: Admin): Promise<void> {
-    await admin.visitAdminPage('edit.php', `${STRIPE_SETTINGS}&stripe_account=connected`);
+    await test.step('Open the Stripe settings as if an account was just added', async () => {
+        await admin.visitAdminPage('edit.php', `${STRIPE_SETTINGS}&stripe_account=connected`);
+    });
 }
 
 async function visitWebhooksGroup(admin: Admin): Promise<void> {
-    await admin.visitAdminPage('edit.php', `${STRIPE_SETTINGS}&group=webhooks`);
+    await test.step('Open the Stripe Webhooks settings', async () => {
+        await admin.visitAdminPage('edit.php', `${STRIPE_SETTINGS}&group=webhooks`);
+    });
 }
 
 /**

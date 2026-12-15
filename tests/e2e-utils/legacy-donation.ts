@@ -1,5 +1,5 @@
 import type {FrameLocator, Page} from '@playwright/test';
-import {expect} from '@wordpress/e2e-test-utils-playwright';
+import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {LegacyTemplate, openLegacyForm, TEMPLATES} from './legacy-form';
 import {wp} from './wp-cli';
 
@@ -24,26 +24,30 @@ export async function startLegacyDonation(
     formId: number,
     gatewayId: string
 ): Promise<FrameLocator | Page> {
-    const form = await openLegacyForm(page, TEMPLATES.find(({id}) => id === template)!, formId, {toStep: 'details'});
+    return test.step('Start a donation on the v2 form', async () => {
+        const form = await openLegacyForm(page, TEMPLATES.find(({id}) => id === template)!, formId, {
+            toStep: 'details',
+        });
 
-    // A gateway that is already the selected one is not reloaded.
-    if (!(await form.locator(`#give-gateway-${gatewayId}-${formId}-1`).isChecked())) {
-        await Promise.all([
-            page.waitForResponse((response) =>
-                (response.request().postData() ?? '').includes('action=give_load_gateway')
-            ),
-            form.locator(`label[for="give-gateway-${gatewayId}-${formId}-1"]`).click(),
-        ]);
-    }
+        // A gateway that is already the selected one is not reloaded.
+        if (!(await form.locator(`#give-gateway-${gatewayId}-${formId}-1`).isChecked())) {
+            await Promise.all([
+                page.waitForResponse((response) =>
+                    (response.request().postData() ?? '').includes('action=give_load_gateway')
+                ),
+                form.locator(`label[for="give-gateway-${gatewayId}-${formId}-1"]`).click(),
+            ]);
+        }
 
-    await expect(form.locator('input[name="give-gateway"]')).toHaveValue(gatewayId);
-    await expect(form.locator('#give_purchase_form_wrap .blockUI')).toHaveCount(0);
+        await expect(form.locator('input[name="give-gateway"]')).toHaveValue(gatewayId);
+        await expect(form.locator('#give_purchase_form_wrap .blockUI')).toHaveCount(0);
 
-    await form.locator('#give-first').fill('Ada');
-    await form.locator('#give-last').fill('Lovelace');
-    await form.locator('#give-email').fill('ada@example.test');
+        await form.locator('#give-first').fill('Ada');
+        await form.locator('#give-last').fill('Lovelace');
+        await form.locator('#give-email').fill('ada@example.test');
 
-    return form;
+        return form;
+    });
 }
 
 /**

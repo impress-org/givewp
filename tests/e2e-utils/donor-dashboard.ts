@@ -1,4 +1,4 @@
-import {expect, Page} from '@wordpress/e2e-test-utils-playwright';
+import {expect, Page, test} from '@wordpress/e2e-test-utils-playwright';
 import {wp} from './wp-cli';
 
 /**
@@ -169,28 +169,32 @@ export function readSubscription(id: number): {status: string; amount: string} {
  * Replaces the admin session every spec starts with by a session for `account`.
  */
 export async function logInAsDonor(page: Page, account: DonorAccount): Promise<void> {
-    await page.context().clearCookies();
+    return test.step('Log in as the donor', async () => {
+        await page.context().clearCookies();
 
-    /*
-     * The login form posted from the page could sit on the login screen until the test timed out.
-     * Posting it as a request shares the context's cookies, answers at once, and a redirect is how
-     * WordPress says the password was accepted; a wrong one renders the form again with a 200.
-     */
-    const response = await page.request.post('/wp-login.php', {
-        form: {log: account.login, pwd: account.password},
-        maxRedirects: 0,
+        /*
+         * The login form posted from the page could sit on the login screen until the test timed out.
+         * Posting it as a request shares the context's cookies, answers at once, and a redirect is how
+         * WordPress says the password was accepted; a wrong one renders the form again with a 200.
+         */
+        const response = await page.request.post('/wp-login.php', {
+            form: {log: account.login, pwd: account.password},
+            maxRedirects: 0,
+        });
+
+        expect(response.status(), `WordPress logs in ${account.login}`).toBe(302);
     });
-
-    expect(response.status(), `WordPress logs in ${account.login}`).toBe(302);
 }
 
 /**
  * Opens the Recurring Donations tab and waits for the list to replace its loading heading.
  */
 export async function openRecurringDonations(page: Page): Promise<void> {
-    await page.goto('/?give-embed=donor-dashboard#/recurring-donations');
+    return test.step('Open the Recurring Donations tab', async () => {
+        await page.goto('/?give-embed=donor-dashboard#/recurring-donations');
 
-    await expect(
-        page.locator('.give-donor-dashboard-heading', {hasText: /Total Subscriptions|No Subscriptions/})
-    ).toBeVisible({timeout: 20_000});
+        await expect(
+            page.locator('.give-donor-dashboard-heading', {hasText: /Total Subscriptions|No Subscriptions/})
+        ).toBeVisible({timeout: 20_000});
+    });
 }

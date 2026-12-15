@@ -46,18 +46,24 @@ test.describe('V3 donation forms', () => {
         test('takes a donation through to the receipt', async ({page}) => {
             const form = donationForm(page);
 
-            /*
-             * Three steps: amount, donor, payment. The amount step opens with a level already
-             * selected, so it only needs the button. Each step posts to the `validate` route before
-             * advancing, which is why reaching the next step's fields proves that route answered.
-             */
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Start with the default amount', async () => {
+                /*
+                 * Three steps: amount, donor, payment. The amount step opens with a level already
+                 * selected, so it only needs the button. Each step posts to the `validate` route before
+                 * advancing, which is why reaching the next step's fields proves that route answered.
+                 */
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Continue with the donor details', async () => {
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
 
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Pay with Test Donation', async () => {
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$10.00');
         });
@@ -65,16 +71,24 @@ test.describe('V3 donation forms', () => {
         test('donates the level the donor picked', async ({page}) => {
             const form = donationForm(page);
 
-            await form.getByRole('radio', {name: '$50.00'}).click();
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Choose $50', async () => {
+                await form.getByRole('radio', {name: '$50.00'}).click();
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Continue with the donor details', async () => {
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
 
-            await expect(form.locator('.givewp-elements-donationSummary')).toContainText('$50.00');
+            await test.step('The summary shows $50', async () => {
+                await expect(form.locator('.givewp-elements-donationSummary')).toContainText('$50.00');
+            });
 
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Pay with Test Donation', async () => {
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$50.00');
         });
@@ -82,14 +96,20 @@ test.describe('V3 donation forms', () => {
         test('donates a custom amount', async ({page}) => {
             const form = donationForm(page);
 
-            await form.getByLabel('Enter custom amount').fill('73');
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Enter a custom amount of $73', async () => {
+                await form.getByLabel('Enter custom amount').fill('73');
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Continue with the donor details', async () => {
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
 
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Pay with Test Donation', async () => {
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$73.00');
         });
@@ -97,42 +117,56 @@ test.describe('V3 donation forms', () => {
         test('will not advance past the donor step without a name and email', async ({page}) => {
             const form = donationForm(page);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Continue without a name or email', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
 
-            await expect(form.locator('#givewp-field-error-firstName')).toBeVisible();
-            await expect(form.locator('#givewp-field-error-email')).toBeVisible();
+            await test.step('The form shows errors and stays on the donor step', async () => {
+                await expect(form.locator('#givewp-field-error-firstName')).toBeVisible();
+                await expect(form.locator('#givewp-field-error-email')).toBeVisible();
 
-            // Still on the donor step rather than the payment step.
-            await expect(form.getByLabel('First name')).toBeVisible();
+                // Still on the donor step rather than the payment step.
+                await expect(form.getByLabel('First name')).toBeVisible();
+            });
         });
 
         test('rejects a malformed email address', async ({page}) => {
             const form = donationForm(page);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Continue with a malformed email address', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
 
-            await form.getByLabel('First name').fill(DONOR.firstName);
-            await form.getByLabel('Email Address').fill('ada@example');
-            await form.getByRole('button', {name: 'Continue'}).click();
+                await form.getByLabel('First name').fill(DONOR.firstName);
+                await form.getByLabel('Email Address').fill('ada@example');
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
 
-            await expect(form.locator('#givewp-field-error-email')).toBeVisible();
+            await test.step('The email field shows an error', async () => {
+                await expect(form.locator('#givewp-field-error-email')).toBeVisible();
+            });
         });
 
         test('keeps what the donor entered when they step back', async ({page}) => {
             const form = donationForm(page);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Go on to the payment step', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
 
-            await expect(form.locator('.givewp-fields-gateways__list')).toBeVisible();
+                await expect(form.locator('.givewp-fields-gateways__list')).toBeVisible();
+            });
 
-            await form.getByRole('button', {name: 'Previous'}).click();
+            await test.step('Step back to the donor step', async () => {
+                await form.getByRole('button', {name: 'Previous'}).click();
+            });
 
-            await expect(form.getByLabel('First name')).toHaveValue(DONOR.firstName);
-            await expect(form.getByLabel('Email Address')).toHaveValue(DONOR.email);
+            await test.step("The donor's name and email are still filled in", async () => {
+                await expect(form.getByLabel('First name')).toHaveValue(DONOR.firstName);
+                await expect(form.getByLabel('Email Address')).toHaveValue(DONOR.email);
+            });
         });
     });
 
@@ -145,18 +179,26 @@ test.describe('V3 donation forms', () => {
         test('classic renders every section on one page and donates', async ({page, requestUtils}) => {
             const {formId} = await createCampaignWithForm(requestUtils);
 
-            await editForm(requestUtils, formId, (form) => {
-                form.settings.designId = 'classic';
+            await test.step('Switch the form to the Classic layout', async () => {
+                await editForm(requestUtils, formId, (form) => {
+                    form.settings.designId = 'classic';
+                });
             });
 
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
-            await waitForForm(form);
+                const form = donationForm(page);
+                await waitForForm(form);
 
-            await fillDonorDetails(form);
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                return form;
+            });
+
+            await test.step('Donate $10 with Test Donation on one page', async () => {
+                await fillDonorDetails(form);
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$10.00');
         });
@@ -164,22 +206,30 @@ test.describe('V3 donation forms', () => {
         test('two-panel steps donates', async ({page, requestUtils}) => {
             const {formId} = await createCampaignWithForm(requestUtils);
 
-            await editForm(requestUtils, formId, (form) => {
-                form.settings.designId = 'two-panel-steps';
+            await test.step('Switch the form to the Two Panel Steps layout', async () => {
+                await editForm(requestUtils, formId, (form) => {
+                    form.settings.designId = 'two-panel-steps';
+                });
             });
 
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
-            await waitForForm(form);
+                const form = donationForm(page);
+                await waitForForm(form);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                return form;
+            });
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Donate $10 with Test Donation', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
 
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
+
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$10.00');
         });
@@ -231,49 +281,67 @@ test.describe('V3 donation forms', () => {
         });
 
         test('will not submit until the terms are accepted', async ({page}) => {
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
-            await waitForForm(form);
+                const form = donationForm(page);
+                await waitForForm(form);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+                return form;
+            });
 
-            await payWithTestGateway(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+            await test.step('Donate without accepting the terms', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
 
-            await expect(form.locator('[id^="givewp-field-error-consent"]')).toBeVisible();
+                await payWithTestGateway(form);
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
+
+            await test.step('The terms show an error', async () => {
+                await expect(form.locator('[id^="givewp-field-error-consent"]')).toBeVisible();
+            });
         });
 
         test('records what the donor typed into them', async ({page, requestUtils}) => {
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
-            await waitForForm(form);
+                const form = donationForm(page);
+                await waitForForm(form);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                return form;
+            });
 
-            await fillDonorDetails(form);
-            await form.getByLabel('Company Name').fill('Analytical Engines');
-            await form.getByLabel('Comment').fill('Keep up the good work.');
-            await form.getByLabel('Make this an anonymous donation.').check();
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Fill in the company, a comment and anonymous', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
 
-            await payWithTestGateway(form);
-            await form.getByLabel('I agree to the Terms and conditions.').check();
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                await fillDonorDetails(form);
+                await form.getByLabel('Company Name').fill('Analytical Engines');
+                await form.getByLabel('Comment').fill('Keep up the good work.');
+                await form.getByLabel('Make this an anonymous donation.').check();
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
+
+            await test.step('Accept the terms and pay with Test Donation', async () => {
+                await payWithTestGateway(form);
+                await form.getByLabel('I agree to the Terms and conditions.').check();
+                await form.getByRole('button', {name: 'Donate now'}).click();
+            });
 
             await expectReceipt(form, '$10.00');
 
-            const [donation] = await requestUtils.rest<any[]>({
-                path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test&anonymousDonations=include&includeSensitiveData=true`,
-            });
+            await test.step('The donation records the company, comment and anonymous', async () => {
+                const [donation] = await requestUtils.rest<any[]>({
+                    path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test&anonymousDonations=include&includeSensitiveData=true`,
+                });
 
-            expect(donation).toMatchObject({
-                company: 'Analytical Engines',
-                comment: 'Keep up the good work.',
-                anonymous: true,
+                expect(donation).toMatchObject({
+                    company: 'Analytical Engines',
+                    comment: 'Keep up the good work.',
+                    anonymous: true,
+                });
             });
         });
     });
@@ -286,32 +354,44 @@ test.describe('V3 donation forms', () => {
         test('shows the heading, goal and donate button the form was given', async ({page, requestUtils}) => {
             const {formId} = await createCampaignWithForm(requestUtils);
 
-            await editForm(requestUtils, formId, (form) => {
-                form.settings.showHeader = true;
-                form.settings.heading = 'Fund the difference engine';
-                form.settings.enableDonationGoal = true;
-                form.settings.donateButtonCaption = 'Give today';
+            await test.step('Give the form a heading, a goal and a donate button caption', async () => {
+                await editForm(requestUtils, formId, (form) => {
+                    form.settings.showHeader = true;
+                    form.settings.heading = 'Fund the difference engine';
+                    form.settings.enableDonationGoal = true;
+                    form.settings.donateButtonCaption = 'Give today';
+                });
             });
 
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
-            await waitForForm(form);
+                const form = donationForm(page);
+                await waitForForm(form);
 
-            /*
-             * A form with a header shows it as a step of its own, ahead of the amount step, so the
-             * donor passes through one more step than the default form has.
-             */
-            await expect(form.getByText('Fund the difference engine')).toBeVisible();
-            await expect(form.locator('.givewp-layouts-goal__progress__meter')).toBeVisible();
+                return form;
+            });
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('The heading and goal show', async () => {
+                /*
+                 * A form with a header shows it as a step of its own, ahead of the amount step, so the
+                 * donor passes through one more step than the default form has.
+                 */
+                await expect(form.getByText('Fund the difference engine')).toBeVisible();
+                await expect(form.locator('.givewp-layouts-goal__progress__meter')).toBeVisible();
+            });
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            await test.step('Go on to the payment step', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
+                await form.getByRole('button', {name: 'Continue'}).click();
 
-            await expect(form.getByRole('button', {name: 'Give today'})).toBeVisible();
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
+            });
+
+            await test.step('The donate button reads Give today', async () => {
+                await expect(form.getByRole('button', {name: 'Give today'})).toBeVisible();
+            });
         });
     });
 
@@ -327,45 +407,65 @@ test.describe('V3 donation forms', () => {
         });
 
         test('a shortcode embeds the form on a page', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Shortcode embed',
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form shortcode', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Shortcode embed',
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.goto(post.link);
+            await test.step('The form shows on the page', async () => {
+                await page.goto(post.link);
 
-            await waitForForm(donationForm(page));
+                await waitForForm(donationForm(page));
+            });
         });
 
         test('the modal format opens the form in a dialog', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Modal embed',
-                content: `[give_form id="${formId}" display_style="modal" continue_button_title="Donate now"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form in modal format', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Modal embed',
+                    content: `[give_form id="${formId}" display_style="modal" continue_button_title="Donate now"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.goto(post.link);
+            await test.step('Open the page and click Donate now', async () => {
+                await page.goto(post.link);
 
-            // The launcher's accessible name is its visible label.
-            await page.getByRole('button', {name: 'Donate now'}).click();
+                // The launcher's accessible name is its visible label.
+                await page.getByRole('button', {name: 'Donate now'}).click();
+            });
 
-            await waitForForm(donationForm(page));
+            await test.step('The form opens', async () => {
+                await waitForForm(donationForm(page));
+            });
         });
 
         test('the new tab format links to the form page', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'New tab embed',
-                content: `[give_form id="${formId}" display_style="newTab" continue_button_title="Donate now"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form in new tab format', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'New tab embed',
+                    content: `[give_form id="${formId}" display_style="newTab" continue_button_title="Donate now"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.goto(post.link);
+            await test.step('The page links to the form', async () => {
+                await page.goto(post.link);
 
-            await expect(page.locator('a.givewp-donation-form-link')).toHaveAttribute(
-                'href',
-                new RegExp(`p=${formId}`)
-            );
+                await expect(page.locator('a.givewp-donation-form-link')).toHaveAttribute(
+                    'href',
+                    new RegExp(`p=${formId}`)
+                );
+            });
         });
 
         /*
@@ -374,150 +474,217 @@ test.describe('V3 donation forms', () => {
          * makes the window in between wide enough to observe.
          */
         test('holds a loading state until the form is ready', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Loading embed',
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Loading embed',
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.route(/givewp-route=donation-form-view/, async (route) => {
-                await new Promise((resolve) => setTimeout(resolve, 2_000));
-                await route.continue();
+            await test.step('Slow the form down by 2 seconds', async () => {
+                await page.route(/givewp-route=donation-form-view/, async (route) => {
+                    await new Promise((resolve) => setTimeout(resolve, 2_000));
+                    await route.continue();
+                });
             });
 
-            // The default `load` wait includes the iframe, which would land after the state has cleared.
-            await page.goto(post.link, {waitUntil: 'domcontentloaded'});
+            const loading = await test.step('Open the page, which shows a loading state', async () => {
+                // The default `load` wait includes the iframe, which would land after the state has cleared.
+                await page.goto(post.link, {waitUntil: 'domcontentloaded'});
 
-            const loading = page.getByRole('status', {name: 'Loading donation form'});
+                const loading = page.getByRole('status', {name: 'Loading donation form'});
 
-            await expect(loading).toBeVisible();
+                await expect(loading).toBeVisible();
 
-            await waitForForm(donationForm(page));
+                return loading;
+            });
 
-            await expect(loading).toBeHidden();
-            await expect(page.locator('iframe[title="Donation Form"]')).toBeVisible();
+            await test.step('The form replaces the loading state', async () => {
+                await waitForForm(donationForm(page));
+
+                await expect(loading).toBeHidden();
+                await expect(page.locator('iframe[title="Donation Form"]')).toBeVisible();
+            });
         });
 
         test('holds a skeleton shaped like the form while it loads', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Skeleton embed',
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Skeleton embed',
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.route(/givewp-route=donation-form-view/, async (route) => {
-                await new Promise((resolve) => setTimeout(resolve, 2_000));
-                await route.continue();
+            await test.step('Slow the form down by 2 seconds', async () => {
+                await page.route(/givewp-route=donation-form-view/, async (route) => {
+                    await new Promise((resolve) => setTimeout(resolve, 2_000));
+                    await route.continue();
+                });
             });
 
-            await page.goto(post.link, {waitUntil: 'domcontentloaded'});
+            const skeleton = await test.step('Open the page, which shows a skeleton and no spinner', async () => {
+                await page.goto(post.link, {waitUntil: 'domcontentloaded'});
 
-            const skeleton = page.locator('.givewp-embed-skeleton');
+                const skeleton = page.locator('.givewp-embed-skeleton');
 
-            await expect(skeleton).toBeVisible();
-            await expect(page.locator('.givewp-embed-frame__spinner')).toHaveCount(0);
+                await expect(skeleton).toBeVisible();
+                await expect(page.locator('.givewp-embed-frame__spinner')).toHaveCount(0);
+
+                return skeleton;
+            });
 
             const height = (locator) => locator.evaluate((el: HTMLElement) => el.getBoundingClientRect().height);
-            const skeletonHeight = await height(skeleton);
+            await test.step('The form replaces the skeleton at about the same height', async () => {
+                const skeletonHeight = await height(skeleton);
 
-            await waitForForm(donationForm(page));
-            await expect(skeleton).toBeHidden();
+                await waitForForm(donationForm(page));
+                await expect(skeleton).toBeHidden();
 
-            // The point of the skeleton is to reserve roughly the space the form will take. The
-            // sketch is built from the form's settings and blocks, not measured, so allow for the
-            // header copy and field chrome it cannot know about.
-            const frame = page.locator('iframe[title="Donation Form"]');
-            await expect.poll(() => height(frame)).toBeGreaterThan(200);
-            const formHeight = await height(frame);
+                // The point of the skeleton is to reserve roughly the space the form will take. The
+                // sketch is built from the form's settings and blocks, not measured, so allow for the
+                // header copy and field chrome it cannot know about.
+                const frame = page.locator('iframe[title="Donation Form"]');
+                await expect.poll(() => height(frame)).toBeGreaterThan(200);
+                const formHeight = await height(frame);
 
-            expect(Math.abs(skeletonHeight - formHeight) / formHeight).toBeLessThan(0.35);
+                expect(Math.abs(skeletonHeight - formHeight) / formHeight).toBeLessThan(0.35);
+            });
         });
 
         test('falls back to a spinner for a design it does not know', async ({page, requestUtils}) => {
-            const {formId: unknownDesignFormId} = await createCampaignWithForm(requestUtils);
-            await editForm(requestUtils, unknownDesignFormId, (form) => {
-                form.settings.designId = 'some-add-on-design';
+            const {formId: unknownDesignFormId} =
+                await test.step('Create a form with a design Give does not know', async () => {
+                    const {formId: unknownDesignFormId} = await createCampaignWithForm(requestUtils);
+                    await editForm(requestUtils, unknownDesignFormId, (form) => {
+                        form.settings.designId = 'some-add-on-design';
+                    });
+
+                    return {formId: unknownDesignFormId};
+                });
+
+            const post = await test.step('Publish a page with the form', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Unknown design embed',
+                    content: `[give_form id="${unknownDesignFormId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            const post = await requestUtils.createPost({
-                title: 'Unknown design embed',
-                content: `[give_form id="${unknownDesignFormId}"]`,
-                status: 'publish',
+            await test.step('Slow the form down by 2 seconds', async () => {
+                await page.route(/givewp-route=donation-form-view/, async (route) => {
+                    await new Promise((resolve) => setTimeout(resolve, 2_000));
+                    await route.continue();
+                });
             });
 
-            await page.route(/givewp-route=donation-form-view/, async (route) => {
-                await new Promise((resolve) => setTimeout(resolve, 2_000));
-                await route.continue();
+            await test.step('The page shows a spinner and no skeleton', async () => {
+                await page.goto(post.link, {waitUntil: 'domcontentloaded'});
+
+                await expect(page.locator('.givewp-embed-frame__spinner')).toBeVisible();
+                await expect(page.locator('.givewp-embed-skeleton')).toHaveCount(0);
             });
-
-            await page.goto(post.link, {waitUntil: 'domcontentloaded'});
-
-            await expect(page.locator('.givewp-embed-frame__spinner')).toBeVisible();
-            await expect(page.locator('.givewp-embed-skeleton')).toHaveCount(0);
         });
 
         test('offers a link to the form page when the form never loads', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Failed embed',
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Failed embed',
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.route(/givewp-route=donation-form-view/, (route) => route.abort());
+            await test.step('Make the form fail to load', async () => {
+                await page.route(/givewp-route=donation-form-view/, (route) => route.abort());
+            });
 
-            await page.goto(post.link);
+            await test.step('The page offers a link to the form page', async () => {
+                await page.goto(post.link);
 
-            const fallback = page.getByRole('link', {name: 'Open the form on its own page'});
+                const fallback = page.getByRole('link', {name: 'Open the form on its own page'});
 
-            // The embed waits ten seconds for the handshake before offering the link. The iframe
-            // and placeholder stay put, so a late handshake can still land.
-            await expect(fallback).toBeVisible({timeout: 15_000});
-            await expect(fallback).toHaveAttribute('href', new RegExp(`p=${formId}`));
-            await expect(page.locator('iframe[title="Donation Form"]')).toHaveCount(1);
-            await expect(page.locator('.givewp-embed-skeleton')).toBeVisible();
+                // The embed waits ten seconds for the handshake before offering the link. The iframe
+                // and placeholder stay put, so a late handshake can still land.
+                await expect(fallback).toBeVisible({timeout: 15_000});
+                await expect(fallback).toHaveAttribute('href', new RegExp(`p=${formId}`));
+                await expect(page.locator('iframe[title="Donation Form"]')).toHaveCount(1);
+                await expect(page.locator('.givewp-embed-skeleton')).toBeVisible();
+            });
         });
 
         test('still shows the form when the handshake arrives after the link', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Slow embed',
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Slow embed',
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.route(/givewp-route=donation-form-view/, async (route) => {
-                await new Promise((resolve) => setTimeout(resolve, 12_000));
-                await route.continue();
+            await test.step('Slow the form down by 12 seconds', async () => {
+                await page.route(/givewp-route=donation-form-view/, async (route) => {
+                    await new Promise((resolve) => setTimeout(resolve, 12_000));
+                    await route.continue();
+                });
             });
 
-            await page.goto(post.link, {waitUntil: 'domcontentloaded'});
+            const fallback = await test.step('Open the page, which offers the link after a wait', async () => {
+                await page.goto(post.link, {waitUntil: 'domcontentloaded'});
 
-            const fallback = page.getByRole('link', {name: 'Open the form on its own page'});
+                const fallback = page.getByRole('link', {name: 'Open the form on its own page'});
 
-            await expect(fallback).toBeVisible({timeout: 15_000});
+                await expect(fallback).toBeVisible({timeout: 15_000});
 
-            await waitForForm(donationForm(page));
+                return fallback;
+            });
 
-            await expect(fallback).toBeHidden();
-            await expect(page.locator('iframe[title="Donation Form"]')).toBeVisible();
+            await test.step('The form replaces the link once it loads', async () => {
+                await waitForForm(donationForm(page));
+
+                await expect(fallback).toBeHidden();
+                await expect(page.locator('iframe[title="Donation Form"]')).toBeVisible();
+            });
         });
 
         test('the modal format offers the link when the form never loads', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Failed modal embed',
-                content: `[give_form id="${formId}" display_style="modal" continue_button_title="Donate now"]`,
-                status: 'publish',
+            const post = await test.step('Publish a page with the form in modal format', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Failed modal embed',
+                    content: `[give_form id="${formId}" display_style="modal" continue_button_title="Donate now"]`,
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.route(/givewp-route=donation-form-view/, (route) => route.abort());
+            await test.step('Make the form fail to load', async () => {
+                await page.route(/givewp-route=donation-form-view/, (route) => route.abort());
+            });
 
-            await page.goto(post.link);
+            await test.step('Open the page and click Donate now', async () => {
+                await page.goto(post.link);
 
-            await page.getByRole('button', {name: 'Donate now'}).click();
+                await page.getByRole('button', {name: 'Donate now'}).click();
+            });
 
-            const fallback = page.getByRole('dialog').getByRole('link', {name: 'Open the form on its own page'});
+            await test.step('The dialog offers a link to the form page', async () => {
+                const fallback = page.getByRole('dialog').getByRole('link', {name: 'Open the form on its own page'});
 
-            await expect(fallback).toBeVisible({timeout: 15_000});
-            await expect(fallback).toHaveAttribute('href', new RegExp(`p=${formId}`));
+                await expect(fallback).toBeVisible({timeout: 15_000});
+                await expect(fallback).toHaveAttribute('href', new RegExp(`p=${formId}`));
+            });
         });
 
         /*
@@ -526,22 +693,30 @@ test.describe('V3 donation forms', () => {
          * and the real form next to it must still mount.
          */
         test('ignores a planted embed root with a javascript: data-src', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Planted javascript embed root',
-                content:
-                    `[give_form id="${formId}"]` +
-                    '<div class="root-data-givewp-embed" data-src="javascript:window.plantedEmbedRan=true" ' +
-                    'data-givewp-embed-id="planted-js" data-form-format="onpage"></div>',
-                status: 'publish',
+            const post = await test.step('Publish a page with the form and a planted embed root', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Planted javascript embed root',
+                    content:
+                        `[give_form id="${formId}"]` +
+                        '<div class="root-data-givewp-embed" data-src="javascript:window.plantedEmbedRan=true" ' +
+                        'data-givewp-embed-id="planted-js" data-form-format="onpage"></div>',
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.goto(post.link);
+            await test.step('The real form shows on the page', async () => {
+                await page.goto(post.link);
 
-            // One bad root does not stop the real one from mounting.
-            await waitForForm(donationForm(page));
+                // One bad root does not stop the real one from mounting.
+                await waitForForm(donationForm(page));
+            });
 
-            await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
-            expect(await page.evaluate(() => (window as any).plantedEmbedRan)).toBeUndefined();
+            await test.step('The planted root does not run', async () => {
+                await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
+                expect(await page.evaluate(() => (window as any).plantedEmbedRan)).toBeUndefined();
+            });
         });
 
         /*
@@ -549,20 +724,28 @@ test.describe('V3 donation forms', () => {
          * same-site check behind `isSiteUrl` has to reject that too, not only a non-http(s) scheme.
          */
         test('ignores a planted embed root with an off-site data-src', async ({page, requestUtils}) => {
-            const post = await requestUtils.createPost({
-                title: 'Planted off-site embed root',
-                content:
-                    `[give_form id="${formId}"]` +
-                    '<div class="root-data-givewp-embed" data-src="https://evil.example/phish" ' +
-                    'data-givewp-embed-id="planted-offsite" data-form-format="onpage"></div>',
-                status: 'publish',
+            const post = await test.step('Publish a page with the form and a planted embed root', async () => {
+                const post = await requestUtils.createPost({
+                    title: 'Planted off-site embed root',
+                    content:
+                        `[give_form id="${formId}"]` +
+                        '<div class="root-data-givewp-embed" data-src="https://evil.example/phish" ' +
+                        'data-givewp-embed-id="planted-offsite" data-form-format="onpage"></div>',
+                    status: 'publish',
+                });
+
+                return post;
             });
 
-            await page.goto(post.link);
+            await test.step('The real form shows on the page', async () => {
+                await page.goto(post.link);
 
-            await waitForForm(donationForm(page));
+                await waitForForm(donationForm(page));
+            });
 
-            await expect(page.locator('iframe[src*="evil.example"]')).toHaveCount(0);
+            await test.step('No frame loads the off-site address', async () => {
+                await expect(page.locator('iframe[src*="evil.example"]')).toHaveCount(0);
+            });
         });
     });
     /*
@@ -580,31 +763,44 @@ test.describe('V3 donation forms', () => {
         });
 
         test('takes the donation out to the gateway and back to the receipt', async ({page}) => {
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            const form = await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-            const form = donationForm(page);
+                const form = donationForm(page);
 
-            await waitForForm(form);
-            await form.getByRole('button', {name: 'Donate now'}).click();
+                await waitForForm(form);
 
-            await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
-
-            await form.getByRole('radio', {name: 'Donate with Test Gateway (Offsite)'}).check();
-
-            const offsiteUrl = await captureOffsiteRedirect(page, async () => {
+                return form;
+            });
+            await test.step('Continue with the donor details', async () => {
                 await form.getByRole('button', {name: 'Donate now'}).click();
+
+                await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
             });
 
-            const returnUrl = signedReturnUrl(offsiteUrl);
+            const offsiteUrl =
+                await test.step('Pay with the offsite test gateway, which signs a return to the receipt', async () => {
+                    await form.getByRole('radio', {name: 'Donate with Test Gateway (Offsite)'}).check();
 
-            expect(returnUrl).toContain('givewp-event=donation-completed');
-            expect(returnUrl).toContain('givewp-receipt-id=');
+                    const offsiteUrl = await captureOffsiteRedirect(page, async () => {
+                        await form.getByRole('button', {name: 'Donate now'}).click();
+                    });
 
-            // Back from the processor, in the donor's own window.
-            await page.goto(offsiteUrl);
+                    const returnUrl = signedReturnUrl(offsiteUrl);
 
-            await expect(page).toHaveURL(/givewp-event=donation-completed/);
+                    expect(returnUrl).toContain('givewp-event=donation-completed');
+                    expect(returnUrl).toContain('givewp-receipt-id=');
+
+                    return offsiteUrl;
+                });
+
+            await test.step('Come back from the gateway', async () => {
+                // Back from the processor, in the donor's own window.
+                await page.goto(offsiteUrl);
+
+                await expect(page).toHaveURL(/givewp-event=donation-completed/);
+            });
             await expectReceipt(donationForm(page), '$10.00');
         });
     });
@@ -621,10 +817,12 @@ test.describe('V3 donation forms', () => {
 
             await donate(page, formId, email, 'Donate with Offline Donation');
 
-            const form = donationForm(page);
-            await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
-            await expect(form.locator('.details-row--payment-status')).toContainText('Pending');
-            await expect(form.locator('.details-row--donation-total')).toContainText('$10.00');
+            await test.step('The receipt shows a pending $10 donation', async () => {
+                const form = donationForm(page);
+                await expect(form.locator('.details-row--email-address')).toContainText(email, {timeout: 30_000});
+                await expect(form.locator('.details-row--payment-status')).toContainText('Pending');
+                await expect(form.locator('.details-row--donation-total')).toContainText('$10.00');
+            });
         });
     });
 
@@ -645,11 +843,15 @@ test.describe('V3 donation forms', () => {
             await donate(page, formId, email, 'Donate with Test Donation');
             await expectReceipt(donationForm(page), '$10.00', email);
 
-            const receipt = await waitForMail(/^Donation Receipt$/, email);
-            expect(receipt.message).toContain('$10.00');
-            expect(receipt.message).toContain(title);
+            await test.step('The donor gets a receipt email for $10', async () => {
+                const receipt = await waitForMail(/^Donation Receipt$/, email);
+                expect(receipt.message).toContain('$10.00');
+                expect(receipt.message).toContain(title);
+            });
 
-            await waitForMail(/^New Donation - #\d+$/, title);
+            await test.step('The admin gets a new donation email', async () => {
+                await waitForMail(/^New Donation - #\d+$/, title);
+            });
         });
 
         test('an offline donation emails the donor how to pay and the admin a notice', async ({page, requestUtils}) => {
@@ -663,14 +865,20 @@ test.describe('V3 donation forms', () => {
             const {email, lastName} = uniquePerson('Offline');
 
             await donate(page, formId, email, 'Donate with Offline Donation', lastName);
-            await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
-                timeout: 30_000,
+            await test.step('The receipt shows the donation as pending', async () => {
+                await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
+                    timeout: 30_000,
+                });
             });
 
-            const instructions = await waitForMail(/Offline Donation Instructions$/, email);
-            expect(instructions.subject).toContain(title);
+            await test.step('The donor gets an email on how to pay', async () => {
+                const instructions = await waitForMail(/Offline Donation Instructions$/, email);
+                expect(instructions.subject).toContain(title);
+            });
 
-            await waitForMail(/^New Pending Donation$/, lastName);
+            await test.step('The admin gets a new pending donation email', async () => {
+                await waitForMail(/^New Pending Donation$/, lastName);
+            });
         });
     });
 });
@@ -680,31 +888,33 @@ test.describe('V3 donation forms', () => {
  * `gateway`. A site that has turned that gateway off skips the test rather than failing it.
  */
 async function donate(page: Page, formId: number, email: string, gateway: string, lastName?: string): Promise<void> {
-    await page.goto(`/?post_type=give_forms&p=${formId}`);
+    await test.step(`Donate $10 with ${gateway.replace(/^Donate with /, '')}`, async () => {
+        await page.goto(`/?post_type=give_forms&p=${formId}`);
 
-    const form = donationForm(page);
-    await waitForForm(form);
-    await form.getByRole('button', {name: 'Donate now'}).click();
+        const form = donationForm(page);
+        await waitForForm(form);
+        await form.getByRole('button', {name: 'Donate now'}).click();
 
-    await fillDonorDetails(form);
-    await form.getByLabel('Email Address').fill(email);
+        await fillDonorDetails(form);
+        await form.getByLabel('Email Address').fill(email);
 
-    if (lastName) {
-        await form.getByLabel('Last name').fill(lastName);
-    }
+        if (lastName) {
+            await form.getByLabel('Last name').fill(lastName);
+        }
 
-    await form.getByRole('button', {name: 'Continue'}).click();
+        await form.getByRole('button', {name: 'Continue'}).click();
 
-    await expect(form.locator('.givewp-fields-gateways__list')).toBeVisible();
+        await expect(form.locator('.givewp-fields-gateways__list')).toBeVisible();
 
-    const radio = form.getByRole('radio', {name: gateway});
+        const radio = form.getByRole('radio', {name: gateway});
 
-    if ((await radio.count()) === 0) {
-        test.skip(true, `"${gateway}" is not enabled on this site.`);
-    }
+        if ((await radio.count()) === 0) {
+            test.skip(true, `"${gateway}" is not enabled on this site.`);
+        }
 
-    await radio.check();
-    await form.getByRole('button', {name: 'Donate now'}).click();
+        await radio.check();
+        await form.getByRole('button', {name: 'Donate now'}).click();
+    });
 }
 
 /**
@@ -716,22 +926,32 @@ test.describe('tooltip markup', () => {
     test.use({storageState: {cookies: [], origins: []}});
 
     test('does not turn a tooltip class value into markup', async ({page, requestUtils}) => {
-        const post = await requestUtils.createPost({
-            title: 'Tooltip markup',
-            content:
-                '<span data-tooltip="x" class="give-icon&quot;&gt;&lt;img&#9;src=x&#9;onerror=window.plantedTooltipRan=true&gt;">tooltip</span>' +
-                '<span data-tooltip="Help text" class="give-icon give-icon-question">tooltip control</span>',
-            status: 'publish',
+        const post = await test.step('Publish a page with a malformed and a normal tooltip', async () => {
+            const post = await requestUtils.createPost({
+                title: 'Tooltip markup',
+                content:
+                    '<span data-tooltip="x" class="give-icon&quot;&gt;&lt;img&#9;src=x&#9;onerror=window.plantedTooltipRan=true&gt;">tooltip</span>' +
+                    '<span data-tooltip="Help text" class="give-icon give-icon-question">tooltip control</span>',
+                status: 'publish',
+            });
+
+            return post;
         });
 
-        await page.goto(post.link);
+        await test.step('Open the page', async () => {
+            await page.goto(post.link);
+        });
 
-        // The class value is never parsed as HTML: no injected <img>, and the icon handler leaves
-        // the malformed value alone instead of throwing.
-        await expect(page.locator('img[onerror]')).toHaveCount(0);
-        expect(await page.evaluate(() => (window as any).plantedTooltipRan)).toBeUndefined();
+        await test.step('The malformed tooltip adds no markup', async () => {
+            // The class value is never parsed as HTML: no injected <img>, and the icon handler leaves
+            // the malformed value alone instead of throwing.
+            await expect(page.locator('img[onerror]')).toHaveCount(0);
+            expect(await page.evaluate(() => (window as any).plantedTooltipRan)).toBeUndefined();
+        });
 
-        // A legitimate icon class still gets its own <i> element alongside it.
-        await expect(page.locator('span[data-tooltip="Help text"] > i.give-icon.give-icon-question')).toBeVisible();
+        await test.step('The normal tooltip gets its icon', async () => {
+            // A legitimate icon class still gets its own <i> element alongside it.
+            await expect(page.locator('span[data-tooltip="Help text"] > i.give-icon.give-icon-question')).toBeVisible();
+        });
     });
 });

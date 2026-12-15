@@ -1,5 +1,5 @@
 import type {APIRequestContext, Frame, FrameLocator, Locator, Page} from '@playwright/test';
-import {expect} from '@wordpress/e2e-test-utils-playwright';
+import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
 import {requireEnv} from './environment';
 import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
@@ -216,37 +216,39 @@ export const STRIPE_DECLINED_CARD = '4000 0000 0000 0002';
  * @since TBD
  */
 export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
-    /*
-     * Every Stripe iframe on the form shares this title, and an account with bank payments or Link
-     * adds more of them (bank search results, an accessory frame). The Payment Element itself is the
-     * one Stripe serves from its elements-inner-payment page.
-     */
-    const stripe = form.frameLocator('iframe[title="Secure payment input frame"][src*="elements-inner-payment"]');
+    return test.step('Enter the Stripe test card', async () => {
+        /*
+         * Every Stripe iframe on the form shares this title, and an account with bank payments or Link
+         * adds more of them (bank search results, an accessory frame). The Payment Element itself is the
+         * one Stripe serves from its elements-inner-payment page.
+         */
+        const stripe = form.frameLocator('iframe[title="Secure payment input frame"][src*="elements-inner-payment"]');
 
-    // An account with more payment methods than cards shows them as tabs; cards is the one this pays with.
-    const cardTab = stripe.getByRole('tab', {name: /card/i});
-    const cardNumber = stripe.locator('[name="number"]');
-    await cardNumber.or(cardTab).first().waitFor();
-    if (await cardTab.isVisible()) {
-        await cardTab.click();
-    }
+        // An account with more payment methods than cards shows them as tabs; cards is the one this pays with.
+        const cardTab = stripe.getByRole('tab', {name: /card/i});
+        const cardNumber = stripe.locator('[name="number"]');
+        await cardNumber.or(cardTab).first().waitFor();
+        if (await cardTab.isVisible()) {
+            await cardTab.click();
+        }
 
-    await cardNumber.fill(STRIPE_TEST_CARD);
-    await stripe.locator('[name="expiry"]').fill(testCardExpiry());
-    await stripe.locator('[name="cvc"]').fill('123');
+        await cardNumber.fill(STRIPE_TEST_CARD);
+        await stripe.locator('[name="expiry"]').fill(testCardExpiry());
+        await stripe.locator('[name="cvc"]').fill('123');
 
-    /*
-     * Stripe asks for a postal code only for some countries, and picks the country from the donor's IP.
-     * Choosing the US re-renders the fields with a postal code, so wait for it rather than checking once.
-     */
-    const country = stripe.locator('[name="country"]');
-    const postalCode = stripe.locator('[name="postalCode"]');
-    if (await country.isVisible()) {
-        await country.selectOption('US');
-        await postalCode.fill('10001');
-    } else if (await postalCode.isVisible()) {
-        await postalCode.fill('10001');
-    }
+        /*
+         * Stripe asks for a postal code only for some countries, and picks the country from the donor's IP.
+         * Choosing the US re-renders the fields with a postal code, so wait for it rather than checking once.
+         */
+        const country = stripe.locator('[name="country"]');
+        const postalCode = stripe.locator('[name="postalCode"]');
+        if (await country.isVisible()) {
+            await country.selectOption('US');
+            await postalCode.fill('10001');
+        } else if (await postalCode.isVisible()) {
+            await postalCode.fill('10001');
+        }
+    });
 }
 
 /**
@@ -259,32 +261,34 @@ export async function fillStripeCardElement(
     scope: FrameLocator | Page | Locator,
     card: string = STRIPE_TEST_CARD
 ): Promise<void> {
-    /*
-     * By title, not by the field that holds them: Stripe Link can add an iframe of its own to the card
-     * number field, and then "the iframe in that field" is two.
-     */
-    const fill = async (title: string, input: string, value: string) => {
-        const iframe = `iframe[title="${title}"]`;
-
+    return test.step('Enter the card in the Stripe card fields', async () => {
         /*
-         * Choosing the gateway can mount the fields again, and a value typed into an iframe that is
-         * being replaced is lost, so the form says the card is incomplete. Stripe marks the field's
-         * mount point complete once it accepts the value, so fill until it does.
+         * By title, not by the field that holds them: Stripe Link can add an iframe of its own to the card
+         * number field, and then "the iframe in that field" is two.
          */
-        await expect(async () => {
-            await scope.frameLocator(iframe).locator(`input[name="${input}"]`).fill(value);
-            await expect(scope.locator(`.StripeElement:has(${iframe})`)).toHaveClass(/StripeElement--complete/, {
-                timeout: 2_000,
-            });
-        }).toPass({timeout: 20_000});
-    };
+        const fill = async (title: string, input: string, value: string) => {
+            const iframe = `iframe[title="${title}"]`;
 
-    await fill('Secure card number input frame', 'cardnumber', card);
-    await fill('Secure expiration date input frame', 'exp-date', testCardExpiry());
-    await fill('Secure CVC input frame', 'cvc', '123');
+            /*
+             * Choosing the gateway can mount the fields again, and a value typed into an iframe that is
+             * being replaced is lost, so the form says the card is incomplete. Stripe marks the field's
+             * mount point complete once it accepts the value, so fill until it does.
+             */
+            await expect(async () => {
+                await scope.frameLocator(iframe).locator(`input[name="${input}"]`).fill(value);
+                await expect(scope.locator(`.StripeElement:has(${iframe})`)).toHaveClass(/StripeElement--complete/, {
+                    timeout: 2_000,
+                });
+            }).toPass({timeout: 20_000});
+        };
 
-    // Typed rather than filled: Stripe Checkout's modal enables its Donate button on the name field's keyup.
-    await scope.locator('input[name="card_name"]').pressSequentially('Ada Lovelace');
+        await fill('Secure card number input frame', 'cardnumber', card);
+        await fill('Secure expiration date input frame', 'exp-date', testCardExpiry());
+        await fill('Secure CVC input frame', 'cvc', '123');
+
+        // Typed rather than filled: Stripe Checkout's modal enables its Donate button on the name field's keyup.
+        await scope.locator('input[name="card_name"]').pressSequentially('Ada Lovelace');
+    });
 }
 
 /**

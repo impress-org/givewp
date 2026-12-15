@@ -1,5 +1,5 @@
 import type {FrameLocator, Page} from '@playwright/test';
-import {expect} from '@wordpress/e2e-test-utils-playwright';
+import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {testCardExpiry} from './donation-form';
 import {requireEnv} from './environment';
 import {CHECK_WRITE, phpString, wp, wpEvalStdin} from './wp-cli';
@@ -197,16 +197,18 @@ export function restorePayPalSettings(): void {
  * @since TBD
  */
 export async function fillPayPalHostedFields(form: FrameLocator | Page): Promise<void> {
-    await form
-        .frameLocator('iframe[name="braintree-hosted-field-number"]')
-        .locator('#credit-card-number')
-        .fill(PAYPAL_TEST_CARD);
-    await form
-        .frameLocator('iframe[name="braintree-hosted-field-expirationDate"]')
-        .locator('#expiration')
-        .fill(testCardExpiry());
-    await form.frameLocator('iframe[name="braintree-hosted-field-cvv"]').locator('#cvv').fill('123');
-    await form.locator('input[name="card_name"]').fill('Ada Lovelace');
+    return test.step('Enter the PayPal test card', async () => {
+        await form
+            .frameLocator('iframe[name="braintree-hosted-field-number"]')
+            .locator('#credit-card-number')
+            .fill(PAYPAL_TEST_CARD);
+        await form
+            .frameLocator('iframe[name="braintree-hosted-field-expirationDate"]')
+            .locator('#expiration')
+            .fill(testCardExpiry());
+        await form.frameLocator('iframe[name="braintree-hosted-field-cvv"]').locator('#cvv').fill('123');
+        await form.locator('input[name="card_name"]').fill('Ada Lovelace');
+    });
 }
 
 /**
@@ -217,33 +219,35 @@ export async function fillPayPalHostedFields(form: FrameLocator | Page): Promise
  * @since TBD
  */
 export async function fillPayPalCardFields(form: FrameLocator): Promise<void> {
-    const field = (name: string) => form.frameLocator(`iframe[title="paypal_card_${name}_field"]`).locator('input');
+    return test.step('Enter the PayPal test card', async () => {
+        const field = (name: string) => form.frameLocator(`iframe[title="paypal_card_${name}_field"]`).locator('input');
 
-    // Give asks the card fields form, not the fields, whether the card is complete when the donor submits.
-    const isFormValid = () =>
-        form.locator('body').evaluate(async (body, gatewayId) => {
-            const gateway = (body.ownerDocument.defaultView as any).givewp.gateways.get(gatewayId);
+        // Give asks the card fields form, not the fields, whether the card is complete when the donor submits.
+        const isFormValid = () =>
+            form.locator('body').evaluate(async (body, gatewayId) => {
+                const gateway = (body.ownerDocument.defaultView as any).givewp.gateways.get(gatewayId);
 
-            return (await gateway.payPalCardFieldsForm?.getState())?.isFormValid ?? false;
-        }, PAYPAL_COMMERCE);
+                return (await gateway.payPalCardFieldsForm?.getState())?.isFormValid ?? false;
+            }, PAYPAL_COMMERCE);
 
-    /*
-     * Typed at a person's pace rather than filled: the fields validate on key events, and a value
-     * filled in at once shows in the field without PayPal ever accepting it.
-     */
-    for (const [name, value] of [
-        ['name', 'Ada Lovelace'],
-        ['number', PAYPAL_TEST_CARD.replace(/ /g, '')],
-        ['expiry', testCardExpiry().replace(/\D/g, '')],
-        ['cvv', '123'],
-    ]) {
-        await field(name).pressSequentially(value, {delay: 50});
-    }
+        /*
+         * Typed at a person's pace rather than filled: the fields validate on key events, and a value
+         * filled in at once shows in the field without PayPal ever accepting it.
+         */
+        for (const [name, value] of [
+            ['name', 'Ada Lovelace'],
+            ['number', PAYPAL_TEST_CARD.replace(/ /g, '')],
+            ['expiry', testCardExpiry().replace(/\D/g, '')],
+            ['cvv', '123'],
+        ]) {
+            await field(name).pressSequentially(value, {delay: 50});
+        }
 
-    // Each field reports itself to the form when it loses focus, the last one included.
-    await field('cvv').press('Tab');
+        // Each field reports itself to the form when it loses focus, the last one included.
+        await field('cvv').press('Tab');
 
-    await expect.poll(isFormValid, {message: 'PayPal should accept the card fields as complete'}).toBe(true);
+        await expect.poll(isFormValid, {message: 'PayPal should accept the card fields as complete'}).toBe(true);
+    });
 }
 
 export const PAYPAL_STANDARD = 'paypal';

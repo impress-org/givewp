@@ -71,51 +71,61 @@ async function donateWithPaymentElement(
 ): Promise<{id: number; gatewayTransactionId: string}> {
     const {campaignId, formId} = await createCampaignWithForm(requestUtils);
 
-    await editForm(requestUtils, formId, (form) => {
-        form.settings.designId = designId;
-    });
+    await test.step(`Open the form in the ${designId} design`, async () => {
+        await editForm(requestUtils, formId, (form) => {
+            form.settings.designId = designId;
+        });
 
-    await page.goto(`/?post_type=give_forms&p=${formId}`);
+        await page.goto(`/?post_type=give_forms&p=${formId}`);
+    });
 
     const form = donationForm(page);
     await waitForForm(form);
 
     const steps = designId !== 'classic';
 
-    if (steps) {
+    await test.step('Donate $10 with the Stripe test card', async () => {
+        if (steps) {
+            await form.getByRole('button', {name: 'Donate now'}).click();
+        }
+
+        const email = await fillDonorDetails(form);
+
+        if (steps) {
+            await form.getByRole('button', {name: 'Continue'}).click();
+        }
+
+        await form.locator(`input[type="radio"][value="${STRIPE_PAYMENT_ELEMENT}"]`).check();
+        await fillStripeTestCard(form);
         await form.getByRole('button', {name: 'Donate now'}).click();
-    }
 
-    const email = await fillDonorDetails(form);
-
-    if (steps) {
-        await form.getByRole('button', {name: 'Continue'}).click();
-    }
-
-    await form.locator(`input[type="radio"][value="${STRIPE_PAYMENT_ELEMENT}"]`).check();
-    await fillStripeTestCard(form);
-    await form.getByRole('button', {name: 'Donate now'}).click();
-
-    const receipt = await receiptFrame(page);
-    await expect(receipt.locator('.details-row--email-address')).toContainText(email);
-    await expect(receipt.locator('.details-row--donation-total')).toContainText('$10.00');
-
-    const [donation] = await requestUtils.rest<any[]>({
-        path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test&includeSensitiveData=true`,
+        const receipt = await receiptFrame(page);
+        await expect(receipt.locator('.details-row--email-address')).toContainText(email);
+        await expect(receipt.locator('.details-row--donation-total')).toContainText('$10.00');
     });
 
-    expect(donation.gatewayId).toBe(STRIPE_PAYMENT_ELEMENT);
-    expect(donation.gatewayTransactionId).toMatch(/^pi_/);
+    const donation = await test.step('The donation is processing with a Stripe payment', async () => {
+        const [donation] = await requestUtils.rest<any[]>({
+            path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test&includeSensitiveData=true`,
+        });
 
-    // Until Stripe's event arrives the donation is processing; the event is what completes it.
-    expect(donation.status).toBe('processing');
+        expect(donation.gatewayId).toBe(STRIPE_PAYMENT_ELEMENT);
+        expect(donation.gatewayTransactionId).toMatch(/^pi_/);
 
-    await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
+        // Until Stripe's event arrives the donation is processing; the event is what completes it.
+        expect(donation.status).toBe('processing');
 
-    const completed = await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`});
+        return donation;
+    });
 
-    // A completed donation is stored with the status "publish".
-    expect(completed.status).toBe('publish');
+    await test.step("Stripe's payment event completes the donation", async () => {
+        await deliverPaymentSucceededEvent(request, donation.gatewayTransactionId);
+
+        const completed = await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`});
+
+        // A completed donation is stored with the status "publish".
+        expect(completed.status).toBe('publish');
+    });
 
     return donation;
 }
@@ -142,18 +152,22 @@ test.describe('Stripe Payment Element on v3 forms', {tag: ['@gateway', '@stripe'
     test('refunds a card donation at Stripe', async ({page, request, requestUtils}) => {
         const donation = await donateWithPaymentElement(page, request, requestUtils, 'multi-step');
 
-        const refunded = await requestUtils.rest<{status: string}>({
-            method: 'POST',
-            path: `/givewp/v3/donations/${donation.id}/refund`,
+        await test.step('Refund the donation', async () => {
+            const refunded = await requestUtils.rest<{status: string}>({
+                method: 'POST',
+                path: `/givewp/v3/donations/${donation.id}/refund`,
+            });
+
+            expect(refunded.status).toBe('refunded');
         });
 
-        expect(refunded.status).toBe('refunded');
+        await test.step('Stripe shows the refund succeeded', async () => {
+            const {data} = await stripeApi<{data: {status: string}[]}>(
+                `refunds?payment_intent=${donation.gatewayTransactionId}`
+            );
 
-        const {data} = await stripeApi<{data: {status: string}[]}>(
-            `refunds?payment_intent=${donation.gatewayTransactionId}`
-        );
-
-        expect(data.map((refund) => refund.status)).toEqual(['succeeded']);
+            expect(data.map((refund) => refund.status)).toEqual(['succeeded']);
+        });
     });
 });
 
@@ -166,15 +180,22 @@ test.describe('Stripe card fields on v2 forms', {tag: ['@gateway', '@stripe']}, 
         test(`${ghostInspector}: takes a card donation through to a completed donation`, async ({page}) => {
             const {formId} = createLegacyForm({template, meta: {_give_payment_display: 'onpage'}});
             const form = await startLegacyDonation(page, template, formId, STRIPE_CREDIT_CARD);
-            await fillStripeCardElement(form);
-            await form.locator('#give-purchase-button').click();
 
-            // The receipt for an embedded form loads in the form's iframe, so look for it there.
-            const receiptFrame = template === 'legacy' ? page : page.frameLocator('iframe[name="give-embed-form"]');
-            await expect(receiptFrame.locator(receipt)).toBeVisible({timeout: 30_000});
+            await test.step('Donate with the Stripe test card', async () => {
+                await fillStripeCardElement(form);
+                await form.locator('#give-purchase-button').click();
+            });
 
-            // The card fields confirm the PaymentIntent on the spot, so no webhook is needed to complete it.
-            expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: STRIPE_CREDIT_CARD});
+            await test.step('The receipt shows', async () => {
+                // The receipt for an embedded form loads in the form's iframe, so look for it there.
+                const receiptFrame = template === 'legacy' ? page : page.frameLocator('iframe[name="give-embed-form"]');
+                await expect(receiptFrame.locator(receipt)).toBeVisible({timeout: 30_000});
+            });
+
+            await test.step('The donation is completed through Stripe', async () => {
+                // The card fields confirm the PaymentIntent on the spot, so no webhook is needed to complete it.
+                expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: STRIPE_CREDIT_CARD});
+            });
         });
     }
 
@@ -185,13 +206,22 @@ test.describe('Stripe card fields on v2 forms', {tag: ['@gateway', '@stripe']}, 
     test('shows the donor an error and completes nothing when the card is declined', async ({page}) => {
         const {formId} = createLegacyForm({template: 'classic'});
         const form = await startLegacyDonation(page, 'classic', formId, STRIPE_CREDIT_CARD);
-        await fillStripeCardElement(form, STRIPE_DECLINED_CARD);
-        await form.locator('#give-purchase-button').click();
 
-        await expect(form.getByText('There was an issue with your donation transaction')).toBeVisible({timeout: 30_000});
-        await expect(form.locator('.give-receipt-classic')).toHaveCount(0);
+        await test.step('Donate with a card Stripe declines', async () => {
+            await fillStripeCardElement(form, STRIPE_DECLINED_CARD);
+            await form.locator('#give-purchase-button').click();
+        });
 
-        expect(latestDonationToForm(formId)?.status).not.toBe('publish');
+        await test.step('The form shows an error and no receipt', async () => {
+            await expect(form.getByText('There was an issue with your donation transaction')).toBeVisible({
+                timeout: 30_000,
+            });
+            await expect(form.locator('.give-receipt-classic')).toHaveCount(0);
+        });
+
+        await test.step('The donation is not completed', async () => {
+            expect(latestDonationToForm(formId)?.status).not.toBe('publish');
+        });
     });
 
     /*
@@ -201,27 +231,35 @@ test.describe('Stripe card fields on v2 forms', {tag: ['@gateway', '@stripe']}, 
     test('Classic All Fields Stripe Checkout: takes a donation through the Checkout modal', async ({page}) => {
         const {formId} = createLegacyForm({template: 'classic'});
         const form = await startLegacyDonation(page, 'classic', formId, STRIPE_CHECKOUT);
-        await form.locator('#give-purchase-button').click();
+        const modal = await test.step('Open the Stripe Checkout modal and enter the test card', async () => {
+            await form.locator('#give-purchase-button').click();
 
-        const modal = form.locator('.give-stripe-checkout-modal');
-        await expect(modal).toBeVisible();
+            const modal = form.locator('.give-stripe-checkout-modal');
+            await expect(modal).toBeVisible();
 
-        await fillStripeCardElement(modal);
+            await fillStripeCardElement(modal);
+
+            return modal;
+        });
 
         /*
          * The modal is fixed inside the form's iframe, which grows to the form's full height, so
          * scrolling the button into view moves nothing and the page stays at the form's bottom with
          * the button above it. Scroll the page to the button, as a donor would.
          */
-        const donate = modal.locator('.give-stripe-checkout-modal-sequoia-donate-button');
-        await expect(donate).toBeVisible();
-        const {y} = (await donate.boundingBox())!;
-        await page.evaluate((top) => window.scrollBy(0, top - 200), y);
-        await donate.click();
+        await test.step('Donate from the modal', async () => {
+            const donate = modal.locator('.give-stripe-checkout-modal-sequoia-donate-button');
+            await expect(donate).toBeVisible();
+            const {y} = (await donate.boundingBox())!;
+            await page.evaluate((top) => window.scrollBy(0, top - 200), y);
+            await donate.click();
+        });
 
-        await expect(form.locator('.give-receipt-classic')).toBeVisible({timeout: 30_000});
+        await test.step('The receipt shows and the donation is completed through Stripe Checkout', async () => {
+            await expect(form.locator('.give-receipt-classic')).toBeVisible({timeout: 30_000});
 
-        // A modal payment is the card gateway's, made from the Checkout gateway's form.
-        expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: STRIPE_CHECKOUT});
+            // A modal payment is the card gateway's, made from the Checkout gateway's form.
+            expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: STRIPE_CHECKOUT});
+        });
     });
 });

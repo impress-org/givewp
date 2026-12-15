@@ -44,39 +44,49 @@ test.describe('Legacy donation forms', () => {
         const multistep = TEMPLATES.find(({id}) => id === 'sequoia');
         const form = await openLegacyForm(page, multistep, formId, {toStep: 'details'});
 
-        await form.locator('#give-first').fill('Ada');
-        await form.locator('#give-last').fill('Lovelace');
-        await form.locator('#give-email').fill('ada@example.test');
+        await test.step('Fill in the donor details and choose the offsite test gateway', async () => {
+            await form.locator('#give-first').fill('Ada');
+            await form.locator('#give-last').fill('Lovelace');
+            await form.locator('#give-email').fill('ada@example.test');
 
-        // The radio itself is hidden behind its styled label, and picking a gateway reloads its fields.
-        await form.getByText('Donate with Test Gateway (Offsite)').click();
-        await expect(form.locator('input[name="give-gateway"]')).toHaveValue(TEST_OFFSITE_GATEWAY);
-
-        const offsiteUrl = await captureOffsiteRedirect(page, async () => {
-            await form.locator('#give-purchase-button').click();
+            // The radio itself is hidden behind its styled label, and picking a gateway reloads its fields.
+            await form.getByText('Donate with Test Gateway (Offsite)').click();
+            await expect(form.locator('input[name="give-gateway"]')).toHaveValue(TEST_OFFSITE_GATEWAY);
         });
 
-        /*
-         * Read whole off the route URL rather than in the pieces an unencoded ampersand would have left
-         * behind. Without it the route sees a return URL cut off at the first argument and refuses the
-         * signature, which is the failure this covers.
-         */
-        const returnUrl = signedReturnUrl(offsiteUrl);
+        const offsiteUrl = await test.step('Donate and get sent to the gateway', async () => {
+            return captureOffsiteRedirect(page, async () => {
+                await form.locator('#give-purchase-button').click();
+            });
+        });
 
-        expect(returnUrl).toContain('giveDonationAction=showReceipt');
-        expect(returnUrl).toContain(`payment-confirmation=${TEST_OFFSITE_GATEWAY}`);
+        await test.step('The return URL leads back to the receipt', async () => {
+            /*
+             * Read whole off the route URL rather than in the pieces an unencoded ampersand would have left
+             * behind. Without it the route sees a return URL cut off at the first argument and refuses the
+             * signature, which is the failure this covers.
+             */
+            const returnUrl = signedReturnUrl(offsiteUrl);
 
-        // Back from the processor, in the donor's own window rather than in the form's iframe.
-        await page.goto(offsiteUrl);
+            expect(returnUrl).toContain('giveDonationAction=showReceipt');
+            expect(returnUrl).toContain(`payment-confirmation=${TEST_OFFSITE_GATEWAY}`);
+        });
 
-        // The receipt for an embedded form is the page the form was on, showing the form's iframe again.
-        await expect(page).toHaveURL(new RegExp(`payment-confirmation=${TEST_OFFSITE_GATEWAY}`));
+        await test.step('Come back from the gateway', async () => {
+            // Back from the processor, in the donor's own window rather than in the form's iframe.
+            await page.goto(offsiteUrl);
 
-        const receipt = page.frameLocator('iframe[name="give-embed-form"]').locator('.give-receipt-wrap');
+            // The receipt for an embedded form is the page the form was on, showing the form's iframe again.
+            await expect(page).toHaveURL(new RegExp(`payment-confirmation=${TEST_OFFSITE_GATEWAY}`));
+        });
 
-        await expect(receipt).toBeVisible({timeout: 30_000});
-        await expect(receipt).toContainText('ada@example.test');
-        await expect(receipt).toContainText('Complete');
+        await test.step('The receipt shows the completed donation', async () => {
+            const receipt = page.frameLocator('iframe[name="give-embed-form"]').locator('.give-receipt-wrap');
+
+            await expect(receipt).toBeVisible({timeout: 30_000});
+            await expect(receipt).toContainText('ada@example.test');
+            await expect(receipt).toContainText('Complete');
+        });
     });
 });
 
@@ -102,36 +112,47 @@ test.describe('Legacy donation form templates', () => {
             admin,
             requestUtils,
         }) => {
-            const {formId} = createLegacyForm({template: template.id, ...LEVELS_GOAL_AND_COMMENTS});
-            const post = await requestUtils.createPost({
-                title: `Embedded ${template.name} form`,
-                content: `[give_form id="${formId}"]`,
-                status: 'publish',
+            const post = await test.step(`Embed a ${template.name} form on a page`, async () => {
+                const {formId} = createLegacyForm({template: template.id, ...LEVELS_GOAL_AND_COMMENTS});
+
+                return requestUtils.createPost({
+                    title: `Embedded ${template.name} form`,
+                    content: `[give_form id="${formId}"]`,
+                    status: 'publish',
+                });
             });
             const isTestMode = wp('eval', 'echo (int) give_is_test_mode();') === '1';
             const logEnd = debugLogEnd();
 
-            await page.goto(post.link);
+            const form = await test.step('Open the page and see the goal', async () => {
+                await page.goto(post.link);
 
-            const form =
-                template.id === 'legacy' ? (page as Page) : page.frameLocator('iframe[name="give-embed-form"]');
+                const form =
+                    template.id === 'legacy' ? (page as Page) : page.frameLocator('iframe[name="give-embed-form"]');
 
-            await expect(form.locator(GOALS[template.id]).first()).toBeVisible();
+                await expect(form.locator(GOALS[template.id]).first()).toBeVisible();
 
-            if (template.id === 'sequoia') {
-                await form.locator('.give-section.introduction .advance-btn').click();
-            }
+                return form;
+            });
 
-            // Two levels and the custom amount button.
-            await expect(form.locator('#give-donation-level-button-wrap .give-donation-level-btn')).toHaveCount(3);
-            await expect(form.locator('#give-donation-level-button-wrap')).toBeVisible();
+            await test.step('The form shows its levels, donor fields and comment field', async () => {
+                if (template.id === 'sequoia') {
+                    await form.locator('.give-section.introduction .advance-btn').click();
+                }
 
-            await expect(form.locator('label[for="give-first"]')).toBeAttached();
-            await expect(form.locator('#give-comment')).toBeAttached();
-            await expect(form.locator('#give-purchase-button')).toBeAttached();
-            await expect(form.locator('#give_error_test_mode')).toHaveCount(isTestMode ? 1 : 0);
+                // Two levels and the custom amount button.
+                await expect(form.locator('#give-donation-level-button-wrap .give-donation-level-btn')).toHaveCount(3);
+                await expect(form.locator('#give-donation-level-button-wrap')).toBeVisible();
 
-            await expectNoGivewpErrors(admin, logEnd);
+                await expect(form.locator('label[for="give-first"]')).toBeAttached();
+                await expect(form.locator('#give-comment')).toBeAttached();
+                await expect(form.locator('#give-purchase-button')).toBeAttached();
+                await expect(form.locator('#give_error_test_mode')).toHaveCount(isTestMode ? 1 : 0);
+            });
+
+            await test.step('No PHP errors are logged', async () => {
+                await expectNoGivewpErrors(admin, logEnd);
+            });
         });
     }
 });
@@ -139,15 +160,19 @@ test.describe('Legacy donation form templates', () => {
 // Ports Ghost Inspector: "Check V2 Form donation amount values"
 test.describe('Legacy donation form editor', () => {
     test('shows the amounts the form was saved with', async ({page, admin}) => {
-        const {formId} = createLegacyForm({template: 'legacy', ...LEVELS_GOAL_AND_COMMENTS});
+        await test.step('Open the v2 form in the editor', async () => {
+            const {formId} = createLegacyForm({template: 'legacy', ...LEVELS_GOAL_AND_COMMENTS});
 
-        await admin.visitAdminPage('post.php', `post=${formId}&action=edit`);
-        await page.locator('a[href="#form_field_options"]').click();
+            await admin.visitAdminPage('post.php', `post=${formId}&action=edit`);
+            await page.locator('a[href="#form_field_options"]').click();
+        });
 
-        // Stored with six decimals, shown with the currency's two.
-        await expect(page.locator('input[name="_give_donation_levels[0][_give_amount]"]')).toHaveValue('10.00');
-        await expect(page.locator('input[name="_give_donation_levels[1][_give_amount]"]')).toHaveValue('25.00');
-        await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toHaveValue('5.00');
-        await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toBeVisible();
+        await test.step('The levels show $10 and $25 with a $5 minimum', async () => {
+            // Stored with six decimals, shown with the currency's two.
+            await expect(page.locator('input[name="_give_donation_levels[0][_give_amount]"]')).toHaveValue('10.00');
+            await expect(page.locator('input[name="_give_donation_levels[1][_give_amount]"]')).toHaveValue('25.00');
+            await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toHaveValue('5.00');
+            await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toBeVisible();
+        });
     });
 });

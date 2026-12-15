@@ -57,14 +57,20 @@ test.describe('PayPal Donations', {tag: ['@gateway', '@paypal']}, () => {
         }) => {
             const {formId} = createLegacyForm({template, meta: {_give_payment_display: 'onpage'}});
             const form = await startLegacyDonation(page, template, formId, PAYPAL_COMMERCE);
-            await fillPayPalHostedFields(form);
-            await form.locator('#give-purchase-button').click();
+            await test.step('Donate with the PayPal test card', async () => {
+                await fillPayPalHostedFields(form);
+                await form.locator('#give-purchase-button').click();
+            });
 
-            // The receipt for an embedded form loads in the form's iframe, so look for it there.
-            const receiptFrame = template === 'legacy' ? page : page.frameLocator('iframe[name="give-embed-form"]');
-            await expect(receiptFrame.locator(receipt)).toBeVisible({timeout: 60_000});
+            await test.step('The receipt shows', async () => {
+                // The receipt for an embedded form loads in the form's iframe, so look for it there.
+                const receiptFrame = template === 'legacy' ? page : page.frameLocator('iframe[name="give-embed-form"]');
+                await expect(receiptFrame.locator(receipt)).toBeVisible({timeout: 60_000});
+            });
 
-            expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+            await test.step('The donation is completed through PayPal', async () => {
+                expect(latestDonationToForm(formId)).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+            });
         });
     }
 
@@ -75,26 +81,34 @@ test.describe('PayPal Donations', {tag: ['@gateway', '@paypal']}, () => {
     test('takes a card donation on a v3 form through to a completed donation', async ({page, requestUtils}) => {
         const {campaignId, formId} = await createCampaignWithForm(requestUtils);
 
-        await page.goto(`/?post_type=give_forms&p=${formId}`);
+        await test.step('Open the form', async () => {
+            await page.goto(`/?post_type=give_forms&p=${formId}`);
+        });
 
         const form = donationForm(page);
         await waitForForm(form);
 
-        await form.getByRole('button', {name: 'Donate now'}).click();
-        const email = await fillDonorDetails(form);
-        await form.getByRole('button', {name: 'Continue'}).click();
+        const email = await test.step('Donate $10 with the PayPal test card', async () => {
+            await form.getByRole('button', {name: 'Donate now'}).click();
+            const email = await fillDonorDetails(form);
+            await form.getByRole('button', {name: 'Continue'}).click();
 
-        await form.locator(`input[type="radio"][value="${PAYPAL_COMMERCE}"]`).check();
-        await fillPayPalCardFields(form);
-        await form.getByRole('button', {name: 'Donate now'}).click();
+            await form.locator(`input[type="radio"][value="${PAYPAL_COMMERCE}"]`).check();
+            await fillPayPalCardFields(form);
+            await form.getByRole('button', {name: 'Donate now'}).click();
+
+            return email;
+        });
 
         await expectReceipt(form, '$10.00', email);
 
-        const [donation] = await requestUtils.rest<any[]>({
-            path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test`,
-        });
+        await test.step('The donation is completed through PayPal', async () => {
+            const [donation] = await requestUtils.rest<any[]>({
+                path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test`,
+            });
 
-        expect(donation).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+            expect(donation).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+        });
     });
 
     // The PayPal button sends the donor to PayPal in a popup to log in and approve the payment.
@@ -106,36 +120,51 @@ test.describe('PayPal Donations', {tag: ['@gateway', '@paypal']}, () => {
         test('New V3 Paypal Donations: pays a v3 form with the PayPal button', async ({page, requestUtils}) => {
             const {campaignId, formId} = await createCampaignWithForm(requestUtils);
 
-            await page.goto(`/?post_type=give_forms&p=${formId}`);
+            await test.step('Open the form', async () => {
+                await page.goto(`/?post_type=give_forms&p=${formId}`);
+            });
 
             const form = donationForm(page);
             await waitForForm(form);
 
-            await form.getByRole('button', {name: 'Donate now'}).click();
-            const email = await fillDonorDetails(form);
-            await form.getByRole('button', {name: 'Continue'}).click();
+            const email = await test.step('Fill in the form and choose PayPal', async () => {
+                await form.getByRole('button', {name: 'Donate now'}).click();
+                const email = await fillDonorDetails(form);
+                await form.getByRole('button', {name: 'Continue'}).click();
 
-            await form.locator(`input[type="radio"][value="${PAYPAL_COMMERCE}"]`).check();
+                await form.locator(`input[type="radio"][value="${PAYPAL_COMMERCE}"]`).check();
 
-            const [paypal] = await Promise.all([
-                page.waitForEvent('popup'),
-                form
-                    .frameLocator('iframe[name^="__zoid__paypal_buttons"]')
-                    .locator('[data-funding-source="paypal"]')
-                    .click(),
-            ]);
+                return email;
+            });
+
+            const paypal = await test.step('Open the PayPal popup', async () => {
+                const [paypal] = await Promise.all([
+                    page.waitForEvent('popup'),
+                    form
+                        .frameLocator('iframe[name^="__zoid__paypal_buttons"]')
+                        .locator('[data-funding-source="paypal"]')
+                        .click(),
+                ]);
+
+                return paypal;
+            });
 
             await logInToPayPal(paypal);
-            await paypal.locator('[data-testid="submit-button-initial"]').click();
+
+            await test.step('Approve the payment in PayPal', async () => {
+                await paypal.locator('[data-testid="submit-button-initial"]').click();
+            });
 
             // Approving closes the popup and the form submits itself with the approved order.
             await expectReceipt(form, '$10.00', email);
 
-            const [donation] = await requestUtils.rest<any[]>({
-                path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test`,
-            });
+            await test.step('The donation is completed through PayPal', async () => {
+                const [donation] = await requestUtils.rest<any[]>({
+                    path: `/givewp/v3/donations?campaignId=${campaignId}&mode=test`,
+                });
 
-            expect(donation).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+                expect(donation).toMatchObject({status: 'publish', gatewayId: PAYPAL_COMMERCE});
+            });
         });
     });
 });
@@ -145,22 +174,24 @@ test.describe('PayPal Donations', {tag: ['@gateway', '@paypal']}, () => {
  * screen or on two.
  */
 async function logInToPayPal(paypal: Page): Promise<void> {
-    const email = paypal.locator('#email');
-    await email.waitFor();
-    await enterSecretly(email, process.env.GIVE_E2E_PAYPAL_BUYER_EMAIL!);
+    return test.step('Log in to PayPal as the sandbox buyer', async () => {
+        const email = paypal.locator('#email');
+        await email.waitFor();
+        await enterSecretly(email, process.env.GIVE_E2E_PAYPAL_BUYER_EMAIL!);
 
-    const password = paypal.locator('#password');
-    const next = paypal.locator('#btnNext');
-    await password.or(next).first().waitFor();
+        const password = paypal.locator('#password');
+        const next = paypal.locator('#btnNext');
+        await password.or(next).first().waitFor();
 
-    if (await next.isVisible()) {
-        await next.click();
-    }
+        if (await next.isVisible()) {
+            await next.click();
+        }
 
-    // The two-screen login keeps the password field in the page, hidden, until the email is accepted.
-    await password.waitFor();
-    await enterSecretly(password, process.env.GIVE_E2E_PAYPAL_BUYER_PASSWORD!);
-    await paypal.locator('#btnLogin').click();
+        // The two-screen login keeps the password field in the page, hidden, until the email is accepted.
+        await password.waitFor();
+        await enterSecretly(password, process.env.GIVE_E2E_PAYPAL_BUYER_PASSWORD!);
+        await paypal.locator('#btnLogin').click();
+    });
 }
 
 /*
@@ -200,19 +231,28 @@ test.describe('PayPal Standard', () => {
         const form = await startLegacyDonation(page, 'legacy', formId, PAYPAL_STANDARD);
 
         const paypal = /^https:\/\/www\.sandbox\.paypal\.com\//;
-        await page.route(paypal, (route) => route.abort());
 
-        const [request] = await Promise.all([
-            page.waitForRequest(paypal, {timeout: 30_000}),
-            form.locator('#give-purchase-button').click(),
-        ]);
-        await page.unrouteAll({behavior: 'ignoreErrors'});
+        const request = await test.step('Donate and get sent to PayPal', async () => {
+            await page.route(paypal, (route) => route.abort());
 
-        const handOff = new URL(request.url());
-        expect(handOff.searchParams.get('business')).toBe(businessEmail);
-        expect(handOff.searchParams.get('amount')).toBe('10.00');
+            const [request] = await Promise.all([
+                page.waitForRequest(paypal, {timeout: 30_000}),
+                form.locator('#give-purchase-button').click(),
+            ]);
+            await page.unrouteAll({behavior: 'ignoreErrors'});
 
-        // Until PayPal's IPN says otherwise, the donation waits.
-        expect(latestDonationToForm(formId)).toMatchObject({status: 'pending', gatewayId: PAYPAL_STANDARD});
+            return request;
+        });
+
+        await test.step('PayPal is sent the business email and $10', async () => {
+            const handOff = new URL(request.url());
+            expect(handOff.searchParams.get('business')).toBe(businessEmail);
+            expect(handOff.searchParams.get('amount')).toBe('10.00');
+        });
+
+        await test.step('The donation waits as pending', async () => {
+            // Until PayPal's IPN says otherwise, the donation waits.
+            expect(latestDonationToForm(formId)).toMatchObject({status: 'pending', gatewayId: PAYPAL_STANDARD});
+        });
     });
 });

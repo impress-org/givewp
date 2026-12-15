@@ -23,17 +23,21 @@ test.describe('Donor details', () => {
         // Another donor's donation, so the site holds more donations than this donor has.
         createDonation(formId);
 
-        await admin.visitAdminPage('edit.php', `post_type=give_forms&page=give-donors&view=overview&id=${donorId}`);
+        await test.step("Open the donor's Overview tab", async () => {
+            await admin.visitAdminPage('edit.php', `post_type=give_forms&page=give-donors&view=overview&id=${donorId}`);
+        });
 
-        const heading = page.getByRole('heading', {name: 'Recent Transactions'});
-        await expect(heading).toBeVisible({timeout: 15_000});
+        await test.step('Recent Transactions lists the renewal as Completed', async () => {
+            const heading = page.getByRole('heading', {name: 'Recent Transactions'});
+            await expect(heading).toBeVisible({timeout: 15_000});
 
-        // The build hashes the panel's class names, so its rows are found from the heading.
-        const transactions = heading.locator('xpath=ancestor::header/following-sibling::div[1]');
+            // The build hashes the panel's class names, so its rows are found from the heading.
+            const transactions = heading.locator('xpath=ancestor::header/following-sibling::div[1]');
 
-        // The first donation and the renewal.
-        await expect(transactions.getByText('Completed', {exact: true})).toHaveCount(2);
-        await expect(transactions.getByText('Pending', {exact: true})).toHaveCount(0);
+            // The first donation and the renewal.
+            await expect(transactions.getByText('Completed', {exact: true})).toHaveCount(2);
+            await expect(transactions.getByText('Pending', {exact: true})).toHaveCount(0);
+        });
     });
 
     // Ports Ghost Inspector: "Check donor profile for errors"
@@ -47,20 +51,26 @@ test.describe('Donor details', () => {
         const calls = watchRestCalls(page);
         const logEnd = debugLogEnd();
 
-        await visitList(page, admin, 'post_type=give_forms&page=give-donors');
-        // The donors list has no ID column, so the row is found by the donor's address.
-        await rowWithText(page, email).locator(`a[href*="id=${donorId}"]`).first().click();
+        await test.step('Open the donor from the Donors list', async () => {
+            await visitList(page, admin, 'post_type=give_forms&page=give-donors');
+            // The donors list has no ID column, so the row is found by the donor's address.
+            await rowWithText(page, email).locator(`a[href*="id=${donorId}"]`).first().click();
+        });
 
-        await expect(page).toHaveURL(new RegExp(`page=give-donors&id=${donorId}`));
-        await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
-        await expect(page.getByRole('heading', {name: 'Recent Transactions'})).toBeVisible({timeout: 15_000});
+        await test.step('The Overview tab shows Recent Transactions', async () => {
+            await expect(page).toHaveURL(new RegExp(`page=give-donors&id=${donorId}`));
+            await expect(page.getByRole('tab', {name: 'Overview'})).toHaveAttribute('aria-selected', 'true');
+            await expect(page.getByRole('heading', {name: 'Recent Transactions'})).toBeVisible({timeout: 15_000});
+        });
 
-        await page.getByRole('tab', {name: 'Profile'}).click();
+        await test.step('The Profile tab shows every section', async () => {
+            await page.getByRole('tab', {name: 'Profile'}).click();
 
-        for (const section of ['Personal Details', 'Email Address', 'Address']) {
-            await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
-        }
-        await expect(page.locator('#givewp-donor-upload-avatar')).toBeAttached();
+            for (const section of ['Personal Details', 'Email Address', 'Address']) {
+                await expect(page.getByRole('heading', {name: section, exact: true})).toBeVisible();
+            }
+            await expect(page.locator('#givewp-donor-upload-avatar')).toBeAttached();
+        });
 
         expect(failedCalls(calls)).toEqual([]);
         await expectNoGivewpErrors(admin, logEnd);

@@ -21,34 +21,42 @@ test.describe('Fee Recovery add-on', () => {
     });
 
     test('a donation with a fee records the level picked', async ({page, requestUtils}) => {
-        const {formId} = await createCampaignWithForm(requestUtils);
+        const formId = await test.step('Create a form that always adds a 10% fee', async () => {
+            const {formId} = await createCampaignWithForm(requestUtils);
 
-        await setLevels(requestUtils, formId, [{value: '10', checked: true}, {value: '25'}, {value: '50'}]);
-        await editForm(requestUtils, formId, (form) => {
-            // No opt-in, so the fee is always added and the donor has nothing to tick.
-            section(form, 'Payment Details').innerBlocks.unshift({
-                name: 'givewp-fee-recovery/fee-recovery',
-                attributes: {
-                    useGlobalSettings: false,
-                    feeSupportForAllGateways: true,
-                    perGatewaySettings: {},
-                    feePercentage: 10,
-                    feeBaseAmount: 0,
-                    maxFeeAmount: 0,
-                    includeInDonationSummary: true,
-                    donorOptIn: false,
-                    defaultDonorOptIn: false,
-                    feeCheckboxLabel: 'Cover the fee of {fee_amount}.',
-                    feeMessage: 'Plus {fee_amount} to cover fees.',
-                },
-                innerBlocks: [],
+            await setLevels(requestUtils, formId, [{value: '10', checked: true}, {value: '25'}, {value: '50'}]);
+            await editForm(requestUtils, formId, (form) => {
+                // No opt-in, so the fee is always added and the donor has nothing to tick.
+                section(form, 'Payment Details').innerBlocks.unshift({
+                    name: 'givewp-fee-recovery/fee-recovery',
+                    attributes: {
+                        useGlobalSettings: false,
+                        feeSupportForAllGateways: true,
+                        perGatewaySettings: {},
+                        feePercentage: 10,
+                        feeBaseAmount: 0,
+                        maxFeeAmount: 0,
+                        includeInDonationSummary: true,
+                        donorOptIn: false,
+                        defaultDonorOptIn: false,
+                        feeCheckboxLabel: 'Cover the fee of {fee_amount}.',
+                        feeMessage: 'Plus {fee_amount} to cover fees.',
+                    },
+                    innerBlocks: [],
+                });
             });
+
+            return formId;
         });
 
-        await page.context().clearCookies();
-        await donate(page, formId, (form) => form.getByRole('radio', {name: '$50.00'}).click());
+        await test.step('Donate $50 as a visitor', async () => {
+            await page.context().clearCookies();
+            await donate(page, formId, (form) => form.getByRole('radio', {name: '$50.00'}).click());
+        });
 
-        // 10% of the total, so the charity is left with the $50.00 the donor picked.
-        expect(recordedDonation(formId)).toBe('2|55.56|USD');
+        await test.step('The donation is recorded with the $50 level plus the fee', async () => {
+            // 10% of the total, so the charity is left with the $50.00 the donor picked.
+            expect(recordedDonation(formId)).toBe('2|55.56|USD');
+        });
     });
 });
