@@ -279,6 +279,17 @@ event from Stripe and posts it to the webhook listener itself; the listener fetc
 with the site's own key before it completes the donation. The v2 card fields and Checkout modal
 confirm the PaymentIntent while the form submits, so they complete without the webhook.
 
+Tests tagged `@webhook` change something at Stripe, such as a refund made in Stripe, and wait for
+Stripe's own event to reach the site. They skip unless `GIVE_E2E_STRIPE_WEBHOOKS` is set, which says
+the Stripe CLI is forwarding the account's events to the site's listener. The listener trusts only
+the event id and checks no signature, so the CLI's signing secret is not needed. Locally, with the
+same key in `STRIPE_API_KEY` (the CLI reads it there, so it stays off the command line):
+
+```bash
+stripe listen --forward-to 'http://localhost:8888/?give-listener=stripe'
+GIVE_E2E_STRIPE_WEBHOOKS=1 npm run test:e2e:stripe
+```
+
 #### PayPal
 
 `paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields, and a v3 form with
@@ -550,7 +561,8 @@ Adding a label starts a run for that label's gateway alone. A manual run runs ev
 `qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else. `qa-sandbox-pr` waits for a
 maintainer to approve each run. Pull requests from forks never run it, and adding a label never
 re-runs the normal suite. A missing secret of the gateway that runs fails the job before anything is
-built, and a branch without the gateway's script fails it too.
+built, and a branch without the gateway's script fails it too. The Stripe and both-gateways jobs
+start `stripe listen` before the tests, so the `@webhook` tests run there.
 
 A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
 or comments on the one already open; when the job passes again the issue is closed. The issue

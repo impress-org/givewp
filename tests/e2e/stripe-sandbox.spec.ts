@@ -16,6 +16,8 @@ import {
     STRIPE_CREDIT_CARD,
     STRIPE_DECLINED_CARD,
     STRIPE_PAYMENT_ELEMENT,
+    STRIPE_WEBHOOKS_FORWARDED,
+    STRIPE_WEBHOOKS_SKIP_REASON,
     stripeApi,
 } from '@givewp/e2e-utils/stripe';
 
@@ -112,8 +114,11 @@ async function donateWithPaymentElement(
         expect(donation.gatewayId).toBe(STRIPE_PAYMENT_ELEMENT);
         expect(donation.gatewayTransactionId).toMatch(/^pi_/);
 
-        // Until Stripe's event arrives the donation is processing; the event is what completes it.
-        expect(donation.status).toBe('processing');
+        /*
+         * Until Stripe's event arrives the donation is processing; the event is what completes it. A run
+         * that forwards Stripe's events can have it complete already.
+         */
+        expect(donation.status).toMatch(STRIPE_WEBHOOKS_FORWARDED ? /^(processing|publish)$/ : /^processing$/);
 
         return donation;
     });
@@ -167,6 +172,35 @@ test.describe('Stripe Payment Element on v3 forms', {tag: ['@gateway', '@stripe'
             );
 
             expect(data.map((refund) => refund.status)).toEqual(['succeeded']);
+        });
+    });
+});
+
+/*
+ * Changes made at Stripe, which only Stripe's events tell the site about. Stripe sends them to the
+ * site's listener through `stripe listen`, as it would to a live site's endpoint, so these run only
+ * where the runner forwards them.
+ */
+test.describe('Stripe webhooks', {tag: ['@gateway', '@stripe', '@webhook']}, () => {
+    test.skip(!STRIPE_WEBHOOKS_FORWARDED, STRIPE_WEBHOOKS_SKIP_REASON);
+
+    test('marks a donation refunded when it is refunded in Stripe', async ({page, request, requestUtils}) => {
+        const donation = await donateWithPaymentElement(page, request, requestUtils, 'classic');
+
+        await test.step('Refund the payment in Stripe', async () => {
+            await stripeApi('refunds', {method: 'POST', params: {payment_intent: donation.gatewayTransactionId}});
+        });
+
+        await test.step("Stripe's charge.refunded event marks the donation refunded", async () => {
+            await expect
+                .poll(
+                    async () =>
+                        (
+                            await requestUtils.rest<{status: string}>({path: `/givewp/v3/donations/${donation.id}`})
+                        ).status,
+                    {message: 'The donation should be refunded once charge.refunded arrives', timeout: 60_000}
+                )
+                .toBe('refunded');
         });
     });
 });
