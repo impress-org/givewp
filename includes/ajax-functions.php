@@ -744,21 +744,40 @@ function give_confirm_email_for_donation_access() {
 add_action( 'wp_ajax_nopriv_give_confirm_email_for_donations_access', 'give_confirm_email_for_donation_access' );
 
 /**
+ * Decode the receipt shortcode attributes sent to the receipt ajax request.
+ *
+ * The request is read unslashed, so the JSON is not unslashed again: that would strip the
+ * backslashes of escapes such as \u041e and break translated text. Nested values decode as arrays
+ * so give_receipt_shortcode() sanitizes them along with the rest.
+ * Note: only for internal use
+ *
+ * @since 4.21.0
+ *
+ * @param mixed $shortcodeAtts JSON-encoded shortcode attributes.
+ *
+ * @return array
+ */
+function give_decode_receipt_shortcode_atts( $shortcodeAtts ) {
+	return (array) json_decode( sanitize_text_field( $shortcodeAtts ), true );
+}
+
+/**
  * Render receipt by ajax
  * Note: only for internal use
  *
+ * @since 4.21.0 Keep JSON escapes in the shortcode attributes so translated text survives, and decode nested values as arrays so they are sanitized.
  * @since 4.9.0 rename function - PHP 8 compatibility
  * @since 2.2.0
  */
 function give_get_receipt() {
 
-	$get_data = give_clean( filter_input_array( INPUT_GET ) );
+	$get_data = filter_input_array( INPUT_GET );
 
 	if ( ! isset( $get_data['shortcode_atts'] ) ) {
 		give_die();
 	}
 
-	$atts = (array) json_decode( $get_data['shortcode_atts'] );
+	$atts = give_decode_receipt_shortcode_atts( $get_data['shortcode_atts'] );
 	$data = give_receipt_shortcode( $atts );
 
 	wp_send_json( $data );

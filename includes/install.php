@@ -5,6 +5,7 @@ use Give\Framework\Migrations\Exceptions\DatabaseMigrationException;
 use Give\Log\Migrations\MigrateExistingLogs;
 use Give\MigrationLog\Migrations\CreateMigrationsTable;
 use Give\Revenue\Migrations\AddPastDonationsToRevenueTable;
+use Give\Uninstall\Actions\GetGiveTableNames;
 
 /**
  * Install Function
@@ -212,6 +213,7 @@ add_action('wpmu_new_blog', 'give_on_create_blog', 10, 6);
 /**
  * Drop Give's custom tables when a mu site is deleted.
  *
+ * @since 4.21.0 Escape the underscore in the table name pattern so tables of other plugins are not dropped.
  * @since 4.19.1 Prepare SQL with placeholders.
  * @since 3.4.0 updated implementation to query all give_* tables
  * @since  1.4.3
@@ -223,12 +225,9 @@ add_action('wpmu_new_blog', 'give_on_create_blog', 10, 6);
  */
 function give_wpmu_drop_tables($tables, $blog_id)
 {
-    global $wpdb;
-
     switch_to_blog($blog_id);
 
-    $prefix = $wpdb->prefix . 'give_%';
-    $giveTables = $wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s', $prefix));
+    $giveTables = (new GetGiveTableNames())();
 
     foreach ($giveTables as $table) {
         $tables[] = $table;
@@ -321,6 +320,7 @@ add_action('admin_init', 'give_install_roles_on_network');
 /**
  * Default core setting values.
  *
+ * @since 4.21.0 Seed the offline donation email with the email default instead of the on-page instructions.
  * @since 1.8
  * @return array
  */
@@ -375,7 +375,7 @@ function give_get_default_settings()
 
         // Offline gateway setup.
         'global_offline_donation_content' => give_get_default_offline_donation_content(),
-        'global_offline_donation_email' => give_get_default_offline_donation_content(),
+        'global_offline_donation_email' => give_get_default_offline_donation_email_content(),
 
         // Billing address.
         'give_offline_donation_enable_billing_fields' => 'disabled',

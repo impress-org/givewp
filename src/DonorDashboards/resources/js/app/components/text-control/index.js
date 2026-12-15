@@ -3,7 +3,16 @@ import {toUniqueId} from '../../utils';
 
 import './style.scss';
 
-const TextControl = ({label = null, value = '', onChange = null, icon = null, type = 'text'}) => {
+const TextControl = ({
+    label = null,
+    value = '',
+    onChange = null,
+    icon = null,
+    type = 'text',
+    name = null,
+    autoComplete = null,
+    required = false,
+}) => {
     const id = toUniqueId(label);
 
     return (
@@ -15,7 +24,15 @@ const TextControl = ({label = null, value = '', onChange = null, icon = null, ty
             )}
             <div className="give-donor-dashboard-text-control__input">
                 {icon && <FontAwesomeIcon icon={icon} />}
-                <input id={id} type={type} value={value} onChange={(evt) => onChange(evt.target.value)} />
+                <input
+                    id={id}
+                    name={name}
+                    type={type}
+                    autoComplete={autoComplete}
+                    required={required}
+                    value={value}
+                    onChange={(evt) => onChange && onChange(evt.target.value)}
+                />
             </div>
         </div>
     );

@@ -590,6 +590,22 @@ function give_donation_metabox_menu() {
 add_action( 'current_screen', 'give_donation_metabox_menu' );
 
 /**
+ * Checks whether a value has the format of an email access token.
+ *
+ * Access tokens are generated with wp_generate_password( 20, false ), so they
+ * contain only letters and digits and are at least 20 characters long.
+ *
+ * @since 4.20.0.1
+ *
+ * @param mixed $token Token to check.
+ *
+ * @return bool
+ */
+function give_is_valid_email_access_token( $token ) {
+	return is_string( $token ) && 1 === preg_match( '/\A[A-Za-z0-9]{20,}\z/', $token );
+}
+
+/**
  * Determines the receipt visibility status.
  *
  * @param int $donation_id Donation ID.
@@ -2690,12 +2706,43 @@ function get_active_license_date(): ?int // phpcs:ignore WordPress.NamingConvent
 }
 
 /**
+ * Check whether a URL points at the license server.
+ *
+ * The scheme and host must match the license API URL, and the URL must not carry credentials.
+ *
+ * @since 4.21.0.2
+ *
+ * @param mixed $url
+ */
+function give_is_license_server_url( $url ): bool {
+	if ( ! is_string( $url ) ) {
+		return false;
+	}
+
+	$url_parts = wp_parse_url( $url );
+	$api_parts = wp_parse_url( Give_License::get_api_url() );
+
+	if ( empty( $url_parts['scheme'] ) || empty( $url_parts['host'] ) || empty( $api_parts['scheme'] ) || empty( $api_parts['host'] ) ) {
+		return false;
+	}
+
+	if ( isset( $url_parts['user'] ) || isset( $url_parts['pass'] ) ) {
+		return false;
+	}
+
+	return strtolower( $url_parts['scheme'] ) === strtolower( $api_parts['scheme'] )
+		&& strtolower( $url_parts['host'] ) === strtolower( $api_parts['host'] );
+}
+
+/**
  * Check add-ons updates
  * Note: only for internal use
  *
  * @param stdClass $_transient_data Plugin updates information
  *
  * @return stdClass
+ * @since 4.21.0.2 Only decode the display fields of add-on update data, without objects, and only offer
+ *            downloads from the license server.
  * @since 2.5.0
  */
 function give_check_addon_updates( $_transient_data ) {
@@ -2735,7 +2782,20 @@ function give_check_addon_updates( $_transient_data ) {
 				continue;
 			}
 
-			$plugin     = array_map( 'maybe_unserialize', $plugin );
+			foreach ( [ 'sections', 'banners', 'icons' ] as $field ) {
+				if ( isset( $plugin[ $field ] ) && is_string( $plugin[ $field ] ) && is_serialized( $plugin[ $field ] ) ) {
+					// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- flat string maps only; a malformed value falls back to an empty array.
+					$value            = @unserialize( $plugin[ $field ], [ 'allowed_classes' => false, 'max_depth' => 1 ] );
+					$plugin[ $field ] = is_array( $value ) ? $value : [];
+				}
+			}
+
+			foreach ( [ 'package', 'download_link' ] as $field ) {
+				if ( ! empty( $plugin[ $field ] ) && ! give_is_license_server_url( $plugin[ $field ] ) ) {
+					continue 2;
+				}
+			}
+
 			$tmp_plugin = Give_License::get_plugin_by_slug( $plugin['slug'] );
 
 			if ( ! $tmp_plugin ) {

@@ -122,6 +122,9 @@ class DonateFormRouteDataTest extends TestCase
 
         $formData = DonateFormRouteData::fromRequest($request);
 
+        /* The level of the default form that costs the amount donated. */
+        $data->levelId = '3';
+
         $this->assertEquals($formData->validated(), $data);
     }
 
@@ -169,6 +172,50 @@ class DonateFormRouteDataTest extends TestCase
         $data = DonateFormRouteData::fromRequest($this->donationRequestData($form, 'EUR'))->validated();
 
         $this->assertSame('EUR', $data->currency);
+    }
+
+    /**
+     * @since 4.21.0
+     */
+    public function testValidatedShouldWorkOutTheLevelIdFromTheAmount(): void
+    {
+        /** @var DonationForm $form */
+        $form = DonationForm::factory()->create();
+        $request = $this->donationRequestData($form, give_get_currency($form->id));
+
+        $prices = array_column($form->schema()->getNodeByName('amount')->getLevels(), 'value');
+        $levelId = array_search(100, array_map('floatval', $prices));
+        $otherLevelId = (string)(count($prices) - 1 === $levelId ? 0 : count($prices) - 1);
+
+        $data = DonateFormRouteData::fromRequest(array_merge($request, ['levelId' => $otherLevelId]))->validated();
+        $this->assertSame((string)$levelId, $data->levelId);
+
+        $data = DonateFormRouteData::fromRequest(
+            array_merge($request, ['amount' => '37.21', 'levelId' => $otherLevelId])
+        )->validated();
+        $this->assertSame('custom', $data->levelId);
+    }
+
+    /**
+     * @since 4.21.0
+     */
+    public function testValidatedHookReceivesTheLevelIdWorkedOutFromTheAmount(): void
+    {
+        /** @var DonationForm $form */
+        $form = DonationForm::factory()->create();
+        $request = array_merge(
+            $this->donationRequestData($form, give_get_currency($form->id)),
+            ['amount' => '37.21', 'levelId' => '0']
+        );
+
+        $received = null;
+        add_action('givewp_donation_form_fields_validated', static function ($values) use (&$received) {
+            $received = $values['levelId'];
+        });
+
+        DonateFormRouteData::fromRequest($request)->validated();
+
+        $this->assertSame('custom', $received);
     }
 
     /**
@@ -391,6 +438,9 @@ class DonateFormRouteDataTest extends TestCase
 
         $formData = DonateFormRouteData::fromRequest($request);
         $validData = $formData->validated();
+
+        /* The level of the default form that costs the amount donated. */
+        $data->levelId = '3';
 
         $this->assertEquals($validData, $data);
     }

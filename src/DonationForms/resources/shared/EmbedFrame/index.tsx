@@ -2,6 +2,7 @@ import {useEffect, useState} from '@wordpress/element';
 import {__} from '@wordpress/i18n';
 import IframeResizer from 'iframe-resizer-react';
 import {Interweave} from 'interweave';
+import {isHttpUrl, isSiteUrl} from './embedUrl';
 import './styles.scss';
 
 /**
@@ -43,11 +44,16 @@ type EmbedFrameProps = {
  * form never arrives. It overlays the top of the frame rather than sitting under it, because a
  * skeleton can run past the fold.
  *
+ * @since 4.20.0.2 Guard src and the fallback link's href against a value that is not this site's own.
  * @since 4.17.0
  */
 export default function EmbedFrame({src, embedId, fallbackUrl, skeletonHtml, onReady, onSlow}: EmbedFrameProps) {
     const [state, setState] = useState<EmbedFrameState>('loading');
     const showSkeleton = Boolean(skeletonHtml);
+    const srcUrl = isHttpUrl(src);
+    const safeSrc = isSiteUrl(srcUrl) ? srcUrl.href : undefined;
+    const fallbackUrlParsed = isHttpUrl(fallbackUrl);
+    const safeFallbackUrl = isSiteUrl(fallbackUrlParsed) ? fallbackUrlParsed.href : undefined;
 
     useEffect(() => {
         if (state !== 'loading') {
@@ -87,7 +93,7 @@ export default function EmbedFrame({src, embedId, fallbackUrl, skeletonHtml, onR
                     {__('The form is taking longer than usual to load.', 'give')}
                     <a
                         className="givewp-donation-form-link"
-                        href={fallbackUrl}
+                        href={safeFallbackUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                     >
@@ -98,7 +104,7 @@ export default function EmbedFrame({src, embedId, fallbackUrl, skeletonHtml, onR
             <IframeResizer
                 title={__('Donation Form', 'give')}
                 id={embedId}
-                src={src}
+                src={safeSrc}
                 className="givewp-embed-frame__iframe"
                 checkOrigin={false}
                 heightCalculationMethod="taggedElement"

@@ -60,7 +60,7 @@ class ValidationRouteDataTest extends TestCase
                 'formId' => $form->id,
                 'email' => 'PRIMARY@example.org',
             ])->validate();
-            $this->assertEquals(new JsonResponse(['valid' => true]), $response);
+            $this->assertValidResponse($response);
             $emailField = $form->schema()->getNodeByName('email');
             $this->assertSame('primary@example.org', $emailField->getDefaultValue());
             $this->assertTrue($emailField->isReadOnly());
@@ -83,7 +83,7 @@ class ValidationRouteDataTest extends TestCase
 
         try {
             $response = ValidationRouteData::fromRequest(['formId' => $form->id, 'email' => $uniqueEmail])->validate();
-            $this->assertEquals(new JsonResponse(['valid' => true]), $response);
+            $this->assertValidResponse($response);
             $this->assertSame($uniqueEmail, $form->schema()->getNodeByName('email')->getDefaultValue());
         } finally {
             wp_set_current_user(0);
@@ -125,7 +125,7 @@ class ValidationRouteDataTest extends TestCase
 
         $formData = ValidationRouteData::fromRequest($request);
 
-        $this->assertEquals($formData->validate(), new JsonResponse(['valid' => true]));
+        $this->assertValidResponse($formData->validate());
     }
 
     /**
@@ -221,7 +221,7 @@ class ValidationRouteDataTest extends TestCase
 
         $formData = ValidationRouteData::fromRequest($request);
 
-        $this->assertEquals($formData->validate(), new JsonResponse(['valid' => true]));
+        $this->assertValidResponse($formData->validate());
     }
 
     /**
@@ -342,6 +342,19 @@ class ValidationRouteDataTest extends TestCase
 
         $formData = ValidationRouteData::fromRequest($request);
 
-        $this->assertEquals($formData->validate(), new JsonResponse(['valid' => true]));
+        $this->assertValidResponse($formData->validate());
+    }
+
+    /**
+     * Compares the status and body only. A whole-response comparison also compares the Date header, which
+     * fails when the two responses are built in different seconds.
+     *
+     * @since 4.21.0
+     */
+    private function assertValidResponse($response): void
+    {
+        $this->assertInstanceOf(JsonResponse::class, $response);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['valid' => true], $response->getData(true));
     }
 }

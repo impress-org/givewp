@@ -82,9 +82,9 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 			]
 		);
 
-		Give()->email_access->set_verify_key( $donor_id, 'email-access-donor@example.org', 'real-verify-key' );
+		Give()->email_access->set_verify_key( $donor_id, 'email-access-donor@example.org', 'abcdefghijklmnopqrst' );
 
-		$this->assertTrue( Give()->email_access->is_valid_token( 'real-verify-key' ) );
+		$this->assertTrue( Give()->email_access->is_valid_token( 'abcdefghijklmnopqrst' ) );
 		$this->assertSame( 'email-access-donor@example.org', Give()->email_access->token_email );
 
 	}
@@ -113,6 +113,52 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 	}
 
 	/**
+	 * is_valid_token() must reject tokens outside the generated format.
+	 *
+	 * @since 4.20.0.1
+	 */
+	public function test_is_valid_token_rejects_invisible_character_token() {
+
+		Give()->email_access->init();
+
+		$donor_id = Give()->donors->add(
+			[
+				'name'    => 'Invisible Token Donor',
+				'email'   => 'invisible-token-donor@example.org',
+				'user_id' => 0,
+			]
+		);
+
+		Give()->email_access->set_verify_key( $donor_id, 'invisible-token-donor@example.org', "\xC2\xAD" );
+
+		$this->assertFalse( Give()->email_access->is_valid_token( "\xC2\xAD" ) );
+
+	}
+
+	/**
+	 * is_valid_verify_key() must reject tokens outside the generated format.
+	 *
+	 * @since 4.20.0.1
+	 */
+	public function test_is_valid_verify_key_rejects_invisible_character_token() {
+
+		Give()->email_access->init();
+
+		$donor_id = Give()->donors->add(
+			[
+				'name'    => 'Invisible Verify Key Donor',
+				'email'   => 'invisible-verify-key-donor@example.org',
+				'user_id' => 0,
+			]
+		);
+
+		Give()->email_access->set_verify_key( $donor_id, 'invisible-verify-key-donor@example.org', "\xE2\x80\x8B" );
+
+		$this->assertFalse( Give()->email_access->is_valid_verify_key( "\xE2\x80\x8B" ) );
+
+	}
+
+	/**
 	 * is_valid_verify_key() must still accept and consume a real, non-empty string key.
 	 *
 	 * @since 4.16.7
@@ -131,13 +177,13 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 			]
 		);
 
-		Give()->email_access->set_verify_key( $donor_id, 'verify-key-donor@example.org', 'real-verify-key' );
+		Give()->email_access->set_verify_key( $donor_id, 'verify-key-donor@example.org', 'abcdefghijklmnopqrst' );
 
-		$this->assertTrue( Give()->email_access->is_valid_verify_key( 'real-verify-key' ) );
+		$this->assertTrue( Give()->email_access->is_valid_verify_key( 'abcdefghijklmnopqrst' ) );
 
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT verify_key, token FROM {$wpdb->donors} WHERE id = %d", $donor_id ) );
 		$this->assertSame( '', $row->verify_key );
-		$this->assertSame( 'real-verify-key', $row->token );
+		$this->assertSame( 'abcdefghijklmnopqrst', $row->token );
 
 	}
 
@@ -161,7 +207,7 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 			]
 		);
 
-		Give()->email_access->set_verify_key( $donor_id, 'expired-key-donor@example.org', 'expired-verify-key' );
+		Give()->email_access->set_verify_key( $donor_id, 'expired-key-donor@example.org', 'expiredtokenabcdefgh' );
 
 		// Backdate the key beyond the token expiration window.
 		$wpdb->query(
@@ -172,10 +218,10 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 			)
 		);
 
-		$this->assertFalse( Give()->email_access->is_valid_verify_key( 'expired-verify-key' ) );
+		$this->assertFalse( Give()->email_access->is_valid_verify_key( 'expiredtokenabcdefgh' ) );
 
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT verify_key, token FROM {$wpdb->donors} WHERE id = %d", $donor_id ) );
-		$this->assertSame( 'expired-verify-key', $row->verify_key );
+		$this->assertSame( 'expiredtokenabcdefgh', $row->verify_key );
 		$this->assertSame( '', $row->token );
 
 	}
@@ -227,9 +273,9 @@ class Tests_Email_Access extends Give_Unit_Test_Case {
 			]
 		);
 
-		Give()->email_access->set_verify_key( $donor_id, 'dashboard-donor@example.org', 'real-verify-key' );
+		Give()->email_access->set_verify_key( $donor_id, 'dashboard-donor@example.org', 'abcdefghijklmnopqrst' );
 
-		$_GET['give_nl'] = 'real-verify-key';
+		$_GET['give_nl'] = 'abcdefghijklmnopqrst';
 
 		$this->assertTrue( Helpers::isDonorLoggedIn() );
 

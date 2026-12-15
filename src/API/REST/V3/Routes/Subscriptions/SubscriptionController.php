@@ -15,6 +15,7 @@ use Give\API\REST\V3\Routes\Subscriptions\ValueObjects\SubscriptionRoute;
 use Give\API\REST\V3\Support\CURIE;
 use Give\API\REST\V3\Support\Headers;
 use Give\API\REST\V3\Support\Item;
+use Give\Framework\Permissions\Facades\UserPermissions;
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\SubscriptionQuery;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
@@ -168,6 +169,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
+     * @since 4.20.0.2 Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
      * @since 4.8.0
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -194,11 +196,15 @@ class SubscriptionController extends WP_REST_Controller
             $query->whereCampaignId($campaignId);
         }
 
-        if ($donorAnonymousMode->isExcluded()) {
+        $donorId = $request->get_param('donorId');
+
+        if ($donorAnonymousMode->isExcluded()
+            || ($donorAnonymousMode->isRedacted() && $donorId && !UserPermissions::donations()->canView())
+        ) {
             $query->excludeAnonymousDonors();
         }
 
-        if ($donorId = $request->get_param('donorId')) {
+        if ($donorId) {
             $query->whereDonorId($donorId);
         }
 

@@ -70,7 +70,7 @@ class Template
     /**
      * Save settings
      *
-     * @since TBD skip the legacy setting sync when the form template is not registered
+     * @since 4.21.0 skip the legacy setting sync when the form template is not registered
      * @sinxe 2.7.0
      *
      * @param $formId
