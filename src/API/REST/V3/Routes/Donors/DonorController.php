@@ -110,7 +110,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
-     * @since TBD Match the search on email only for users who can view donors, leave redacted anonymous donors out of their search results, and treat % and _ in the search as plain characters.
+     * @since 4.21.0.2 Match the search on email only for users who can view donors, leave redacted anonymous donors out of their search results, and treat % and _ in the search as plain characters.
      * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
      * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
@@ -604,7 +604,7 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
-     * @since TBD Describe which users the search matches on email for.
+     * @since 4.21.0.2 Describe which users the search matches on email for.
      * @since 4.8.0 Re-add search parameter
      * @since 4.4.0
      */

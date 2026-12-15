@@ -413,7 +413,7 @@ abstract class PaymentGateway implements PaymentGatewayInterface,
      * Whether a route method requires a valid route signature. A method listed as secure by the gateway
      * or its subscription module is secure, and so is any method that neither of them lists as public.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function isSecureRouteMethod(string $method): bool
     {

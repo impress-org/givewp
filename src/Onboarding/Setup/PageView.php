@@ -136,7 +136,7 @@ class PageView
      * Copied from includes/gateways/stripe/includes/admin/admin-helpers.php
      *      See `give_stripe_connect_button()`
      *
-     * @since TBD Add the connect state to the return URL.
+     * @since 4.21.0.2 Add the connect state to the return URL.
      * @since 2.25.0 Use 'ConnectClient' class
      * @since      2.8.0
      */

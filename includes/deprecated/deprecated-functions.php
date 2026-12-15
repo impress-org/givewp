@@ -1143,7 +1143,7 @@ function give_get_premium_add_ons() {
 /**
  * Displays Stripe Connect Button.
  *
- * @since TBD Add the connect state to the return URL.
+ * @since 4.21.0.2 Add the connect state to the return URL.
  * @since 2.5.0
  * @deprecated 2.20.2
  *

@@ -11,7 +11,7 @@ use Give\Tests\TestTraits\RefreshDatabase;
  * Covers how legacy license requests are sent and how stored add-on update data is turned into
  * WordPress plugin update entries.
  *
- * @since TBD
+ * @since 4.21.0.2
  */
 class TestLegacyAddonUpdateData extends TestCase
 {
@@ -20,7 +20,7 @@ class TestLegacyAddonUpdateData extends TestCase
     private const PLUGIN_PATH = 'give-example-addon/give-example-addon.php';
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function setUp(): void
     {
@@ -39,7 +39,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function tearDown(): void
     {
@@ -51,7 +51,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testDisplayFieldsAreDecodedAndOtherFieldsKept(): void
     {
@@ -73,7 +73,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testDisplayFieldsSentAsArraysAreKept(): void
     {
@@ -85,7 +85,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testSerializedObjectsAreNotInstantiated(): void
     {
@@ -104,7 +104,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testFieldsOutsideTheDisplayFieldsAreNotDecoded(): void
     {
@@ -120,7 +120,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testEntryWithoutDownloadIsStillListed(): void
     {
@@ -133,7 +133,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      *
      * @dataProvider foreignDownloadUrlProvider
      */
@@ -146,7 +146,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function foreignDownloadUrlProvider(): array
     {
@@ -165,7 +165,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testLicenseApiRequestVerifiesTls(): void
     {
@@ -184,7 +184,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function checkUpdates(array $plugin): array
     {
@@ -202,7 +202,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function runUpdateCheck(array $plugin): \stdClass
     {
@@ -215,7 +215,7 @@ class TestLegacyAddonUpdateData extends TestCase
     /**
      * Shaped like an entry of the license server's check_licenses response.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function getUpdateEntry(): array
     {
@@ -245,7 +245,7 @@ class TestLegacyAddonUpdateData extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function getDisplayFields(): array
     {

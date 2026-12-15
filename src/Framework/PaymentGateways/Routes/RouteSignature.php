@@ -199,7 +199,7 @@ class RouteSignature
 
 
     /**
-     * @since TBD return false for a missing or non-string signature
+     * @since 4.21.0.2 return false for a missing or non-string signature
      * @since 2.19.5
      *
      * @param  string|null  $suppliedSignature

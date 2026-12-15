@@ -208,7 +208,7 @@ function give_get_format_md( $readme ) {
  * @param bool   $echo
  *
  * @return string
- * @since TBD Verify the TLS certificate of the add-ons feed.
+ * @since 4.21.0.2 Verify the TLS certificate of the add-ons feed.
  * @since 4.19.1 Escape output.
  * @since 1.0
  */

@@ -6,12 +6,12 @@ use Give\Tests\TestCase;
 use Give_License;
 
 /**
- * @since TBD
+ * @since 4.21.0.2
  */
 class TestLicensePluginRow extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testDownloadButtonLinksToLicenseServer(): void
     {
@@ -23,7 +23,7 @@ class TestLicensePluginRow extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      *
      * @dataProvider getForeignDownloadUrls
      */
@@ -36,7 +36,7 @@ class TestLicensePluginRow extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function getForeignDownloadUrls(): array
     {
@@ -48,7 +48,7 @@ class TestLicensePluginRow extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function getPluginRow(string $downloadUrl): array
     {

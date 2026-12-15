@@ -713,7 +713,7 @@ function give_v17_upgrades() {
 /**
  * Upgrade license data
  *
- * @since TBD Verify the TLS certificate of the license server.
+ * @since 4.21.0.2 Verify the TLS certificate of the license server.
  * @since 1.7
  */
 function give_v17_upgrade_addon_license_data() {

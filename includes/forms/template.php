@@ -759,7 +759,7 @@ function give_add_button_open_form( $form_id, $args ) {
 /**
  * Shows the User Info fields in the Personal Info box, more fields can be added via the hooks provided.
  *
- * @since TBD Encode square brackets in the pre-filled personal info field values.
+ * @since 4.21.0.2 Encode square brackets in the pre-filled personal info field values.
  * @since 4.20.0 Encode square brackets in the re-filled comment value.
  * @since 3.1.0 Add the give_user_info_fields_user_info filter
  * @since 2.25.0 add radio group to conditionally enable/disable company name field
@@ -1225,7 +1225,7 @@ add_action( 'give_cc_form', 'give_get_cc_form' );
 /**
  * Outputs the default credit card address fields.
  *
- * @since TBD Encode square brackets in the pre-filled billing address field values.
+ * @since 4.21.0.2 Encode square brackets in the pre-filled billing address field values.
  * @since 4.19.1 Escape translated output.
  * @since 4.17.0 Escape prefilled billing address values before output.
  * @since 3.1.0 Add the give_default_cc_address_fields_user_info filter

@@ -509,7 +509,7 @@ if ( ! class_exists('Give_License') ) :
         /**
          * Get license information.
          *
-         * @since TBD Verify the TLS certificate of the license server.
+         * @since 4.21.0.2 Verify the TLS certificate of the license server.
          * @since  1.8.9
          * @since 2.18.0 log failed license api request information
          *
@@ -1112,7 +1112,7 @@ if ( ! class_exists('Give_License') ) :
 		 * @param array $plugin
 		 *
 		 * @return string
-		 * @since TBD Only link the Download button to the license server.
+		 * @since 4.21.0.2 Only link the Download button to the license server.
 		 * @since 4.19.1 Escape output.
 		 * @since 2.5.0
 		 */

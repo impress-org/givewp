@@ -21,7 +21,7 @@ class GatewayRoute
     /**
      * This is our entry point into the Gateway Routing system.
      *
-     * @since TBD ask the gateway which route methods are secure, including those of its subscription module
+     * @since 4.21.0.2 ask the gateway which route methods are secure, including those of its subscription module
      * @since 2.19.0 - validate secureRouteMethods
      * @since 2.18.0
      *

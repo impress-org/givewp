@@ -2710,7 +2710,7 @@ function get_active_license_date(): ?int // phpcs:ignore WordPress.NamingConvent
  *
  * The scheme and host must match the license API URL, and the URL must not carry credentials.
  *
- * @since TBD
+ * @since 4.21.0.2
  *
  * @param mixed $url
  */
@@ -2741,7 +2741,7 @@ function give_is_license_server_url( $url ): bool {
  * @param stdClass $_transient_data Plugin updates information
  *
  * @return stdClass
- * @since TBD Only decode the display fields of add-on update data, without objects, and only offer
+ * @since 4.21.0.2 Only decode the display fields of add-on update data, without objects, and only offer
  *            downloads from the license server.
  * @since 2.5.0
  */

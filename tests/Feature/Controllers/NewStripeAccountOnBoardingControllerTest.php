@@ -54,7 +54,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function tearDown(): void
     {
@@ -106,7 +106,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testConnectsTheAccountWhenTheStateMatches(): void
     {
@@ -126,7 +126,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testRejectsAReturnWithoutAState(): void
     {
@@ -138,7 +138,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testRejectsAReturnWithTheWrongState(): void
     {
@@ -150,7 +150,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testRejectsTheStateOfAnotherUser(): void
     {
@@ -165,7 +165,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testRejectsAStateThatWasAlreadyUsed(): void
     {
@@ -185,7 +185,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testUsesTheStateOnceEvenWhenTheConnectionFails(): void
     {
@@ -199,7 +199,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testAsksTheAdminToConnectAgainWhenAStripeReturnFailsTheCheck(): void
     {
@@ -211,7 +211,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testShowsNoNoticeOnAnOrdinaryPageLoad(): void
     {
@@ -224,7 +224,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testConnectsTheAccountToTheFormWhenTheStateMatches(): void
     {
@@ -242,7 +242,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testRejectsAFormReturnWithTheWrongState(): void
     {
@@ -257,7 +257,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testConnectButtonSendsTheStateInTheReturnUrl(): void
     {
@@ -271,7 +271,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function actingAsSettingsManager(): void
     {
@@ -284,7 +284,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
      * Clears the accounts. The settings cache is reloaded first because it can still hold accounts that an
      * earlier test saved and the database rollback removed.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function removeStripeAccounts(): void
     {
@@ -297,7 +297,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     /**
      * The admin notices registered during the request.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function registeredNotices(): \ReflectionProperty
     {
@@ -308,7 +308,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function formPage(int $formId): string
     {
@@ -318,7 +318,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     /**
      * Runs the controller as if Stripe had sent the admin back to the page with an account's keys.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function returnFromStripe(string $page, ?string $state, int $formId = 0): void
     {
@@ -345,7 +345,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function assertNothingConnected(): void
     {
@@ -357,7 +357,7 @@ class NewStripeAccountOnBoardingControllerTest extends TestCase
     /**
      * An account as the Stripe API returns it.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private function accountBody(): array
     {

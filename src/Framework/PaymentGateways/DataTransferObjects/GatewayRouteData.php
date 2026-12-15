@@ -61,7 +61,7 @@ final class GatewayRouteData
     /**
      * Convert data from request into DTO
      *
-     * @since TBD read the route signature values only when they are strings
+     * @since 4.21.0.2 read the route signature values only when they are strings
      * @since 4.16.8 add routeSignatureArgKeys
      * @since 2.19.5 add routeSignatureExpiration
      * @since 2.19.4 add give-route-signature-id
@@ -89,7 +89,7 @@ final class GatewayRouteData
     /**
      * A request value that is not a string, such as one sent as an array, is treated as missing.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     private static function stringValue(array $request, string $key): ?string
     {

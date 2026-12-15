@@ -31,7 +31,7 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
-     * @since TBD Require the single-use connect state of the current user before reading the returned account, and
+     * @since 4.21.0.2 Require the single-use connect state of the current user before reading the returned account, and
      *            show a notice when a Stripe return fails that check.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
      * @since 3.4.0 Handle Stripe connect account on-boarding redirect on specific pages.

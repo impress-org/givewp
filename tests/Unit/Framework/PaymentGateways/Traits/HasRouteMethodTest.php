@@ -22,7 +22,7 @@ class HasRouteMethodTest extends TestCase
     use InterruptsRedirects;
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function tearDown(): void
     {
@@ -77,7 +77,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testSecureRouteMethodsIncludeThoseOfTheSubscriptionModule()
     {
@@ -92,7 +92,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testMethodsNotListedAsPublicAreSecure()
     {
@@ -104,7 +104,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testGatewayRouteRefusesAnUnsignedSubscriptionModuleSecureMethod()
     {
@@ -128,7 +128,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function testGatewayRouteRunsASignedSubscriptionModuleSecureMethod()
     {
@@ -150,7 +150,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      *
      * @dataProvider signatureParamProvider
      */
@@ -178,7 +178,7 @@ class HasRouteMethodTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public function signatureParamProvider(): array
     {

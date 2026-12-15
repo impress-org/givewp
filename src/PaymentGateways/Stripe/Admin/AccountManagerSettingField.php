@@ -626,7 +626,7 @@ class AccountManagerSettingField
     }
 
     /**
-     * @since TBD Add the connect state to the return URL.
+     * @since 4.21.0.2 Add the connect state to the return URL.
      * @since 2.25.0 Use 'ConnectClient' class
      * @since      2.13.0
      * @return string

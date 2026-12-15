@@ -6,19 +6,19 @@ namespace Give\PaymentGateways\Stripe;
  * A single-use value, stored per user, that the Stripe Connect return URL must carry back before the
  * returned account is saved.
  *
- * @since TBD
+ * @since 4.21.0.2
  */
 class StripeConnectState
 {
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     public const QUERY_ARG = 'give_stripe_connect_state';
 
     /**
      * Adds the current user's state to a Stripe Connect return URL.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     public static function addToUrl(string $url): string
     {
@@ -29,7 +29,7 @@ class StripeConnectState
      * Returns the current user's state, creating it when none is stored. Every call restarts its lifetime,
      * so a connect button rendered on a page left open still works later that day.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     public static function get(): string
     {
@@ -49,7 +49,7 @@ class StripeConnectState
      * Returns whether the value matches the current user's state, and deletes the state when it does so it
      * cannot be used again.
      *
-     * @since TBD
+     * @since 4.21.0.2
      */
     public static function consume(string $state): bool
     {
@@ -72,7 +72,7 @@ class StripeConnectState
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.2
      */
     private static function transientName(int $userId): string
     {
