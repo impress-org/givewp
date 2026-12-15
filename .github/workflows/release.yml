@@ -115,3 +115,36 @@ jobs:
                     name: Give ${{ github.event.release.tag_name }}
                     linear-version: give@${{ github.event.release.tag_name }}
                     release-url: ${{ github.event.release.html_url }}
+
+    # Opens the pull request that merges master back into develop, which a release published by hand
+    # needs; the release dashboard merges develop itself and never starts this workflow. CI runs on
+    # master's push, and those checks satisfy develop's required checks, since the pull request's head
+    # is master. Skipped when develop already has master or the pull request is already open. GitHub
+    # only lets GITHUB_TOKEN open it with "Allow GitHub Actions to create and approve pull requests" on.
+    merge-back:
+        name: Open the pull request that merges master into develop
+        runs-on: blacksmith-4vcpu-ubuntu-2404
+        needs: release
+        continue-on-error: true
+        permissions:
+            contents: read
+            pull-requests: write
+        steps:
+            -   env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                    GH_REPO: ${{ github.repository }}
+                    TAG: ${{ github.event.release.tag_name }}
+                run: |
+                    if [ "$(gh api "repos/$GH_REPO/compare/develop...master" --jq .ahead_by)" = 0 ]; then
+                        echo "develop already has master."
+                        exit 0
+                    fi
+                    if [ -n "$(gh pr list --base develop --head master --state open --json number --jq '.[].number')" ]; then
+                        echo "The pull request is already open."
+                        exit 0
+                    fi
+                    gh pr create --base develop --head master \
+                        --title "Chore: merge $TAG from master back into develop" \
+                        --body "Merges the $TAG release from master back into develop. Merge with a merge commit, not squash.
+
+                    @coderabbitai ignore"
