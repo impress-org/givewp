@@ -102,6 +102,11 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
 /**
  * Checks whether a specified gateway is activated.
  *
+ * Before `init` the answer comes from the saved gateway settings alone. Building the gateway list
+ * translates every gateway label, and WordPress logs a notice when translations load before
+ * `init`. Add-ons commonly ask this from a gateway constructor while Give boots on `plugins_loaded`.
+ *
+ * @since TBD Answer from the saved gateway settings before init, so no gateway label is translated too early.
  * @since 3.0.2 add $version param
  * @since 1.0
  *
@@ -111,6 +116,36 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
  */
 function give_is_gateway_active($gateway, $version = 2)
 {
+    if (!did_action('init')) {
+        /*
+         * Read the settings directly: give_get_option('gateways') also builds the gateway list,
+         * through give_validate_active_gateways(). The list is not consulted, so a gateway saved as
+         * enabled counts as active here even if its plugin is gone, and give_enabled_payment_gateways
+         * filters do not run until init.
+         */
+        $settings = give_get_settings();
+        $gateways = [];
+        if (!$version || $version === 2) {
+            /*
+             * An empty value falls back to the same default give_validate_active_gateways() uses.
+             */
+            $savedGateways = !empty($settings['gateways'])
+                ? $settings['gateways']
+                : apply_filters('give_default_active_gateways', ['manual' => 1]);
+            $gateways = array_merge($gateways, (array)$savedGateways);
+        }
+
+        if (!$version || $version === 3) {
+            $gateways = array_merge($gateways, (array)($settings['gateways_v3'] ?? []));
+        }
+
+        $gateways = array_filter($gateways, static function ($isEnabled) {
+            return $isEnabled == 1;
+        });
+
+        return apply_filters('give_is_gateway_active', array_key_exists($gateway, $gateways), $gateway, $gateways, $version);
+    }
+
     $gateways = give_get_enabled_payment_gateways(null, $version);
 
 	$ret = array_key_exists( $gateway, $gateways );
