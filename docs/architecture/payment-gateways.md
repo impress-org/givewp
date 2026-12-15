@@ -164,7 +164,9 @@ Stripe webhook listeners live in
 
 Gateway route methods reached by redirect are signed: use `generateSecureGatewayRouteUrl()` rather
 than `generateGatewayRouteUrl()` for anything that mutates state, and see `supportsMethodRoute()`
-and `callRouteMethod()` for how they dispatch.
+and `callRouteMethod()` for how they dispatch. `isSecureRouteMethod()` decides which requests must
+carry a signature: a method in the gateway's or its subscription module's `secureRouteMethods`, or in
+neither one's `routeMethods`.
 
 The signature covers the args you pass to `generateSecureGatewayRouteUrl()`, so a route method can
 trust the `$queryParams` it declared — the ids it reads to decide which record to act on, and the

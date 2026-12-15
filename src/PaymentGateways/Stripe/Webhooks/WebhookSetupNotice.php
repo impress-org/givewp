@@ -60,7 +60,7 @@ final class WebhookSetupNotice
 
         foreach ($results as $result) {
             $items .= sprintf(
-                '<li><strong>%1$s</strong> %2$s</li>',
+                '<li><strong>%1$s:</strong> %2$s</li>',
                 esc_html($result['account']->accountName),
                 $this->describe($result['account'], $result['status'], $result['message'])
             );
@@ -86,7 +86,7 @@ final class WebhookSetupNotice
                 /* A setup run covers the mode the site is in, so a test-mode site never writes to a live account. */
                 wp_kses_post(sprintf(
                     /* translators: 1: "live mode" or "test mode". 2: The other mode. 3: Stripe settings page URL. */
-                    __('This set up %1$s only. After you switch the site to %2$s, click <strong>Set up webhooks</strong> on the <a href="%3$s">Stripe Webhooks settings page</a>.', 'give'),
+                    __('This sets up %1$s only. After you switch the site to %2$s, click <strong>Set up webhooks</strong> on the <a href="%3$s">Stripe Webhooks settings page</a>.', 'give'),
                     $modeLabel,
                     $otherModeLabel,
                     esc_url($this->webhookSettingsUrl())
@@ -106,6 +106,10 @@ final class WebhookSetupNotice
                 return esc_html__('An endpoint for this site already exists and sends every event GiveWP needs.', 'give');
             case WebhookSetupStatus::CREATED:
                 return esc_html__('GiveWP created the endpoint for this site.', 'give');
+            case WebhookSetupStatus::ENABLED:
+                return esc_html__('GiveWP enabled the endpoint for this site.', 'give');
+            case WebhookSetupStatus::EVENTS_ADDED:
+                return esc_html__('GiveWP added the events the endpoint for this site was missing.', 'give');
             case WebhookSetupStatus::UPDATED:
                 return esc_html__('GiveWP enabled the endpoint for this site and added the events it was missing.', 'give');
             case WebhookSetupStatus::INCOMPLETE:

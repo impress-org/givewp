@@ -21,7 +21,7 @@ Two consequences:
 
 | Trigger | What it does | Writes to Stripe |
 |:--|:--|:--|
-| Account added (Connect, or manual keys from the give-stripe add-on) | The settings page reloads with `stripe_account=connected`. The modal shows a loader and calls the AJAX action. | Yes |
+| Account added (Connect, or manual keys from the give-stripe add-on) | The settings page reloads with `stripe_account=connected` and `stripe_account_slug=<new account>`. The modal shows a loader and calls the AJAX action with that account, so the other accounts' endpoints are not touched. Without a slug (the add-on's manual-keys redirect), setup runs for every account. | Yes |
 | **Set up webhooks** button (Stripe settings, Webhooks group) | Runs the same AJAX action and shows the same modal. | Yes |
 | Daily cron `give_daily_scheduled_events` | Lists the endpoints of every account and emails the site administrator when one has a problem. | No |
 | **Webhook Status** field of each account (Manage Accounts) | Page load reads every account's state (AJAX `status`, no write). The status button runs setup for that one account. **Edit** opens the endpoint modal. | Button and modal actions: yes. Page load: no |
@@ -128,7 +128,8 @@ admin deletes it.
    - Match, enabled, every required event (or `*`): change nothing. Result `found`.
    - Match, disabled or missing events: update it. The request carries only what changed:
      `disabled=false`, and `enabled_events` as the existing events plus the missing ones. Extra
-     events already on the endpoint are kept. Result `updated`. If Stripe refuses the update,
+     events already on the endpoint are kept. Result `enabled` when only `disabled=false` was sent,
+     `events_added` when only events were sent, `updated` when both were. If Stripe refuses the update,
      `IncompleteWebhookEndpoint` is thrown.
 
 The required events are the thirteen events in `WebhookTarget::REQUIRED_EVENTS`. Eleven of them are
@@ -164,7 +165,7 @@ form before this feature existed.
 
 | Status | Cause | What the modal tells the admin |
 |:--|:--|:--|
-| `found`, `created`, `updated` | Success | Success message per account |
+| `found`, `created`, `enabled`, `events_added`, `updated` | Success | Success message per account |
 | `incomplete` | A matching endpoint exists and the update failed | Lists the required events and links to the Stripe Dashboard |
 | `limit_reached` | 16 endpoints and none matches | The maximum is 16; delete an endpoint and try again |
 | `authorization` | Stripe 401 or 403 | Connect: disconnect and connect again. Manual key: give the restricted key write access to Webhook Endpoints |

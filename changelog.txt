@@ -1,5 +1,13 @@
 == Changelog ==
 
+= [4.21.0.2] 2026-12-15 =
+
+* Security - Added additional verification to links that return donors to the site from recurring payment gateways.
+* Security - Improved handling of square brackets in prefilled donation form fields.
+* Security - Improved the checks made when connecting a Stripe account.
+* Security - Strengthened the security of license and add-on update checks.
+* Security - Visitors searching the public donor list now only find donors by name and no longer find anonymous donors, while admins can still search donors by email.
+
 = [4.21.0.1] 2026-12-11 =
 
 * Security - Improved how Stripe connection settings are saved.
