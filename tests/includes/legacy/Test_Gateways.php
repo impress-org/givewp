@@ -70,6 +70,38 @@ class Test_Gateways extends Give_Unit_Test_Case {
     }
 
     /**
+     * Before init, give_is_gateway_active() answers from the saved settings without building the
+     * gateway list, whose labels would load translations too early.
+     *
+     * @since TBD
+     */
+    public function test_is_gateway_active_before_init_skips_gateway_list()
+    {
+        global $wp_actions;
+
+        $listBuilt = false;
+        $spy = static function ($gateways) use (&$listBuilt) {
+            $listBuilt = true;
+
+            return $gateways;
+        };
+        add_filter('give_payment_gateways', $spy);
+
+        $initCount = $wp_actions['init'];
+        unset($wp_actions['init']);
+
+        $manualActive = give_is_gateway_active('manual');
+        $paypalActive = give_is_gateway_active('paypal');
+
+        $wp_actions['init'] = $initCount;
+        remove_filter('give_payment_gateways', $spy);
+
+        $this->assertTrue($manualActive);
+        $this->assertFalse($paypalActive);
+        $this->assertFalse($listBuilt);
+    }
+
+    /**
      * A request-supplied gateways array must never enable a gateway the admin disabled.
      *
      * @since 4.16.3
