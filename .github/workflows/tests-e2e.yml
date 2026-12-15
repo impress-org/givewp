@@ -330,6 +330,55 @@ jobs:
             -   name: Install Playwright browsers
                 run: npx playwright install chromium --with-deps
 
+            # Stripe cannot reach a runner, so the Stripe CLI asks Stripe for the account's events and
+            # posts each to the site's listener, which fetches the event from Stripe again by its id
+            # before acting on it, and checks no signature. GIVE_E2E_STRIPE_WEBHOOKS then turns on the
+            # @webhook tests. The CLI is a pinned release checked against its SHA-256, and reads the
+            # key from STRIPE_API_KEY, never its command line. It forwards the events Give subscribes
+            # a live site's endpoint to, WebhookTarget::REQUIRED_EVENTS. Its log carries the session's
+            # signing secret, so a failure prints the log with that taken out.
+            #
+            # Stripe refuses a CLI session to a Give Connect access token (oauth_not_supported), so the
+            # CLI takes its own key, GIVE_E2E_STRIPE_CLI_KEY: a test-mode secret or restricted key of
+            # the account in GIVE_E2E_STRIPE_ACCOUNT_ID itself. Without it the step only says so and
+            # the @webhook tests skip.
+            -   name: Forward Stripe webhooks to the site
+                if: inputs.gateway == 'stripe' || inputs.gateway == 'gateways'
+                env:
+                    STRIPE_API_KEY: ${{ secrets.GIVE_E2E_STRIPE_CLI_KEY }}
+                    STRIPE_CLI_TELEMETRY_OPTOUT: '1'
+                    STRIPE_CLI_VERSION: 1.56.4
+                    STRIPE_CLI_SHA256: d0e3f0d3dcdd079cf5aa50358bac476da40d990b52b33bde7c714ee876abac2b
+                    EVENTS: checkout.session.completed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.processing,charge.refunded,invoice.payment_succeeded,invoice.payment_failed,customer.subscription.created,customer.subscription.deleted,customer.subscription.updated,customer.subscription.resumed,customer.subscription.paused
+                run: |
+                    if [ -z "$STRIPE_API_KEY" ]; then
+                        echo "::notice::GIVE_E2E_STRIPE_CLI_KEY is not set, so Stripe webhooks are not forwarded and the @webhook tests skip."
+                        exit 0
+                    fi
+                    [[ "$STRIPE_API_KEY" =~ ^(sk|rk)_test_ ]] || { echo "::error::GIVE_E2E_STRIPE_CLI_KEY is not a test-mode key."; exit 1; }
+
+                    archive="$RUNNER_TEMP/stripe-cli.tar.gz"
+                    curl -fsSL --retry 3 -o "$archive" "https://github.com/stripe/stripe-cli/releases/download/v$STRIPE_CLI_VERSION/stripe_${STRIPE_CLI_VERSION}_linux_x86_64.tar.gz"
+                    echo "$STRIPE_CLI_SHA256  $archive" | sha256sum -c -
+                    tar -xzf "$archive" -C "$RUNNER_TEMP" stripe
+
+                    port=$(jq -r '.port // 8888' .wp-env.json)
+                    log="$RUNNER_TEMP/stripe-listen.log"
+                    "$RUNNER_TEMP/stripe" listen --events "$EVENTS" --forward-to "http://localhost:$port/?give-listener=stripe" > "$log" 2>&1 &
+                    echo $! > "$RUNNER_TEMP/stripe-listen.pid"
+
+                    for _ in $(seq 60); do
+                        grep -q 'Ready!' "$log" && break
+                        kill -0 "$(cat "$RUNNER_TEMP/stripe-listen.pid")" 2>/dev/null || break
+                        sleep 1
+                    done
+                    if ! grep -q 'Ready!' "$log"; then
+                        sed -E 's/whsec_[A-Za-z0-9]+/whsec_(removed)/g' "$log"
+                        echo "::error::stripe listen did not start."
+                        exit 1
+                    fi
+                    echo "GIVE_E2E_STRIPE_WEBHOOKS=1" >> "$GITHUB_ENV"
+
             # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
             # admin screens, where an old add-on breaking against this core shows up.
             # The gateway sandbox run runs its gateway's script (test:e2e:stripe, test:e2e:paypal, or
@@ -351,6 +400,12 @@ jobs:
                 run: |
                     # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
                     npm run "$SCRIPT" -- $SPECS $SHARD
+
+            -   name: Stop forwarding Stripe webhooks
+                if: always() && (inputs.gateway == 'stripe' || inputs.gateway == 'gateways')
+                run: |
+                    pid="$RUNNER_TEMP/stripe-listen.pid"
+                    [ ! -f "$pid" ] || kill "$(cat "$pid")" 2>/dev/null || true
 
             # A failing test writes error-context.md, a text snapshot of the page, even with recording
             # off. A sandbox run's page can show a key, and this repository's artifacts are public.
