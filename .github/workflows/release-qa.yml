@@ -21,6 +21,10 @@ name: Release QA
 on:
     push:
         branches: [release/**]
+    # Temporary: proves the workflow end to end on its own pull request; removed before merge.
+    pull_request:
+        types: [opened, synchronize]
+        branches: [develop]
     workflow_dispatch:
         inputs:
             ref:
@@ -40,13 +44,14 @@ permissions: {}
 jobs:
     build:
         name: Build the release candidate
+        if: github.event_name != 'pull_request' || github.head_ref == 'feature/release-qa'
         uses: ./.github/workflows/zip.yml
         permissions:
             contents: read
         # The bucket secrets, so the candidate gets a bucket link as the dashboard's build does.
         secrets: inherit
         with:
-            ref: ${{ inputs.ref || github.sha }}
+            ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
             production: 'no'
             prerelease: rc
 
