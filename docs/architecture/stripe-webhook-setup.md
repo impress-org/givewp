@@ -21,7 +21,7 @@ Two consequences:
 
 | Trigger | What it does | Writes to Stripe |
 |:--|:--|:--|
-| Account added (Connect, or manual keys from the give-stripe add-on) | The settings page reloads with `stripe_account=connected`. The modal shows a loader and calls the AJAX action. | Yes |
+| Account added (Connect, or manual keys from the give-stripe add-on) | The settings page reloads with `stripe_account=connected` and `stripe_account_slug=<new account>`. The modal shows a loader and calls the AJAX action with that account, so the other accounts' endpoints are not touched. Without a slug (the add-on's manual-keys redirect), setup runs for every account. | Yes |
 | **Set up webhooks** button (Stripe settings, Webhooks group) | Runs the same AJAX action and shows the same modal. | Yes |
 | Daily cron `give_daily_scheduled_events` | Lists the endpoints of every account and emails the site administrator when one has a problem. | No |
 | **Webhook Status** field of each account (Manage Accounts) | Page load reads every account's state (AJAX `status`, no write). The status button runs setup for that one account. **Edit** opens the endpoint modal. | Button and modal actions: yes. Page load: no |
