@@ -337,15 +337,26 @@ jobs:
             # key from STRIPE_API_KEY, never its command line. It forwards the events Give subscribes
             # a live site's endpoint to, WebhookTarget::REQUIRED_EVENTS. Its log carries the session's
             # signing secret, so a failure prints the log with that taken out.
+            #
+            # Stripe refuses a CLI session to a Give Connect access token (oauth_not_supported), so the
+            # CLI takes its own key, GIVE_E2E_STRIPE_CLI_KEY: a test-mode secret or restricted key of
+            # the account in GIVE_E2E_STRIPE_ACCOUNT_ID itself. Without it the step only says so and
+            # the @webhook tests skip.
             -   name: Forward Stripe webhooks to the site
                 if: inputs.gateway == 'stripe' || inputs.gateway == 'gateways'
                 env:
-                    STRIPE_API_KEY: ${{ secrets.GIVE_E2E_STRIPE_SECRET_KEY }}
+                    STRIPE_API_KEY: ${{ secrets.GIVE_E2E_STRIPE_CLI_KEY }}
                     STRIPE_CLI_TELEMETRY_OPTOUT: '1'
                     STRIPE_CLI_VERSION: 1.56.4
                     STRIPE_CLI_SHA256: d0e3f0d3dcdd079cf5aa50358bac476da40d990b52b33bde7c714ee876abac2b
                     EVENTS: checkout.session.completed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.processing,charge.refunded,invoice.payment_succeeded,invoice.payment_failed,customer.subscription.created,customer.subscription.deleted,customer.subscription.updated,customer.subscription.resumed,customer.subscription.paused
                 run: |
+                    if [ -z "$STRIPE_API_KEY" ]; then
+                        echo "::notice::GIVE_E2E_STRIPE_CLI_KEY is not set, so Stripe webhooks are not forwarded and the @webhook tests skip."
+                        exit 0
+                    fi
+                    [[ "$STRIPE_API_KEY" =~ ^(sk|rk)_test_ ]] || { echo "::error::GIVE_E2E_STRIPE_CLI_KEY is not a test-mode key."; exit 1; }
+
                     archive="$RUNNER_TEMP/stripe-cli.tar.gz"
                     curl -fsSL --retry 3 -o "$archive" "https://github.com/stripe/stripe-cli/releases/download/v$STRIPE_CLI_VERSION/stripe_${STRIPE_CLI_VERSION}_linux_x86_64.tar.gz"
                     echo "$STRIPE_CLI_SHA256  $archive" | sha256sum -c -
