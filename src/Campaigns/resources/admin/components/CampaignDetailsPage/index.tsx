@@ -8,26 +8,12 @@ import { useForm } from 'react-hook-form';
 import { ArrowReverse, TrashIcon, ViewIcon } from '../Icons';
 import { Campaign } from '../types';
 import ArchivedCampaignNotice from './Components/Notices/ArchivedCampaignNotice';
+import StatusBadge from './Components/StatusBadge';
 import styles from './CampaignDetailsPage.module.scss';
 import AdminDetailsPage from '@givewp/components/AdminDetailsPage';
 import ConfirmationDialog from '@givewp/components/AdminDetailsPage/ConfirmationDialog';
 import tabDefinitions from './Tabs/definitions';
 import '@givewp/campaigns/store';
-
-const StatusBadge = ({ status }: { status: string }) => {
-    const statusMap = {
-        active: __('Active', 'give'),
-        archived: __('Archived', 'give'),
-    };
-
-    return (
-        <div className="interweave">
-            <div className={`statusBadge statusBadge--${status}`}>
-                <p>{statusMap[status]}</p>
-            </div>
-        </div>
-    );
-};
 
 export default function CampaignsDetailsPage({ campaignId }) {
     const { adminUrl } = getCampaignOptionsWindowData();

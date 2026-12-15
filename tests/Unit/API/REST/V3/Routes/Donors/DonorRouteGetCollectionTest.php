@@ -834,6 +834,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since 4.21.0 Add test-mode donations so MariaDB plans the campaign filter the same way on every run.
      * @since 4.14.0 Update createdAt comparison to expect string format instead of DateTime object
      * @since 4.0.0
      *
@@ -864,6 +865,13 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         $donor1 = $this->createDonor1WithDonation($campaign1->id);
         $donor2 = $this->createDonor2WithDonation($campaign1->id);
         $donor3 = $this->createDonor3WithDonation($campaign2->id);
+
+        /*
+         * With only three donors, MariaDB can plan the campaign filter as a semi-join that drops a
+         * donor, so the test failed at random. Test-mode donations are left out of this live-mode
+         * list but give MariaDB enough rows to choose its usual plan.
+         */
+        $this->createTestModeDonations($campaign1->id, 20);
 
         $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE;
         $request = new WP_REST_Request(WP_REST_Server::READABLE, $route);
@@ -1110,5 +1118,19 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         }
 
         return Donor::find($donor3->id);
+    }
+
+    /**
+     * @since 4.21.0
+     */
+    private function createTestModeDonations(int $campaignId, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            Donation::factory()->create([
+                'campaignId' => $campaignId,
+                'mode' => DonationMode::TEST(),
+                'status' => DonationStatus::COMPLETE(),
+            ]);
+        }
     }
 }

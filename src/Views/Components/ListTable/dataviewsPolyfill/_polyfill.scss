@@ -1,0 +1,23 @@
+// DataViews polyfill: CSS that exists only to make `@wordpress/dataviews` look like a WordPress screen that
+// differs from it. Review every rule when the version changes. The list is in README.md in this folder.
+// `polyfillVersion.test.ts` fails on a new version.
+//
+// @since 4.21.0
+
+.givewp-list-table .dataviews-view-table {
+    // Our layout choice, to share the free width like the WordPress Pages screen. DataViews leaves the first
+    // data column out of its `width: 1%` rule, so on its own it takes all the free width. The spacer and the
+    // checkbox columns then take a share as well, so they are held narrow. DataViews sets `width: 1%` on every
+    // `col` with a long selector, so these rules repeat the class to win over it. See "Column widths" in
+    // docs/architecture/list-tables.md.
+    &.dataviews-view-table.dataviews-view-table {
+        col.dataviews-view-table__col-first-data {
+            width: 8%;
+        }
+
+        col.dataviews-view-table__col-scroll-fade,
+        col.dataviews-view-table__col-checkbox {
+            width: 0.1%;
+        }
+    }
+}

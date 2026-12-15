@@ -3,6 +3,7 @@
 namespace Give\DonorDashboards;
 
 use _WP_Dependency;
+use Give_Cache;
 use Give\DonorDashboards\Admin\Settings;
 use Give\Framework\Permissions\Facades\UserPermissions;
 use WP_Query;
@@ -32,6 +33,7 @@ class RequestHandler
     /**
      * Load donor dashboard markup, if donor dashboard exists in query vars
      *
+     * @since 4.21.0 Prevent page caches from storing the donor dashboard embed.
      * @since 4.19.1 Escape output.
      *
      * @param WP_Query $query
@@ -55,6 +57,11 @@ class RequestHandler
                 'give-embed',
                 $query->query_vars
             ) && $query->query_vars['give-embed'] === 'donor-dashboard') {
+            // The embed exits before the 'wp' action, where Give_Cache::prevent_caching() runs for other Give pages.
+            // A cached copy would carry a REST nonce that doesn't match the donor's session.
+            Give_Cache::set_nocache_constants();
+            nocache_headers();
+
             $this->setUpFrontendHooks();
 
             $app = new App();

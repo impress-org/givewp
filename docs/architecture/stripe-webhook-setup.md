@@ -56,7 +56,11 @@ and the description `GiveWP`. API version, description and metadata are not show
 The modal lists only endpoints whose URL has a `give-listener` query argument
 (`WebhookTarget::onlyListeners()`), whichever site they deliver to, so an admin cannot edit an endpoint
 that belongs to another application on the same Stripe account. Other endpoints still count toward
-Stripe's limit of 16 per account, so the create check counts the unfiltered list. The `update`
+Stripe's limit of 16 per account, so the create check counts the unfiltered list. The same unfiltered
+list is checked for an endpoint that already delivers to the submitted URL (an identical URL, or a
+listener URL that `WebhookTarget::matches()` accepts for this site), and `create` refuses it, because
+Stripe sends each event once per endpoint. The notice says to edit the endpoint when the modal lists it,
+and to use the Stripe Dashboard when it does not (no `give-listener` argument). The `update`
 and `delete` operations look the endpoint up in the filtered list and answer "The webhook endpoint was
 not found." for a hidden endpoint id; `delete` makes one extra list call for that.
 
@@ -127,11 +131,13 @@ admin deletes it.
      events already on the endpoint are kept. Result `updated`. If Stripe refuses the update,
      `IncompleteWebhookEndpoint` is thrown.
 
-The required events are the thirteen events in `WebhookTarget::REQUIRED_EVENTS`. Ten of them are
-events that the Stripe listeners in GiveWP and Give Recurring act on. `payment_intent.requires_action`,
-`payment_intent.processing` and `customer.subscription.paused` have no listener yet; they are
-subscribed in advance so endpoints already send them when their listeners ship. The webhook listener
-answers 200 to event types it does not handle, so Stripe does not retry them.
+The required events are the thirteen events in `WebhookTarget::REQUIRED_EVENTS`. Eleven of them are
+events that the Stripe listeners in GiveWP and Give Recurring act on. `payment_intent.processing` and
+`customer.subscription.paused` have no listener yet; they are subscribed in advance so endpoints
+already send them when their listeners ship. The webhook listener
+answers 200 to event types it does not handle, so Stripe does not retry them. It answers 503 only
+when fetching a handled event back from Stripe fails for a temporary reason (connection error, 429,
+5xx), so Stripe redelivers it; a 404 for the event is final and still gets 200.
 
 Adding an event to the list makes every existing endpoint `missing_events`. Nothing adds the event
 automatically: it is added when an admin runs setup again, from the setup modal or the **Add missing

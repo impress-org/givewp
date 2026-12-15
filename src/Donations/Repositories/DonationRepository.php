@@ -438,6 +438,7 @@ class DonationRepository
     }
 
     /**
+     * @since 4.21.0 Store the recovered fee in the database amount format, like the donation amount.
      * @since 4.8.1 Consolidated campaignId assignment logic from insert method to eliminate duplication and ensure donation model is updated.
      * @since 4.0.0 added campaignId
      * @since 3.9.0 Added meta for phone property
@@ -487,7 +488,7 @@ class DonationRepository
         }
 
         if ($donation->feeAmountRecovered !== null) {
-            $meta[DonationMetaKeys::FEE_AMOUNT_RECOVERED] = $donation->feeAmountRecovered->formatToDecimal();
+            $meta[DonationMetaKeys::FEE_AMOUNT_RECOVERED] = give_sanitize_amount_for_db($donation->feeAmountRecovered->formatToDecimal());
         }
 
         if ($donation->billingAddress !== null) {

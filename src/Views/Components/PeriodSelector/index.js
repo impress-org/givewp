@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import PropTypes from 'prop-types';
 import moment from 'moment';
+import {__} from '@wordpress/i18n';
 // react-dates dependencies
 import 'react-dates/initialize';
 import {DateRangePicker} from 'react-dates';
@@ -46,6 +47,9 @@ const PeriodSelector = ({period = {startDate: null, endDate: null}, setDates = (
                     }}
                     isOutsideRange={(day) => moment().diff(day) < 0}
                     numberOfMonths={1}
+                    startDatePlaceholderText={__('Start Date', 'give')}
+                    endDatePlaceholderText={__('End Date', 'give')}
+                    weekDayFormat="ddd"
                 />
             </div>
         </div>

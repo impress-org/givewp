@@ -590,6 +590,22 @@ function give_donation_metabox_menu() {
 add_action( 'current_screen', 'give_donation_metabox_menu' );
 
 /**
+ * Checks whether a value has the format of an email access token.
+ *
+ * Access tokens are generated with wp_generate_password( 20, false ), so they
+ * contain only letters and digits and are at least 20 characters long.
+ *
+ * @since 4.20.0.1
+ *
+ * @param mixed $token Token to check.
+ *
+ * @return bool
+ */
+function give_is_valid_email_access_token( $token ) {
+	return is_string( $token ) && 1 === preg_match( '/\A[A-Za-z0-9]{20,}\z/', $token );
+}
+
+/**
  * Determines the receipt visibility status.
  *
  * @param int $donation_id Donation ID.

@@ -80,7 +80,9 @@ class DonateFormDataTest extends TestCase
             'formId' => $data->formId,
             'formTitle' => $data->formTitle,
             'company' => $data->company,
-            'type' => DonationType::SINGLE()
+            'type' => DonationType::SINGLE(),
+            /* The level of the default form that costs the amount donated. */
+            'levelId' => '2',
         ]);
 
         $formData = DonateFormRouteData::fromRequest((array)$data);

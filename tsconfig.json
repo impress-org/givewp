@@ -20,6 +20,9 @@
         ],
         "baseUrl": ".",
         "paths": {
+            "@givewp/e2e-utils/*": [
+                "./tests/e2e-utils/*"
+            ],
             "@givewp/components": [
                 "src/Views/Components/index.ts"
             ],
@@ -76,5 +79,9 @@
     "include": [
         "./src/**/*",
         "./globals.d.ts"
+    ],
+    "exclude": [
+        "./src/**/*.test.ts",
+        "./src/**/*.test.tsx"
     ]
 }

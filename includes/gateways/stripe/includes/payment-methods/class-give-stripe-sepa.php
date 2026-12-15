@@ -64,6 +64,7 @@ if ( ! class_exists( 'Give_Stripe_Sepa' ) ) {
 		 *
 		 * @access public
 		 * @return string $form
+		 * @since 4.21.0 Pass the form ID to the mandate acceptance text.
 		 * @since 4.19.1 Escape output.
 		 * @since  2.6.1
 		 */
@@ -108,7 +109,7 @@ if ( ! class_exists( 'Give_Stripe_Sepa' ) ) {
 					<div class="form-row form-row-responsive give-stripe-sepa-mandate-acceptance-text">
 						<?php
 						if ( give_is_setting_enabled( give_get_option( 'stripe_mandate_acceptance_option', 'enabled' ) ) ) {
-							echo wp_kses_post( give_stripe_get_mandate_acceptance_text() );
+							echo wp_kses_post( give_stripe_get_mandate_acceptance_text( 'sepa', $form_id ) );
 						}
 						?>
 					</div>
