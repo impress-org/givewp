@@ -21,6 +21,9 @@ name: Generate Zip
 # `expected_version` refuses a build of the wrong ref.
 #
 # Run it by hand: `gh workflow run zip.yml -f ref=release/4.19.0 -f prerelease=rc`.
+#
+# release-qa.yml calls it with the same inputs, as strings, since a called workflow has no choice
+# type. The artifact then belongs to the caller's run, and the outputs say what was built.
 
 on:
     workflow_dispatch:
@@ -69,6 +72,42 @@ on:
                 description: 'Slack thread to post to'
                 required: false
                 type: string
+    workflow_call:
+        inputs:
+            ref:
+                type: string
+                default: 'develop'
+            production:
+                type: string
+                default: 'no'
+            prerelease:
+                type: string
+                default: 'dev'
+            sequence:
+                type: string
+                default: ''
+            expected_version:
+                type: string
+                default: ''
+            slack_channel:
+                type: string
+                default: ''
+            slack_thread:
+                type: string
+                default: ''
+        outputs:
+            zip-name:
+                description: 'The zip name without .zip, e.g. give.4.19.0-rc-1792689067-fbcf8681'
+                value: ${{ jobs.zip.outputs.zip-name }}
+            version:
+                description: 'The version the files hold, without the pre-release suffix'
+                value: ${{ jobs.zip.outputs.version }}
+            artifact-url:
+                description: 'Download link of the zip attached to the run, empty when it was not attached'
+                value: ${{ jobs.zip.outputs.artifact-url }}
+            bucket-url:
+                description: 'Link to the zip in the bucket, empty when it is not there'
+                value: ${{ jobs.zip.outputs.bucket-url }}
 
 permissions:
     contents: read
@@ -80,6 +119,11 @@ permissions:
 jobs:
     zip:
         runs-on: blacksmith-4vcpu-ubuntu-2404
+        outputs:
+            zip-name: ${{ steps.name.outputs.zip-name }}
+            version: ${{ steps.name.outputs.base-version }}
+            artifact-url: ${{ steps.artifact.outputs.artifact-url }}
+            bucket-url: ${{ steps.summary.outputs.bucket-url }}
         env:
             # The secrets context is not available in a step's `if`, so whether the bucket and Slack are
             # configured is decided here. Without the secrets the zip is still built and attached as an
@@ -218,6 +262,7 @@ jobs:
             # nothing links the bucket copy. The link is the one the bot posts in Slack, the name encoded
             # the same way the notice above encodes it.
             -   name: Summarize the zip
+                id: summary
                 if: ${{ !cancelled() && (steps.zip.outcome == 'success' || steps.s3_zip_exists.outcome == 'success') }}
                 env:
                   ZIP: ${{ steps.name.outputs.zip-name }}.zip
@@ -227,6 +272,9 @@ jobs:
                   BUCKET_CONFIGURED: ${{ env.S3_CONFIGURED }}
                 run: |
                   link="https://evnt.is/test.zip?file=$(jq -rn --arg f "$ZIP" '$f | @uri')"
+                  if [ "$IN_BUCKET" = "true" ]; then
+                    echo "bucket-url=$link" >> "$GITHUB_OUTPUT"
+                  fi
                   {
                     if [ "$BUILT" = "true" ]; then
                       echo "## Built \`$ZIP\`"

@@ -77,6 +77,10 @@ gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
 * `-f expected_version=4.16.0` refuses a build whose files hold another version, before anything is built.
 * A production build runs `pup check` strict, so a `TBD` left behind fails it; a QA build only warns.
 
+## Release QA on every push
+
+Every push to a `release/**` branch runs [Release QA](.github/workflows/release-qa.yml): it calls Generate Zip for an `rc` build of the pushed commit, comments the build run and zip links on the branch's open pull request into `master`, then starts give-qa's "QA test" on that build with its default scenario, Release regression, and waits for it. The **Release regression** check fails unless that run passed, and posts give-qa's public summary on the pull request; each comment is updated in place on later pushes, and a newer push cancels the older run and its give-qa run. It starts give-qa with a GitHub App that has Actions read and write on give-qa only, through the `GIVE_QA_DISPATCH_APP_ID` and `GIVE_QA_DISPATCH_PRIVATE_KEY` secrets; without them the check passes with a notice. As with the other checks, the Release Prep commit does not start it on its own. How to read and re-run a regression is in give-qa's [docs/release-qa.md](https://github.com/impress-org/give-qa/blob/main/docs/release-qa.md).
+
 ## Publishing
 
 1. Merge the release branch into `master`.

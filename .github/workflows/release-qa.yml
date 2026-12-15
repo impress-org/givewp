@@ -1,0 +1,218 @@
+name: Release QA
+
+# Every push to a release branch is a release candidate: this builds it with zip.yml, links the zip
+# on the release pull request, and runs give-qa's release regression on it. The "Release
+# regression" job fails unless that run passed, so it can be the check master requires before the
+# release is clicked out in the NX1 dashboard.
+#
+# The build is zip.yml called from here, so its artifact belongs to this run, and this run's URL is
+# the build give-qa installs. give-qa accepts any Actions run of impress-org/givewp whose one zip
+# artifact is named the way zip.yml names an rc build, with the commit in the name; that commit is on
+# a release/* branch, so the run gets the gateway sandbox keys as the dashboard's runs do. Artifacts
+# can be downloaded while the run that uploaded them is still going, which is what lets give-qa read
+# the zip while this run waits for it.
+#
+# give-qa is started with a token from a GitHub App that can only start and read its Actions runs.
+# Without the App's secrets the regression job says so and passes, so nothing is blocked until it is
+# set up.
+#
+# Run it by hand on a branch: `gh workflow run release-qa.yml --ref release/M26.vaporeon`.
+
+on:
+    push:
+        branches: [release/**]
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: 'Branch, tag or commit to build and test. Empty for the branch the run starts on'
+                required: false
+                default: ''
+                type: string
+
+# A newer push to the branch is the newer candidate; the run for the older one stops, and so does the
+# give-qa run it started.
+concurrency:
+    group: ${{ github.workflow }}-${{ inputs.ref || github.ref_name }}
+    cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+    build:
+        name: Build the release candidate
+        uses: ./.github/workflows/zip.yml
+        permissions:
+            contents: read
+        # The bucket secrets, so the candidate gets a bucket link as the dashboard's build does.
+        secrets: inherit
+        with:
+            ref: ${{ inputs.ref || github.sha }}
+            production: 'no'
+            prerelease: rc
+
+    regression:
+        name: Release regression
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        permissions:
+            pull-requests: write
+        env:
+            # Not available in a step's `if`, so decided here, as zip.yml does.
+            QA_CONFIGURED: ${{ secrets.GIVE_QA_DISPATCH_APP_ID != '' && secrets.GIVE_QA_DISPATCH_PRIVATE_KEY != '' }}
+            BRANCH: ${{ inputs.ref || github.ref_name }}
+            BUILD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            REQUEST_ID: givewp-${{ github.run_id }}-${{ github.run_attempt }}
+            VERSION: ${{ needs.build.outputs.version }}
+            QA_REPO: impress-org/give-qa
+        steps:
+            # The open pull request of the branch into master, or none, which skips the comments.
+            -   name: Find the release pull request
+                id: pr
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    OWNER: ${{ github.repository_owner }}
+                    REPO: ${{ github.repository }}
+                run: |
+                    number=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f base=master -f head="$OWNER:$BRANCH" --jq '.[0].number // empty')
+                    echo "number=$number" >> "$GITHUB_OUTPUT"
+                    [ -n "$number" ] || echo "::notice::No open pull request from $BRANCH into master; nothing is commented."
+
+            -   name: Link the build on the pull request
+                if: steps.pr.outputs.number != ''
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    REPO: ${{ github.repository }}
+                    PR: ${{ steps.pr.outputs.number }}
+                    ZIP: ${{ needs.build.outputs.zip-name }}
+                    ARTIFACT_URL: ${{ needs.build.outputs.artifact-url }}
+                    BUCKET_URL: ${{ needs.build.outputs.bucket-url }}
+                run: |
+                    marker='<!-- release-qa:build -->'
+                    {
+                      echo "$marker"
+                      echo "### Release candidate \`$ZIP.zip\`"
+                      echo
+                      echo "- Build run: $BUILD_URL"
+                      [ -z "$ARTIFACT_URL" ] || echo "- Zip, from the run: $ARTIFACT_URL"
+                      [ -z "$BUCKET_URL" ] || echo "- Zip, from the bucket: $BUCKET_URL"
+                    } > "$RUNNER_TEMP/comment.md"
+                    id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
+                    if [ -n "$id" ]; then
+                      gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+                    else
+                      gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+                    fi
+
+            -   name: Check the give-qa App
+                if: env.QA_CONFIGURED != 'true'
+                run: echo "::notice::GIVE_QA_DISPATCH_APP_ID and GIVE_QA_DISPATCH_PRIVATE_KEY are not set, so the release regression did not run."
+
+            # A token that can start and read give-qa's runs, and nothing else.
+            -   name: Get a give-qa token
+                id: token
+                if: env.QA_CONFIGURED == 'true'
+                uses: actions/create-github-app-token@v2
+                with:
+                    app-id: ${{ secrets.GIVE_QA_DISPATCH_APP_ID }}
+                    private-key: ${{ secrets.GIVE_QA_DISPATCH_PRIVATE_KEY }}
+                    owner: impress-org
+                    repositories: give-qa
+                    permission-actions: write
+
+            # Started the way the dashboard starts it, so its scenario is the default, Release
+            # regression, and found again by its name, exactly "QA <request_id>".
+            -   name: Start the release regression
+                id: start
+                if: env.QA_CONFIGURED == 'true'
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                run: |
+                    gh api "repos/$QA_REPO/actions/workflows/qa-test.yml/dispatches" \
+                      -f ref=main \
+                      -f "inputs[repository]=impress-org/givewp" \
+                      -f "inputs[build]=$BUILD_URL" \
+                      -f "inputs[version]=$VERSION" \
+                      -f "inputs[request_id]=$REQUEST_ID" > /dev/null
+                    for _ in $(seq 30); do
+                      sleep 10
+                      id=$(gh api "repos/$QA_REPO/actions/workflows/qa-test.yml/runs?event=workflow_dispatch&per_page=50" --jq ".workflow_runs[] | select(.display_title == \"QA $REQUEST_ID\") | .id" | head -n1)
+                      if [ -n "$id" ]; then
+                        echo "run-id=$id" >> "$GITHUB_OUTPUT"
+                        echo "Started https://github.com/$QA_REPO/actions/runs/$id"
+                        exit 0
+                      fi
+                    done
+                    echo "::error::give-qa did not start a run named QA $REQUEST_ID within five minutes."
+                    exit 1
+
+            -   name: Wait for the release regression
+                if: steps.start.outputs.run-id != ''
+                timeout-minutes: 90
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                    RUN_ID: ${{ steps.start.outputs.run-id }}
+                run: |
+                    until [ "$(gh api "repos/$QA_REPO/actions/runs/$RUN_ID" --jq .status)" = completed ]; do
+                      sleep 60
+                    done
+
+            # A run that broke before its report has no qa-results, which reads as an error.
+            -   name: Read the result
+                id: result
+                if: steps.start.outputs.run-id != ''
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                    RUN_ID: ${{ steps.start.outputs.run-id }}
+                run: |
+                    dir="$RUNNER_TEMP/qa-results"
+                    gh run download "$RUN_ID" -R "$QA_REPO" -n qa-results -D "$dir" || true
+                    conclusion=$(jq -r '.conclusion // "error"' "$dir/results.json" 2>/dev/null || echo error)
+                    echo "conclusion=$conclusion" >> "$GITHUB_OUTPUT"
+                    [ -f "$dir/public-summary.md" ] || echo "give-qa's run left no summary: $conclusion." > "$dir/public-summary.md"
+                    {
+                      echo "## Release regression: $conclusion"
+                      echo
+                      cat "$dir/public-summary.md"
+                      echo
+                      echo "give-qa run: https://github.com/$QA_REPO/actions/runs/$RUN_ID"
+                    } >> "$GITHUB_STEP_SUMMARY"
+
+            # public-summary.md is written to be posted on a public pull request: no links, titles or
+            # paths. The link added is this run's, which is public too.
+            -   name: Post the result on the pull request
+                if: steps.result.outputs.conclusion != '' && steps.pr.outputs.number != ''
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    REPO: ${{ github.repository }}
+                    PR: ${{ steps.pr.outputs.number }}
+                run: |
+                    marker='<!-- release-qa:regression -->'
+                    {
+                      echo "$marker"
+                      cat "$RUNNER_TEMP/qa-results/public-summary.md"
+                      echo
+                      echo "Release QA run: $BUILD_URL"
+                    } > "$RUNNER_TEMP/comment.md"
+                    id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
+                    if [ -n "$id" ]; then
+                      gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+                    else
+                      gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+                    fi
+
+            -   name: Fail unless the release regression passed
+                if: steps.result.outputs.conclusion != '' && steps.result.outputs.conclusion != 'passed'
+                env:
+                    CONCLUSION: ${{ steps.result.outputs.conclusion }}
+                run: |
+                    echo "::error::The release regression ended $CONCLUSION."
+                    exit 1
+
+            # A newer push cancelled this run: its give-qa run tests an older candidate, so stop it.
+            -   name: Cancel the release regression
+                if: cancelled() && steps.start.outputs.run-id != ''
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                    RUN_ID: ${{ steps.start.outputs.run-id }}
+                run: gh api -X POST "repos/$QA_REPO/actions/runs/$RUN_ID/cancel" > /dev/null || true
