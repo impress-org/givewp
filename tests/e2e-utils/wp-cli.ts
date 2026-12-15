@@ -10,7 +10,7 @@ import {execFileSync} from 'child_process';
  * at. `WP_ENV_CONFIG` names another wp-env config, such as the `.wp-env.json` give-qa writes for a
  * stack, for a run against a site this checkout did not start.
  *
- * @since TBD Read WP_ENV_CONFIG to reach a wp-env site started from another config.
+ * @since 4.21.1 Read WP_ENV_CONFIG to reach a wp-env site started from another config.
  */
 export function wp(...args: string[]): string {
     return lastLine(
@@ -30,7 +30,7 @@ export function wp(...args: string[]): string {
  * without appearing in an argument or a log line. Output is captured rather than passed through, and
  * an error has every one of `secrets` blanked out, so a PHP failure cannot print one.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function wpEvalStdin(php: string, secrets: string[] = []): string {
     try {
@@ -64,7 +64,7 @@ function lastLine(output: string): string {
  * `value` as a PHP single-quoted string literal, in which only the backslash and the quote need
  * escaping, for code passed to `wp()` or `wpEvalStdin()`.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function phpString(value: string): string {
     return `'${value.replace(/[\\']/g, '\\$&')}'`;
@@ -107,7 +107,7 @@ function backupOptionName(): string {
  * setup can try again. update_option(), delete_option() and the meta functions also return false
  * when there was nothing to change, so only a database error counts as a failed write.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export const CHECK_WRITE = `$checkWrite = function ($result, $what) {
     global $wpdb;
@@ -159,7 +159,7 @@ $restoreBackup = function ($name) use ($checkWrite) {
  * Stripe keys. Global setup calls this before any worker starts, so no running test's backup is
  * touched.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function restoreLeftoverBackups(): void {
     wp(
@@ -187,7 +187,7 @@ function restoreBackup(backup: string): void {
  * A test that changes site options calls this first and the returned function in its cleanup, so
  * a developer site keeps its own settings after a run.
  *
- * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
+ * @since 4.21.1 Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveOptions(...names: string[]): () => void {
     const list = names.map((name) => `'${name}'`).join(', ');
@@ -216,7 +216,7 @@ export function saveOptions(...names: string[]): () => void {
  * through `wpEvalStdin`. The value is written into `give_settings` directly, for the same reason
  * the restore is: give_update_option() would delete the key for 0, '', [] or false.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function setGiveOption(name: string, value: unknown): () => void {
     const backup = backupOptionName();
@@ -241,7 +241,7 @@ export function setGiveOption(name: string, value: unknown): () => void {
  * Saves user `userId`'s meta under `key` as it is now, and returns a function that puts it back:
  * every old value, or no meta at all when there was none.
  *
- * @since TBD Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
+ * @since 4.21.1 Keep the saved values on the site, in a backup global setup can restore after an interrupted run.
  */
 export function saveUserMeta(userId: number, key: string): () => void {
     const backup = backupOptionName();

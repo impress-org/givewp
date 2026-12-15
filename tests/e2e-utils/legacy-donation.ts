@@ -16,7 +16,7 @@ import {wp} from './wp-cli';
  * over AJAX, which empties anything already typed. The label is what a donor clicks: on the
  * multi-step design the radio is hidden behind it.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function startLegacyDonation(
     page: Page,
@@ -57,7 +57,7 @@ export async function startLegacyDonation(
  * cannot find one by its form. The model can, over WP-CLI. A completed donation has the status
  * "publish".
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function latestDonationToForm(formId: number): {id: number; status: string; gatewayId: string} | null {
     const json = wp(

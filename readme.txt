@@ -5,7 +5,7 @@ Tags: donation, donate, recurring donations, fundraising, crowdfunding
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.21.0.2
+Stable tag: 4.21.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -273,6 +273,14 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Use almost any payment gateway integration with GiveWP through our add-ons or by creating your own add-on.
 
 == Changelog ==
+= [4.21.1] 2026-12-16 =
+
+* Fix - Corrected the status conversion for option-based forms, so private, pending and trashed forms no longer cause a fatal error on the Forms list and the form edit screen.
+* Fix - Refused to add a Stripe webhook endpoint for a URL the account already has an endpoint for, which stops the Webhook Status modal from creating duplicate endpoints that each deliver every event again.
+* Fix - Resolved an issue where sites with Give add-ons logged a translation loading notice on every admin page
+* Fix - Restricted webhook setup after connecting a Stripe account to the newly connected account, so a webhook endpoint an admin disabled on another connected account stays disabled
+* Tweak - Reworded the Stripe webhook setup dialog to separate each account name from its status message, to say "This sets up" instead of "This set up", and to mention added events only when events were added.
+
 = [4.21.0.2] 2026-12-15 =
 
 * Security - Added additional verification to links that return donors to the site from recurring payment gateways.

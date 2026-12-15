@@ -507,7 +507,7 @@ class AccountManagerSettingField
     }
 
     /**
-     * @since TBD Name the added account, so only its webhook is set up.
+     * @since 4.21.1 Name the added account, so only its webhook is set up.
      * @since 4.20.0 Add the nonce for the webhook setup request.
      * @since 4.19.1 Escape output.
      * @since 2.13.0

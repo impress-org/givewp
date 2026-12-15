@@ -6,7 +6,7 @@
  * wp-env has no mail server, so wp_mail() would fail and the email would be lost. `.wp-env.json` maps
  * this file into mu-plugins for the E2E site only; it is never part of the plugin.
  *
- * @since TBD
+ * @since 4.21.1
  */
 
 if (!defined('ABSPATH')) {

@@ -21,7 +21,7 @@ function lw_harbor_is_product_license_active(string $product): bool
 }
 
 /**
- * @since TBD counts its calls in HarborStubs::$featureChecks
+ * @since 4.21.1 counts its calls in HarborStubs::$featureChecks
  */
 function lw_harbor_is_feature_available(string $slug): bool
 {

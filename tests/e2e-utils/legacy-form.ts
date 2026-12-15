@@ -12,7 +12,7 @@ export type LegacyTemplate = {name: string; id: 'legacy' | 'classic' | 'sequoia'
 /**
  * The three v2 form templates, named as the form editor names them.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export const TEMPLATES: LegacyTemplate[] = [
     {name: 'Legacy', id: 'legacy'},
@@ -33,7 +33,7 @@ export type LegacyFormOptions = {
  * Two donation levels shown as buttons, a custom amount of at least $5, a $1,000 goal and the comment
  * field: the parts of a v2 form its templates each draw their own way.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export const LEVELS_GOAL_AND_COMMENTS: LegacyFormOptions = {
     levels: [10, 25],
@@ -54,7 +54,7 @@ export const LEVELS_GOAL_AND_COMMENTS: LegacyFormOptions = {
  * The template matters: the multi-step form embeds in an iframe and builds its success URL from the
  * page it is on, which is how a return URL ends up carrying a query string of its own.
  *
- * @since TBD Take the template, donation levels and further form meta as options, and save the template's settings as the editor does.
+ * @since 4.21.1 Take the template, donation levels and further form meta as options, and save the template's settings as the editor does.
  */
 export function createLegacyForm({template = 'sequoia', levels, meta = {}}: LegacyFormOptions = {}): {
     title: string;
@@ -127,7 +127,7 @@ export function createLegacyForm({template = 'sequoia', levels, meta = {}}: Lega
  * The Multistep template opens on an introduction, so it is walked to the amount step, or on to the
  * donor's details with `toStep: 'details'`.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function openLegacyForm(
     page: Page,
