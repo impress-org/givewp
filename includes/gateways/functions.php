@@ -119,12 +119,20 @@ function give_is_gateway_active($gateway, $version = 2)
     if (!did_action('init')) {
         /*
          * Read the settings directly: give_get_option('gateways') also builds the gateway list,
-         * through give_validate_active_gateways().
+         * through give_validate_active_gateways(). The list is not consulted, so a gateway saved as
+         * enabled counts as active here even if its plugin is gone, and give_enabled_payment_gateways
+         * filters do not run until init.
          */
         $settings = give_get_settings();
         $gateways = [];
         if (!$version || $version === 2) {
-            $gateways = array_merge($gateways, (array)($settings['gateways'] ?? []));
+            /*
+             * An empty value falls back to the same default give_validate_active_gateways() uses.
+             */
+            $savedGateways = !empty($settings['gateways'])
+                ? $settings['gateways']
+                : apply_filters('give_default_active_gateways', ['manual' => 1]);
+            $gateways = array_merge($gateways, (array)$savedGateways);
         }
 
         if (!$version || $version === 3) {
