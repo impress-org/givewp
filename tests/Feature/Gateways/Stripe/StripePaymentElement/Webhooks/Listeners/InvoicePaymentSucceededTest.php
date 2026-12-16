@@ -430,12 +430,29 @@ class InvoicePaymentSucceededTest extends TestCase
 
     /**
      * @since TBD
+     */
+    public function stripeCancelFailureProvider(): array
+    {
+        return [
+            'retrieve fails' => [false],
+            'cancel fails' => [true],
+        ];
+    }
+
+    /**
+     * @since TBD
+     *
+     * @dataProvider stripeCancelFailureProvider
      *
      * @throws Exception
      */
-    public function testShouldKeepFinishedSubscriptionActiveWhenStripeCannotCancelIt()
+    public function testShouldKeepFinishedSubscriptionActiveWhenStripeCannotCancelIt(bool $retrieveSucceeds)
     {
         $subscription = $this->createFinishedSubscription();
+
+        if ($retrieveSucceeds) {
+            $this->stripe->queue(200, ['id' => 'stripe-subscription-id', 'object' => 'subscription', 'status' => 'active']);
+        }
 
         $this->stripe->queue(404, $this->errorBody('invalid_request_error', 'No such subscription'));
 
