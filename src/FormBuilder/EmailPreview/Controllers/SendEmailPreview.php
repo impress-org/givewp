@@ -14,6 +14,7 @@ use WP_REST_Response;
 class SendEmailPreview
 {
     /**
+     * @since TBD Clear the output buffer only when one is open, so no notice is logged.
      * @since 3.0.0
      *
      * @param WP_REST_Request $request
@@ -30,7 +31,9 @@ class SendEmailPreview
 
         $sent = wp_mail($email, $subject, $message, $headers);
 
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
 
         return new WP_REST_Response($sent, 200);
     }
