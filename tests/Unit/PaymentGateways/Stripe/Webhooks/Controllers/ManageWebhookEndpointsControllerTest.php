@@ -402,7 +402,7 @@ final class ManageWebhookEndpointsControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @dataProvider duplicateListenerUrlProvider
      */
@@ -432,7 +432,7 @@ final class ManageWebhookEndpointsControllerTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @return array<string, array{string, string, string}> existing URL, submitted URL, recovery text
      */

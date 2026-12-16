@@ -56,7 +56,7 @@ export async function fillDonorDetails(form: FrameLocator): Promise<string> {
  * Fills the donor fields of a v2 form, on any template: the page for the Legacy template, which
  * renders inline, or the embed iframe for the others.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function fillLegacyDonorDetails(
     form: Page | FrameLocator,
@@ -103,7 +103,7 @@ export async function expectReceipt(form: FrameLocator, total: string, email: st
 /**
  * A card expiry date five years ahead, as MM / YY, which every gateway's test cards accept.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function testCardExpiry(): string {
     return `12 / ${(new Date().getFullYear() + 5) % 100}`;

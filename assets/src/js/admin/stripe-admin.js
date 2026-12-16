@@ -418,7 +418,7 @@ let giveStripeWebhookSetupRunning = false;
  *
  * The account slug comes from the query string of the Connect return, so it cannot go into a template string as is.
  *
- * @since TBD
+ * @since 4.21.1
  *
  * @param {string} value Raw attribute value.
  *
