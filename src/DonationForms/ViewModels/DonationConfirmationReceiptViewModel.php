@@ -82,6 +82,7 @@ class DonationConfirmationReceiptViewModel
     }
 
     /**
+     * @since TBD Leave out WordPress's deprecated emoji styles, so no deprecation is logged.
      * @since 4.19.1 Escape output and replace short echo tags with escaped echo.
      * @since 4.1.0 add campaign colors
      * @since 3.11.0 Sanitize customCSS property
@@ -116,6 +117,12 @@ class DonationConfirmationReceiptViewModel
         $this->enqueueGlobalStyles($primaryColor, $secondaryColor);
 
         $this->enqueueFormScripts($formDesignId);
+
+        /*
+         * WordPress unhooks its deprecated print_emoji_styles() from wp_print_styles on
+         * wp_enqueue_scripts, which this standalone view never fires, so it would log a deprecation.
+         */
+        remove_action('wp_print_styles', 'print_emoji_styles');
 
         ob_start();
         wp_print_styles();

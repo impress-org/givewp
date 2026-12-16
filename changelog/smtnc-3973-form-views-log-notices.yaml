@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where every view of a donation form or receipt could
+  add PHP notices to the site's debug log.
+timestamp: 2026-12-16T21:10:00.000Z

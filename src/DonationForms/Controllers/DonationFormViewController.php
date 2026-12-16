@@ -13,6 +13,7 @@ class DonationFormViewController
     /**
      * This renders the donation form view.
      *
+     * @since TBD Clear the output buffer only when one is open, so no notice is logged.
      * @since 4.19.0.1 Require a published form unless the current user can edit forms.
      * @since 4.14.3 Prevent triggering a fatal error due to form not found.
      * @since 3.0.0
@@ -36,13 +37,16 @@ class DonationFormViewController
             $donationForm->settings
         );
 
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
         return $viewModel->render();
     }
 
     /**
      * This renders the donation form preview
      *
+     * @since TBD Clear the output buffer only when one is open, so no notice is logged.
      * @since 4.19.0.1 Require a published form unless the current user can edit forms.
      * @since 4.14.3 Prevent triggering a fatal error due to form not found.
      * @since 3.0.0
@@ -67,7 +71,9 @@ class DonationFormViewController
             true
         );
 
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
         return $viewModel->render();
     }
 
