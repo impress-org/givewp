@@ -204,19 +204,21 @@ test.describe('Blocks and shortcodes', () => {
                 }
             });
 
-            const [shortcodeOnly, both] =
-                await test.step('Publish a page with the shortcode, and one with the block and the shortcode', async () => {
-                    return Promise.all([
-                        requestUtils.createPost({title: `${name} shortcode`, content: shortcode(), status: 'publish'}),
-                        requestUtils.createPost({
-                            title: `${name} block and shortcode`,
-                            content: block() + shortcode(),
-                            status: 'publish',
-                        }),
-                    ]);
-                });
+            // Every page this test publishes is deleted at the end, whatever fails along the way.
+            const published: number[] = [];
+            const publish = async (title: string, content: string) => {
+                const post = await requestUtils.createPost({title, content, status: 'publish'});
+                published.push(post.id);
+                return post;
+            };
 
             try {
+                const [shortcodeOnly, both] =
+                    await test.step('Publish a page with the shortcode, and one with the block and the shortcode', async () => [
+                        await publish(`${name} shortcode`, shortcode()),
+                        await publish(`${name} block and shortcode`, block() + shortcode()),
+                    ]);
+
                 await test.step('The shortcode alone loads the script and shows', async () => {
                     await page.goto(shortcodeOnly.link);
                     await expect(page.locator(shows).first()).toBeVisible();
@@ -242,7 +244,7 @@ test.describe('Blocks and shortcodes', () => {
                     expect.soft(doubleMounts, 'No container is mounted twice').toEqual([]);
                 });
             } finally {
-                for (const {id} of [shortcodeOnly, both]) {
+                for (const id of published) {
                     await requestUtils.rest({method: 'DELETE', path: `/wp/v2/posts/${id}`, params: {force: true}});
                 }
             }
