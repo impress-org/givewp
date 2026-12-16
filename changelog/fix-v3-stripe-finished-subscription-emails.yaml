@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Resolved an issue where donors and admins got a subscription cancelled
+  email when a Stripe subscription on a visual builder form finished its set
+  number of payments
+timestamp: 2026-12-16T13:35:05.105Z
