@@ -251,8 +251,10 @@ jobs:
             # plugin folder customers never have. give-qe's mu-plugins keep the site drivable:
             # WooCommerce's first activation otherwise arms a setup wizard redirect that makes the
             # next WP-CLI command exit having done nothing, so wp-env leaves the next plugin
-            # inactive. WP_MEMORY_LIMIT goes to 256M, what most hosts give a site, because wp-env's
-            # PHP stops at 128M and a dozen add-ons with WooCommerce exhaust it under WP-CLI.
+            # inactive. That mapping replaces the mu-plugins folder .wp-env.json maps, so the mail
+            # catcher is copied in beside them. WP_MEMORY_LIMIT goes to 256M, what most hosts give a
+            # site, because wp-env's PHP stops at 128M and a dozen add-ons with WooCommerce exhaust it
+            # under WP-CLI.
             # E2E_ADDONS tells the specs which add-ons to expect active.
             -   name: Install the latest add-on releases
                 if: steps.addons-token.outputs.token != ''
@@ -262,7 +264,9 @@ jobs:
                     # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
                     node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
                     ln -s "$PWD" "$RUNNER_TEMP/give"
-                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/give-qe/mu-plugins" \
+                    mkdir "$RUNNER_TEMP/mu-plugins"
+                    cp -R "$RUNNER_TEMP/give-qe/mu-plugins/." tests/e2e-utils/mu-plugins/. "$RUNNER_TEMP/mu-plugins"
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/mu-plugins" \
                         '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' > .wp-env.override.json
                     cat .wp-env.override.json
                     echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
