@@ -21,8 +21,15 @@ name: Generate Zip
 # `expected_version` refuses a build of the wrong ref.
 #
 # Run it by hand: `gh workflow run zip.yml -f ref=release/4.19.0 -f prerelease=rc`.
+#
+# Every night it also builds a dev QA build of the default branch's head for our internal QA's nightly
+# run, which starts shortly after and installs the build of that commit. A scheduled run has no
+# inputs, so it builds like a dispatch with every input left at its default, and it builds nothing
+# when a build of that commit is still attached to an earlier run.
 
 on:
+    schedule:
+        - cron: '50 3 * * *'
     workflow_dispatch:
         inputs:
             ref:
@@ -79,13 +86,22 @@ permissions:
 
 jobs:
     zip:
+        # Forks keep their schedules to themselves.
+        if: github.event_name != 'schedule' || github.repository == 'impress-org/givewp'
         runs-on: blacksmith-4vcpu-ubuntu-2404
+        permissions:
+            contents: read
+            # To find a build of the same commit attached to an earlier run.
+            actions: read
         env:
             # The secrets context is not available in a step's `if`, so whether the bucket and Slack are
             # configured is decided here. Without the secrets the zip is still built and attached as an
             # artifact; only the upload and the notice are skipped.
             S3_CONFIGURED: ${{ secrets.ZIP_S3_BUCKET != '' }}
             SLACK_CONFIGURED: ${{ secrets.SLACK_PACKAGING_SECRET != '' }}
+            # A scheduled run has no inputs: these are their defaults, a dev QA build.
+            PRODUCTION: ${{ inputs.production || 'no' }}
+            PRERELEASE: ${{ inputs.prerelease || 'dev' }}
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -120,18 +136,38 @@ jobs:
             -   uses: stellarwp/plugin-toolbox/.github/actions/zip-name@c71c3832596c732ef5021c0183b1d65139aacb29
                 id: name
                 with:
-                    production: ${{ inputs.production }}
-                    prerelease: ${{ inputs.prerelease }}
+                    production: ${{ env.PRODUCTION }}
+                    prerelease: ${{ env.PRERELEASE }}
                     sequence: ${{ inputs.sequence }}
                     expected-version: ${{ inputs.expected_version }}
 
+            # The nightly QA run installs a build attached to a run, so a scheduled build is skipped only when
+            # a run still holds one of the same name, which carries the commit and so is the same zip.
+            -   name: Check whether a run already has the zip
+                id: built
+                if: github.event_name == 'schedule'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    ZIP: ${{ steps.name.outputs.zip-name }}.zip
+                run: |
+                    run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$(jq -rn --arg f "$ZIP" '$f | @uri')" \
+                        --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id][0] // empty')
+                    [ -n "$run" ] || exit 0
+                    echo "run=$run" >> "$GITHUB_OUTPUT"
+                    {
+                      echo "## \`$ZIP\` is already built"
+                      echo
+                      echo "Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run holds it, so nothing was built again."
+                    } >> "$GITHUB_STEP_SUMMARY"
+
             # A default QA build is skipped when the bucket already has it, which is what the bot relies on.
             # An alpha, beta or rc build always builds: the release dashboard links the artifact of the run
-            # itself, and a run that skipped the build would have none. The utility fails the step when the
-            # object is missing, so the outcome is the answer.
+            # itself, and a run that skipped the build would have none. Nor does a scheduled build look, since
+            # the nightly QA run needs an artifact. The utility fails the step when the object is missing, so
+            # the outcome is the answer.
             -   name: Check whether the bucket already has the zip
                 id: s3_zip_exists
-                if: env.S3_CONFIGURED == 'true' && inputs.production == 'no' && steps.name.outputs.prerelease == 'dev'
+                if: env.S3_CONFIGURED == 'true' && github.event_name != 'schedule' && env.PRODUCTION == 'no' && steps.name.outputs.prerelease == 'dev'
                 continue-on-error: true
                 uses: the-events-calendar/action-s3-utility@2323d7371bb7c2675361dbaa2892127135c87cfb # main, 2025-11-11
                 env:
@@ -145,10 +181,10 @@ jobs:
 
             -   uses: stellarwp/plugin-toolbox/.github/actions/release-zip@c71c3832596c732ef5021c0183b1d65139aacb29
                 id: zip
-                if: steps.s3_zip_exists.outcome != 'success'
+                if: steps.s3_zip_exists.outcome != 'success' && steps.built.outputs.run == ''
                 with:
                     version: ${{ steps.name.outputs.version }}
-                    production: ${{ inputs.production }}
+                    production: ${{ env.PRODUCTION }}
                     # The pup that named the zip packages it: `latest` is resolved once, by zip-name.
                     pup-version: ${{ steps.name.outputs.pup-release }}
                     # pup has no POT generation of its own: `pup i18n` pulls finished translations down from
