@@ -31,7 +31,7 @@ import {prepareDefaultValuesFromSchema} from '@givewp/admin/utils';
 import './store';
 
 /**
- * @since TBD Render children outside the tabs, so each dialog opens once.
+ * @since 4.21.1 Render children outside the tabs, so each dialog opens once.
  * @since 4.4.0
  */
 export default function AdminDetailsPage<T extends Record<string, any>>({

@@ -53,8 +53,8 @@ export function enableTestOffsiteGateway(formVersion: 2 | 3): void {
  * redirect to the return route is read off its `Location` header and the iframe gets an empty page in
  * its place; any other response goes back to the browser as it came.
  *
- * @since TBD Hold back the v2 server redirect too, so the site loads the return route only once.
- * @since TBD Wait for the route to abort a script navigation before unrouting.
+ * @since 4.21.1 Hold back the v2 server redirect too, so the site loads the return route only once.
+ * @since 4.21.1 Wait for the route to abort a script navigation before unrouting.
  */
 export async function captureOffsiteRedirect(page: Page, submit: () => Promise<void>): Promise<string> {
     let left: (url: string) => void = () => {};
