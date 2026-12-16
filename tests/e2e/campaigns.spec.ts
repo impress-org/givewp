@@ -192,7 +192,15 @@ test.describe('Campaign details', () => {
             await page.context().clearCookies();
             await page.goto(campaignPage.link);
 
-            await page.getByRole('button', {name: 'Donate', exact: true}).click();
+            /*
+             * With Elementor active the page is built from Elementor widgets instead of blocks, and
+             * each layout labels its donate button differently. The button is the only one in
+             * whichever donate area the page has.
+             */
+            await page
+                .locator('.wp-block-givewp-campaign-donate-button, [data-widget_type^="givewp_donation_form."]')
+                .getByRole('button')
+                .click();
 
             const form = donationForm(page);
             await waitForForm(form);

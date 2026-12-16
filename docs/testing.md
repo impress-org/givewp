@@ -183,10 +183,11 @@ suite runs against and nothing else should.
 
 ### Email and PHP errors
 
-wp-env has no mail server. `.wp-env.json` maps `tests/e2e-utils/mail-catcher.php` into the site's
-mu-plugins, which keeps each email in an option instead of sending it, and `e2e-utils/mail.ts` reads them
-back. A site without the file skips the email tests. Each test finds its own email by something only
-its donation has, such as the donor's address or the form's title, so nothing is cleared between tests.
+wp-env has no mail server. `.wp-env.json` maps `tests/e2e-utils/mu-plugins` over the site's
+mu-plugins. The mail catcher there keeps each email in an option instead of sending it, and
+`e2e-utils/mail.ts` reads them back. A site without the file skips the email tests. Each test finds
+its own email by something only its donation has, such as the donor's address or the form's title,
+so nothing is cleared between tests.
 
 **`npm run env:start` catches all of the site's mail too**, since it uses the same `.wp-env.json`. The
 catcher answers `pre_wp_mail`, which returns before `phpmailer_init`, so an SMTP plugin or a Mailpit
@@ -197,9 +198,11 @@ setup you point the site at receives nothing. To send mail again, set the consta
 {"config": {"GIVEWP_E2E_SEND_MAIL": true}}
 ```
 
-If your override maps a host folder over `wp-content/mu-plugins`, Docker creates an empty
-`givewp-e2e-mail-catcher.php` placeholder in that folder to mount the file onto. It is safe to ignore
-or delete; wp-env makes it again on the next start.
+If your override maps a folder of your own over `wp-content/mu-plugins`, it replaces that folder and
+the email tests skip. Copy `tests/e2e-utils/mu-plugins/givewp-e2e-mail-catcher.php` into your folder
+to keep them. The catcher sits in a folder of its own, not mapped in as a single file, because Docker
+Desktop on macOS refuses to mount a file inside wp-env's WordPress folder, and wp-env then fails to
+start.
 
 A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns that off when it
 installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
@@ -610,10 +613,10 @@ rather than assuming names.
 core plus each unpacked add-on. Core goes in through a symlink named `give`, because an add-on that
 declares `Requires Plugins: give` will not activate next to a folder named anything else. wp-env
 activates every plugin it names but exits 0 when one fails, so the job activates them again after
-it starts and fails naming the plugin. The override maps give-qe's mu-plugins, which keep
-WooCommerce's setup wizard redirect from swallowing the next WP-CLI command, and raises
-`WP_MEMORY_LIMIT` to 256M, what most hosts give a site, since a dozen add-ons with WooCommerce run
-out of wp-env's 128M. The override also turns `WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation
+it starts and fails naming the plugin. The override maps a folder holding give-qe's mu-plugins, which
+keep WooCommerce's setup wizard redirect from swallowing the next WP-CLI command, and the mail
+catcher, since that mapping replaces the one in `.wp-env.json`. It also raises `WP_MEMORY_LIMIT` to
+256M, what most hosts give a site, since a dozen add-ons with WooCommerce run out of wp-env's 128M. The override also turns `WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation
 notice printed into a REST response breaks its JSON and with it every spec, which is a finding for
 the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 
@@ -623,8 +626,9 @@ the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 GIVE_QE=../give-qe   # a clone of impress-org/give-qe, after npm install
 ADDONS=$(node $GIVE_QE/bin/give-qe.ts addons --tier pr)   # or --kind gateway, or a slug
 TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require Give look for a folder named give
+mkdir "$TMP/mu-plugins" && cp -R "$GIVE_QE/mu-plugins/." tests/e2e-utils/mu-plugins/. "$TMP/mu-plugins"
 node $GIVE_QE/bin/give-qe.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
-jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$(cd $GIVE_QE && pwd)/mu-plugins" \
+jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$TMP/mu-plugins" \
     '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' \
     > .wp-env.override.json
 npm run env:start
