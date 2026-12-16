@@ -15,6 +15,7 @@ use Give\Tests\Feature\Gateways\Stripe\TestTraits\HasMockStripeAccounts;
 use Give\Tests\Feature\Gateways\Stripe\TestTraits\HasStripePaymentElementSubscriptions;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
+use Give\Tests\Unit\PaymentGateways\Stripe\Webhooks\Support\UsesFakeStripeApi;
 use PHPUnit\Framework\MockObject\MockBuilder;
 use PHPUnit\Framework\MockObject\MockObject;
 use Stripe\Event;
@@ -25,6 +26,7 @@ class InvoicePaymentSucceededTest extends TestCase
     use HasMockStripeAccounts;
     use HasStripePaymentElementSubscriptions;
     use RefreshDatabase;
+    use UsesFakeStripeApi;
 
     /**
      * @since 4.3.0 Update Stripe Invoice metadata
@@ -399,5 +401,94 @@ class InvoicePaymentSucceededTest extends TestCase
 
         $this->assertTrue($subscription->initialDonation()->status->isComplete());
         $this->assertTrue($subscription->status->isActive());
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldCompleteFinishedSubscriptionWithoutCancellingIt()
+    {
+        $subscription = $this->createFinishedSubscription();
+
+        $statuses = [];
+        add_action('givewp_subscription_updated', function (Subscription $subscription) use (&$statuses) {
+            $statuses[] = $subscription->status->getValue();
+        });
+
+        $this->stripe->queue(200, ['id' => 'stripe-subscription-id', 'object' => 'subscription', 'status' => 'active']);
+        $this->stripe->queue(200, ['id' => 'stripe-subscription-id', 'object' => 'subscription', 'status' => 'canceled']);
+
+        (new InvoicePaymentSucceeded())->processEvent($this->finalPaymentEvent());
+
+        $this->assertSame('delete', $this->stripe->requests[1]['method']);
+        $this->assertStringEndsWith('/v1/subscriptions/stripe-subscription-id', $this->stripe->requests[1]['absUrl']);
+        $this->assertSame([SubscriptionStatus::COMPLETED()->getValue()], $statuses);
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCompleted());
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldKeepFinishedSubscriptionActiveWhenStripeCannotCancelIt()
+    {
+        $subscription = $this->createFinishedSubscription();
+
+        $this->stripe->queue(404, $this->errorBody('invalid_request_error', 'No such subscription'));
+
+        $this->expectException(\Give\Framework\Exceptions\Primitives\Exception::class);
+
+        try {
+            (new InvoicePaymentSucceeded())->processEvent($this->finalPaymentEvent());
+        } finally {
+            $this->assertTrue(Subscription::find($subscription->id)->status->isActive());
+        }
+    }
+
+    /**
+     * A subscription whose single installment is already paid.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    private function createFinishedSubscription(): Subscription
+    {
+        $this->addMockStripeAccounts();
+
+        $subscription = Subscription::factory()->createWithDonation(
+            [
+                'status' => SubscriptionStatus::ACTIVE(),
+                'installments' => 1,
+                'frequency' => 1,
+                'period' => SubscriptionPeriod::MONTH(),
+                'gatewaySubscriptionId' => 'stripe-subscription-id',
+                'gatewayId' => StripePaymentElementGateway::id(),
+            ],
+            ['gatewayTransactionId' => 'stripe-payment-intent-id']
+        );
+
+        return Subscription::find($subscription->id);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function finalPaymentEvent(): Event
+    {
+        return Event::constructFrom([
+            'data' => [
+                'object' => Invoice::constructFrom([
+                    'id' => 'stripe-invoice-id',
+                    'total' => 1000,
+                    'currency' => 'usd',
+                    'subscription' => 'stripe-subscription-id',
+                    'payment_intent' => 'new-stripe-payment-intent-id',
+                ])
+            ]
+        ]);
     }
 }
