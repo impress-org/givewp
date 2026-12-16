@@ -67,7 +67,8 @@ jobs:
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
         # Only the gateway sandbox run names an environment, so only it can read the sandbox secrets.
         # qa-sandbox-nightly serves develop alone. Every other branch, release branches and pull
-        # requests among them, gets qa-sandbox-pr, which waits for a maintainer's approval.
+        # requests among them, gets qa-sandbox-pr, which runs without approval and holds sandbox
+        # keys of its own, apart from develop's.
         environment: ${{ inputs.gateway && (github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr') || '' }}
 
         strategy:

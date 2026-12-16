@@ -569,8 +569,10 @@ secrets, `GIVE_E2E_STRIPE_*` and `GIVE_E2E_PAYPAL_*`. It runs:
     `includes/gateways/`, or `playwright.config.ts`.
 
 Adding a label starts a run for that label's gateway alone. A manual run runs every gateway, with
-`qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else. `qa-sandbox-pr` waits for a
-maintainer to approve each run. Pull requests from forks never run it, and adding a label never
+`qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else. `qa-sandbox-pr` runs without
+an approval step: only people who can push to this repository reach it, and its keys are test-mode
+keys of their own, apart from `develop`'s, so a leaked one is rotated and costs nothing. Pull
+requests from forks never run it, and adding a label never
 re-runs the normal suite. A missing secret of the gateway that runs fails the job before anything is
 built, and a branch without the gateway's script fails it too. The Stripe and both-gateways jobs
 start `stripe listen` before the tests when the environment has `GIVE_E2E_STRIPE_CLI_KEY`, so the
