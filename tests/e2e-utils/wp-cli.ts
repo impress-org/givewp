@@ -1,5 +1,6 @@
 import {randomUUID} from 'crypto';
-import {execFileSync} from 'child_process';
+import {spawnSync} from 'child_process';
+import type {SpawnSyncReturns} from 'child_process';
 
 /**
  * Runs a WP-CLI command in the wp-env site this checkout started and returns its last line of output.
@@ -10,15 +11,18 @@ import {execFileSync} from 'child_process';
  * at. `WP_ENV_CONFIG` names another wp-env config, such as the `.wp-env.json` give-qe writes for a
  * stack, for a run against a site this checkout did not start.
  *
+ * @since TBD Try again when wp-env stops before the command because it cannot reach api.wordpress.org.
  * @since TBD Read WP_ENV_CONFIG to reach a wp-env site started from another config.
  */
 export function wp(...args: string[]): string {
-    return lastLine(
-        execFileSync('npx', wpEnvArgs(args), {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'inherit'],
-        })
-    );
+    const result = runWpEnv(args);
+    process.stderr.write(result.stderr);
+
+    if (result.status !== 0) {
+        throw new Error(`Command failed: npx ${wpEnvArgs(args).join(' ')}`);
+    }
+
+    return lastLine(result.stdout);
 }
 
 /**
@@ -33,17 +37,47 @@ export function wp(...args: string[]): string {
  * @since TBD
  */
 export function wpEvalStdin(php: string, secrets: string[] = []): string {
-    try {
-        return lastLine(
-            execFileSync('npx', wpEnvArgs(['eval-file', '-']), {encoding: 'utf8', input: php, stdio: 'pipe'})
-        );
-    } catch (error: any) {
-        const output = `${error.stdout ?? ''}\n${error.stderr ?? ''}`;
-        const redacted = secrets
-            .filter(Boolean)
-            .reduce((text, secret) => text.split(secret).join('[redacted]'), output);
+    const result = runWpEnv(['eval-file', '-'], php);
 
-        throw new Error(`wp eval-file - failed:\n${redacted.trim()}`);
+    if (result.status === 0) {
+        return lastLine(result.stdout);
+    }
+
+    const redacted = secrets
+        .filter(Boolean)
+        .reduce((text, secret) => text.split(secret).join('[redacted]'), `${result.stdout}\n${result.stderr}`);
+
+    throw new Error(`wp eval-file - failed:\n${redacted.trim()}`);
+}
+
+/**
+ * Runs a WP-CLI command through wp-env, trying again when wp-env failed before it started the command.
+ *
+ * Before every command, wp-env asks api.wordpress.org for the latest WordPress version, even with
+ * `core` set in .wp-env.json, and stops with a RequestError when that request fails. Nothing has
+ * run on the site then, so another try is safe. A command that ran and failed is never repeated.
+ *
+ * @since TBD
+ */
+function runWpEnv(args: string[], input?: string): SpawnSyncReturns<string> {
+    for (let attempt = 1; ; attempt++) {
+        const result = spawnSync('npx', wpEnvArgs(args), {
+            encoding: 'utf8',
+            input,
+            stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+        });
+
+        if (result.error) {
+            throw result.error;
+        }
+
+        if (result.status === 0 || attempt === 3 || !result.stderr.includes('RequestError')) {
+            return result;
+        }
+
+        process.stderr.write(`wp-env could not reach api.wordpress.org, trying again (${attempt} of 3 failed).\n`);
+        // A blocking pause: the helpers are synchronous.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
     }
 }
 
