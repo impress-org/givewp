@@ -861,12 +861,12 @@ test.describe('V3 donation forms', () => {
              * their default is read on init -1, before the gateway list is set up on init 10. Turning
              * them on keeps the sending checked on every build, with or without that default.
              */
-            const restoreEmails = [
-                setGiveOption('new-offline-donation_notification', 'enabled'),
-                setGiveOption('offline-donation-instruction_notification', 'enabled'),
-            ];
+            const restoreEmails: (() => void)[] = [];
 
             try {
+                restoreEmails.push(setGiveOption('new-offline-donation_notification', 'enabled'));
+                restoreEmails.push(setGiveOption('offline-donation-instruction_notification', 'enabled'));
+
                 const {formId, title} = await createCampaignWithForm(requestUtils);
                 // The admin's notice names the donor but not the form, so the donor gets a name of their own.
                 const {email, lastName} = uniquePerson('Offline');
