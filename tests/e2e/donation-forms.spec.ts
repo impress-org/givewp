@@ -887,7 +887,19 @@ test.describe('V3 donation forms', () => {
                     await waitForMail(/^New Pending Donation$/, lastName);
                 });
             } finally {
-                restoreEmails.reverse().forEach((restore) => restore());
+                // Every restore runs even if one throws; the first failure is reported after.
+                const failures = restoreEmails.reverse().flatMap((restore) => {
+                    try {
+                        restore();
+                        return [];
+                    } catch (error) {
+                        return [error];
+                    }
+                });
+
+                if (failures.length) {
+                    throw failures[0];
+                }
             }
         });
     });
