@@ -55,7 +55,7 @@ process.env.WP_BASE_URL = WP_BASE_URL;
  * Fails naming every variable in `names` that is not set, for a gateway sandbox test that cannot run
  * without them.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function requireEnv(names: readonly string[]): void {
     const missing = names.filter((name) => !process.env[name]);

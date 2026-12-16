@@ -73,7 +73,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
      * Before init, give_is_gateway_active() answers from the saved settings without building the
      * gateway list, whose labels would load translations too early.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function test_is_gateway_active_before_init_skips_gateway_list()
     {
@@ -105,7 +105,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
      * Before and after init, give_is_gateway_active() gives the same answer for every registered
      * gateway and form version.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function test_is_gateway_active_before_init_matches_after_init()
     {
@@ -131,7 +131,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
      * With no saved v2 gateways, the check before init falls back to the same default gateway as
      * after init, and the v3 settings get no default.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function test_is_gateway_active_before_init_defaults_when_no_gateways_saved()
     {
@@ -154,7 +154,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
     /**
      * The give_is_gateway_active filter applies before init too.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function test_is_gateway_active_before_init_applies_filter()
     {
@@ -175,7 +175,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
     /**
      * After init, give_enabled_payment_gateways filters still decide whether a gateway is active.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function test_is_gateway_active_after_init_applies_enabled_gateways_filter()
     {
@@ -197,7 +197,7 @@ class Test_Gateways extends Give_Unit_Test_Case {
     /**
      * Runs the callback as if init had not fired yet.
      *
-     * @since TBD
+     * @since 4.21.1
      *
      * @return mixed
      */

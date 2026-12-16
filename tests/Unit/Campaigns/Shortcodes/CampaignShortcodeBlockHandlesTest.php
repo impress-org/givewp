@@ -11,7 +11,7 @@ use Give\Campaigns\Shortcodes\CampaignStatsShortcode;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.1
  */
 final class CampaignShortcodeBlockHandlesTest extends TestCase
 {
@@ -19,7 +19,7 @@ final class CampaignShortcodeBlockHandlesTest extends TestCase
      * WordPress prints a file once only when everything enqueues it under one handle, so a page with
      * a block and its shortcode needs the shortcode to use the block's handles.
      *
-     * @since TBD
+     * @since 4.21.1
      *
      * @dataProvider shortcodeProvider
      */
@@ -34,7 +34,7 @@ final class CampaignShortcodeBlockHandlesTest extends TestCase
     /**
      * The block.json field each block loads the shortcode's stylesheet from.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function shortcodeProvider(): array
     {

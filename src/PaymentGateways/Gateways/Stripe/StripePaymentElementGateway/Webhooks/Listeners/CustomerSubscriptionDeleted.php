@@ -40,7 +40,7 @@ class CustomerSubscriptionDeleted
     }
 
     /**
-     * @since TBD Cancel a subscription that Stripe ended before all of its installments were paid.
+     * @since 4.21.1 Cancel a subscription that Stripe ended before all of its installments were paid.
      * @since 3.0.4 Return a bool value.
      * @since 3.0.0
      * @throws Exception

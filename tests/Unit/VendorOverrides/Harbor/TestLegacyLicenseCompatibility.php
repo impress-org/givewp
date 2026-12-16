@@ -203,7 +203,7 @@ class TestLegacyLicenseCompatibility extends TestCase
      * Add-ons construct Give_License on plugins_loaded, before translations may load, so the
      * constructor must not resolve Harbor features.
      *
-     * @since TBD
+     * @since 4.21.1
      */
     public function testConstructorDoesNotCheckHarbor(): void
     {

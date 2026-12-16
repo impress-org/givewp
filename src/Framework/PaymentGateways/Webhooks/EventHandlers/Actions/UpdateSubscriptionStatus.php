@@ -14,7 +14,7 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 class UpdateSubscriptionStatus
 {
     /**
-     * @since TBD Name the subscription's gateway in the note, so a deleted first donation does not stop it.
+     * @since 4.21.1 Name the subscription's gateway in the note, so a deleted first donation does not stop it.
      * @since 4.19.1 Number the placeholders and add translators comments.
      * @since 4.16.0 Add note to subscription
      * @since 3.6.0

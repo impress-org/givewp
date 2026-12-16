@@ -1,6 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where a Stripe subscription cancelled in Stripe, or
-  ended by Stripe after its payments failed, showed as Completed instead of
-  Cancelled
-timestamp: 2026-12-16T13:27:09.345Z

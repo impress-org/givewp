@@ -40,7 +40,7 @@ class UpdateSubscriptionStatusTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */

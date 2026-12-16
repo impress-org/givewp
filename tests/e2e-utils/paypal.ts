@@ -50,7 +50,7 @@ const SETTINGS = ['gateways', 'gateways_v3', 'paypal_payment_field_type', 'test_
  * The replaced settings are kept in a site option, not in Node, so a developer's own PayPal account
  * never crosses to the test runner, and the restore needs no secret on its command line.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function connectPayPalSandbox(): () => void {
     requireEnv(['GIVE_E2E_PAYPAL_CLIENT_ID', 'GIVE_E2E_PAYPAL_CLIENT_SECRET', 'GIVE_E2E_PAYPAL_MERCHANT_ID']);
@@ -152,7 +152,7 @@ export function connectPayPalSandbox(): () => void {
  * The settings are written into `give_settings` directly, because give_update_option() deletes a key
  * whose value is empty, so a saved 0 or '' would not come back.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function restorePayPalSettings(): void {
     wp(
@@ -194,7 +194,7 @@ export function restorePayPalSettings(): void {
  * Fills the card fields of a v2 form, which PayPal's hosted fields render in an iframe each.
  * `form` is the form's iframe, or the page for the legacy design.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function fillPayPalHostedFields(form: FrameLocator | Page): Promise<void> {
     return test.step('Enter the PayPal test card', async () => {
@@ -216,7 +216,7 @@ export async function fillPayPalHostedFields(form: FrameLocator | Page): Promise
  * each, titled for the field. A placeholder iframe whose title starts "prerender__" shows while each
  * one loads.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function fillPayPalCardFields(form: FrameLocator): Promise<void> {
     return test.step('Enter the PayPal test card', async () => {
@@ -262,7 +262,7 @@ export const PAYPAL_STANDARD = 'paypal';
  * global setup can put them back after a run that was stopped before its cleanup. A backup an
  * earlier run left is kept, because it holds the site's real settings.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function enablePayPalStandard(email: string): () => void {
     wp(

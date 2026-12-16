@@ -236,7 +236,7 @@ final class ManageWebhookEndpointsController
     }
 
     /**
-     * @since TBD Refuse a URL that an endpoint of the account already delivers to.
+     * @since 4.21.1 Refuse a URL that an endpoint of the account already delivers to.
      * @since 4.20.0
      *
      * @return array{level: string, message: string}
@@ -386,7 +386,7 @@ final class ManageWebhookEndpointsController
      * The endpoint that already delivers to the URL. The site's listener URL is compared the way WebhookTarget
      * matches it, so the home URL and the site URL, either scheme and a trailing slash count as one URL.
      *
-     * @since TBD
+     * @since 4.21.1
      *
      * @param WebhookEndpointDto[] $endpoints
      */

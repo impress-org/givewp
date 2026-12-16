@@ -106,7 +106,7 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
  * translates every gateway label, and WordPress logs a notice when translations load before
  * `init`. Add-ons commonly ask this from a gateway constructor while Give boots on `plugins_loaded`.
  *
- * @since TBD Answer from the saved gateway settings before init, so no gateway label is translated too early.
+ * @since 4.21.1 Answer from the saved gateway settings before init, so no gateway label is translated too early.
  * @since 3.0.2 add $version param
  * @since 1.0
  *
