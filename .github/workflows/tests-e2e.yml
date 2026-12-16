@@ -13,7 +13,7 @@ on:
     workflow_dispatch:
         inputs:
             addons:
-                description: Which add-ons to install, from the give-qa catalog
+                description: Which add-ons to install, from the give-qe catalog
                 type: choice
                 default: pr
                 options: [pr, nightly, feature, gateway, integration, legacy]
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
     e2e-tests:
-        # Which add-ons run next to core comes from impress-org/give-qa's catalog.yml. Pull requests
+        # Which add-ons run next to core comes from impress-org/give-qe's catalog.yml. Pull requests
         # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
         # can, one job per kind, so a red job names a smaller set to look through. Legacy add-ons
         # that only work with v2 forms get a job of their own that runs only the v2 specs. The pull
@@ -184,7 +184,7 @@ jobs:
             -   name: Build assets
                 run: npm run build
 
-            # The add-on repositories and impress-org/give-qa are private and GITHUB_TOKEN only reads
+            # The add-on repositories and impress-org/give-qe are private and GITHUB_TOKEN only reads
             # this one, so installation tokens from the GitHub App named in the secrets read them.
             # Each token is cut down to the repositories its step reads and to reading their
             # contents, whatever the App's installation covers, so a workflow edit on a branch cannot
@@ -199,10 +199,10 @@ jobs:
                     app-id: ${{ secrets.ADDONS_APP_ID }}
                     private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
                     owner: impress-org
-                    repositories: give-qa
+                    repositories: give-qe
                     permission-contents: read
 
-            # give-qa's catalog says which add-ons run, and its fetch command downloads them: it
+            # give-qe's catalog says which add-ons run, and its fetch command downloads them: it
             # knows each add-on's release asset and the wordpress.org plugins it needs, and prints
             # the directory each zip unpacked to, which is not always the repository name. Cloned
             # outside the workspace, because wp-env mounts the workspace into WordPress.
@@ -212,21 +212,21 @@ jobs:
                     GH_TOKEN: ${{ steps.catalog-token.outputs.token }}
                     GROUP: ${{ matrix.addons }}
                 run: |
-                    gh repo clone impress-org/give-qa "$RUNNER_TEMP/give-qa" -- --depth 1 --quiet
-                    npm ci --prefix "$RUNNER_TEMP/give-qa" --ignore-scripts --no-audit --no-fund --silent
+                    gh repo clone impress-org/give-qe "$RUNNER_TEMP/give-qe" -- --depth 1 --quiet
+                    npm ci --prefix "$RUNNER_TEMP/give-qe" --ignore-scripts --no-audit --no-fund --silent
                     if [ "$GROUP" = pr ]; then
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --tier pr)
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --tier pr)
                     elif [ "$GROUP" = legacy ]; then
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --forms v2)
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --forms v2)
                     else
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --kind "$GROUP")
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --kind "$GROUP")
                     fi
                     echo "Add-ons: $addons"
                     echo "ADDONS=$addons" >> "$GITHUB_ENV"
                     # The token step wants repository names, which the catalog's repo field holds;
                     # an add-on's catalog key need not match it.
                     # shellcheck disable=SC2086 # addons is a space-separated list on purpose.
-                    repos=$(cd "$RUNNER_TEMP/give-qa" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
+                    repos=$(cd "$RUNNER_TEMP/give-qe" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
                     echo "ADDON_REPOS=$repos" >> "$GITHUB_ENV"
 
             -   name: Create a token that can read the add-on releases
@@ -247,7 +247,7 @@ jobs:
             # compatibility signal this run is after. Core goes in through a symlink named give,
             # because wp-env names a plugin's folder after its path and the checkout is named
             # givewp: an add-on that declares `Requires Plugins: give` refuses to activate next to a
-            # plugin folder customers never have. give-qa's mu-plugins keep the site drivable:
+            # plugin folder customers never have. give-qe's mu-plugins keep the site drivable:
             # WooCommerce's first activation otherwise arms a setup wizard redirect that makes the
             # next WP-CLI command exit having done nothing, so wp-env leaves the next plugin
             # inactive. WP_MEMORY_LIMIT goes to 256M, what most hosts give a site, because wp-env's
@@ -259,9 +259,9 @@ jobs:
                     GH_TOKEN: ${{ steps.addons-token.outputs.token }}
                 run: |
                     # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
-                    node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
+                    node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
                     ln -s "$PWD" "$RUNNER_TEMP/give"
-                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/give-qa/mu-plugins" \
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/give-qe/mu-plugins" \
                         '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' > .wp-env.override.json
                     cat .wp-env.override.json
                     echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
