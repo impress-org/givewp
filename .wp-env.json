@@ -8,6 +8,6 @@
         "WP_DEBUG_LOG": true
     },
     "mappings": {
-        "wp-content/mu-plugins/givewp-e2e-mail-catcher.php": "./tests/e2e-utils/mail-catcher.php"
+        "wp-content/mu-plugins": "./tests/e2e-utils/mu-plugins"
     }
 }

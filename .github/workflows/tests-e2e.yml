@@ -13,7 +13,7 @@ on:
     workflow_dispatch:
         inputs:
             addons:
-                description: Which add-ons to install, from the give-qa catalog
+                description: Which add-ons to install, from the give-qe catalog
                 type: choice
                 default: pr
                 options: [pr, nightly, feature, gateway, integration, legacy]
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
     e2e-tests:
-        # Which add-ons run next to core comes from impress-org/give-qa's catalog.yml. Pull requests
+        # Which add-ons run next to core comes from impress-org/give-qe's catalog.yml. Pull requests
         # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
         # can, one job per kind, so a red job names a smaller set to look through. Legacy add-ons
         # that only work with v2 forms get a job of their own that runs only the v2 specs. The pull
@@ -67,7 +67,8 @@ jobs:
         continue-on-error: ${{ matrix.wordpress == 'nightly' }}
         # Only the gateway sandbox run names an environment, so only it can read the sandbox secrets.
         # qa-sandbox-nightly serves develop alone. Every other branch, release branches and pull
-        # requests among them, gets qa-sandbox-pr, which waits for a maintainer's approval.
+        # requests among them, gets qa-sandbox-pr, which runs without approval and holds sandbox
+        # keys of its own, apart from develop's.
         environment: ${{ inputs.gateway && (github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr') || '' }}
 
         strategy:
@@ -184,7 +185,7 @@ jobs:
             -   name: Build assets
                 run: npm run build
 
-            # The add-on repositories and impress-org/give-qa are private and GITHUB_TOKEN only reads
+            # The add-on repositories and impress-org/give-qe are private and GITHUB_TOKEN only reads
             # this one, so installation tokens from the GitHub App named in the secrets read them.
             # Each token is cut down to the repositories its step reads and to reading their
             # contents, whatever the App's installation covers, so a workflow edit on a branch cannot
@@ -199,10 +200,10 @@ jobs:
                     app-id: ${{ secrets.ADDONS_APP_ID }}
                     private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
                     owner: impress-org
-                    repositories: give-qa
+                    repositories: give-qe
                     permission-contents: read
 
-            # give-qa's catalog says which add-ons run, and its fetch command downloads them: it
+            # give-qe's catalog says which add-ons run, and its fetch command downloads them: it
             # knows each add-on's release asset and the wordpress.org plugins it needs, and prints
             # the directory each zip unpacked to, which is not always the repository name. Cloned
             # outside the workspace, because wp-env mounts the workspace into WordPress.
@@ -212,21 +213,21 @@ jobs:
                     GH_TOKEN: ${{ steps.catalog-token.outputs.token }}
                     GROUP: ${{ matrix.addons }}
                 run: |
-                    gh repo clone impress-org/give-qa "$RUNNER_TEMP/give-qa" -- --depth 1 --quiet
-                    npm ci --prefix "$RUNNER_TEMP/give-qa" --ignore-scripts --no-audit --no-fund --silent
+                    gh repo clone impress-org/give-qe "$RUNNER_TEMP/give-qe" -- --depth 1 --quiet
+                    npm ci --prefix "$RUNNER_TEMP/give-qe" --ignore-scripts --no-audit --no-fund --silent
                     if [ "$GROUP" = pr ]; then
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --tier pr)
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --tier pr)
                     elif [ "$GROUP" = legacy ]; then
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --forms v2)
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --forms v2)
                     else
-                        addons=$(node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" addons --kind "$GROUP")
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --kind "$GROUP")
                     fi
                     echo "Add-ons: $addons"
                     echo "ADDONS=$addons" >> "$GITHUB_ENV"
                     # The token step wants repository names, which the catalog's repo field holds;
                     # an add-on's catalog key need not match it.
                     # shellcheck disable=SC2086 # addons is a space-separated list on purpose.
-                    repos=$(cd "$RUNNER_TEMP/give-qa" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
+                    repos=$(cd "$RUNNER_TEMP/give-qe" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
                     echo "ADDON_REPOS=$repos" >> "$GITHUB_ENV"
 
             -   name: Create a token that can read the add-on releases
@@ -247,11 +248,13 @@ jobs:
             # compatibility signal this run is after. Core goes in through a symlink named give,
             # because wp-env names a plugin's folder after its path and the checkout is named
             # givewp: an add-on that declares `Requires Plugins: give` refuses to activate next to a
-            # plugin folder customers never have. give-qa's mu-plugins keep the site drivable:
+            # plugin folder customers never have. give-qe's mu-plugins keep the site drivable:
             # WooCommerce's first activation otherwise arms a setup wizard redirect that makes the
             # next WP-CLI command exit having done nothing, so wp-env leaves the next plugin
-            # inactive. WP_MEMORY_LIMIT goes to 256M, what most hosts give a site, because wp-env's
-            # PHP stops at 128M and a dozen add-ons with WooCommerce exhaust it under WP-CLI.
+            # inactive. That mapping replaces the mu-plugins folder .wp-env.json maps, so the mail
+            # catcher is copied in beside them. WP_MEMORY_LIMIT goes to 256M, what most hosts give a
+            # site, because wp-env's PHP stops at 128M and a dozen add-ons with WooCommerce exhaust it
+            # under WP-CLI.
             # E2E_ADDONS tells the specs which add-ons to expect active.
             -   name: Install the latest add-on releases
                 if: steps.addons-token.outputs.token != ''
@@ -259,9 +262,11 @@ jobs:
                     GH_TOKEN: ${{ steps.addons-token.outputs.token }}
                 run: |
                     # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
-                    node "$RUNNER_TEMP/give-qa/bin/give-qa.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
+                    node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
                     ln -s "$PWD" "$RUNNER_TEMP/give"
-                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/give-qa/mu-plugins" \
+                    mkdir "$RUNNER_TEMP/mu-plugins"
+                    cp -R "$RUNNER_TEMP/give-qe/mu-plugins/." tests/e2e-utils/mu-plugins/. "$RUNNER_TEMP/mu-plugins"
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/mu-plugins" \
                         '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' > .wp-env.override.json
                     cat .wp-env.override.json
                     echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
@@ -440,9 +445,12 @@ jobs:
 
     # Files nightly failures where people already look: one open issue per nightly job, labelled
     # nightly-e2e. A red job opens its issue or comments on the open one; a job that is green again
-    # closes it. The repository is public, so the issue carries only the job name, the run link and
-    # the titles of the failing tests, never log output. A manual nightly run only prints what it
-    # would do, so trying the workflow from a branch never files anything.
+    # closes it. Each failing test gets its first attempt's error and the code line it stopped on,
+    # the path of its trace in the job's artifact, and a note when the previous report on the issue
+    # named it too, which tells a test that fails every night from one that failed once. The
+    # excerpt comes from the job's log, which is already public with the repository and has its
+    # secrets masked; page snapshots and traces stay in the artifact. A manual nightly run only
+    # prints what it would do, so trying the workflow from a branch never files anything.
     report:
         needs: e2e-tests
         if: always() && (github.event_name == 'schedule' || inputs.addons == 'nightly')
@@ -481,18 +489,59 @@ jobs:
                             # Cancelled or skipped jobs say nothing about the code.
                             [ "$conclusion" = failure ] || continue
 
-                            # Playwright's summary lists the failing tests under "N failed", then
-                            # flaky ones under "N flaky"; only the first list goes in the issue.
+                            # The open issue's newest report, to mark the tests that failed then too. A
+                            # person's comment on the issue is not a report, so only comments this job
+                            # wrote count, and the issue body when there are none.
+                            previous=""
+                            [ -z "$open" ] || previous=$(gh issue view "$open" --json body,comments \
+                                --jq '[.body] + [.comments[].body | select(startswith("The nightly job "))] | last')
+
+                            # Playwright's summary lists the failing tests under "N failed", then flaky
+                            # ones under "N flaky"; only the first list goes in the issue. Above the
+                            # summary, each failing test has a block headed by its title and the step
+                            # it was in, holding its first attempt's error up to the stack trace, then
+                            # its retries, the first of which records the trace. The excerpt is capped
+                            # at 20 lines of 200 characters, for the first 10 tests, which keeps a bad
+                            # night under GitHub's comment size limit; every test keeps its trace path.
+                            # Playwright pads both the block headers and the summary lines with ─ to
+                            # 100 columns, by different amounts, so the padding comes off both.
                             # gh run view --log refuses while the run is in progress, which this job's
                             # own run always is; the API serves a finished job's log either way.
                             # Job logs carry terminal colour codes, which gh refuses to print
                             # without the flag; the output only feeds sed, which strips them.
                             tests=$(gh api --allow-escape-sequences "repos/$GH_REPO/actions/jobs/$id/logs" \
                                 | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
-                                | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
-                                | sort -u)
-                            body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \
-                                "${tests:-It failed before any test reported a result; the run log has the reason.}")
+                                | PREVIOUS="$previous" awk '
+                                    /^ +[0-9]+\) \[(chromium|gateways)\] › / {
+                                        key = $0; sub(/^ +[0-9]+\) /, "", key); sub(/ +(─)*$/, "", key)
+                                        capture = !(key in excerpt); if (capture) { excerpt[key] = ""; lines = 0 }
+                                        next
+                                    }
+                                    capture && (/^ +at / || /^ +(attachment #|Retry #|Error Context:)/ || lines == 20) { capture = 0 }
+                                    capture { line = substr($0, 5, 200); sub(/ +$/, "", line); excerpt[key] = excerpt[key] line "\n"; lines++; next }
+                                    key != "" && !(key in trace) && match($0, /artifacts\/test-results\/[^ ]+\/trace\.zip/) { trace[key] = substr($0, RSTART + 10, RLENGTH - 10) }
+                                    /^ +[0-9]+ failed$/ { list = 1; next }
+                                    /^ +[0-9]+ [a-z ]+$/ { list = 0 }
+                                    list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); sub(/ +(─)*$/, ""); if (!($0 in seen)) { seen[$0] = 1; failed[++count] = $0 } }
+                                    END {
+                                        for (i = 1; i <= count; i++) {
+                                            title = failed[i]; text = ""; zip = ""
+                                            for (k in excerpt) if (index(k, title) == 1) { text = excerpt[k]; zip = trace[k] }
+                                            printf "- `%s`%s\n", title, index(ENVIRON["PREVIOUS"], title) ? " (also failed in the previous report)" : ""
+                                            if (text != "" && i <= 10) {
+                                                gsub(/\n\n\n+/, "\n\n", text); sub(/^\n+/, "", text); sub(/\n+$/, "", text)
+                                                # The first Error line, HTML-escaped, is the summary of a block that opens to the excerpt.
+                                                summary = text; if (match(text, /(^|\n)Error[^\n]*/)) summary = substr(text, RSTART, RLENGTH)
+                                                sub(/^\n/, "", summary); sub(/\n.*/, "", summary); summary = substr(summary, 1, 150)
+                                                gsub(/&/, "\\&amp;", summary); gsub(/</, "\\&lt;", summary); gsub(/>/, "\\&gt;", summary)
+                                                gsub(/\n/, "\n  ", text)
+                                                printf "  <details><summary>%s</summary>\n\n  ````text\n  %s\n  ````\n\n  </details>\n", summary, text
+                                            }
+                                            if (zip != "") printf "\n  Trace in the job artifact: `%s`\n", zip
+                                        }
+                                    }')
+                            body=$(printf 'The nightly job **%s** failed: %s/job/%s\n\nTraces and screenshots are in the run artifacts: %s#artifacts\n\n%s\n' "$name" "$RUN_URL" "$id" "$RUN_URL" \
+                                "${tests:-It failed before any test reported a result; the job log has the reason.}")
 
                             if [ -n "$open" ]; then
                                 act gh issue comment "$open" --body "$body"
