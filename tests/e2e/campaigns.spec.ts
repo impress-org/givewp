@@ -139,11 +139,10 @@ test.describe('Campaign details', () => {
             await page.getByRole('link', {name: 'Archive Campaign'}).click();
 
             const saved = statusSaved();
-            /*
-             * The page opens two identical confirmation dialogs, one over the other, wired to the same
-             * handler. The one on top is the last in the document.
-             */
-            await page.getByRole('button', {name: 'Archive campaign'}).last().click();
+            await page
+                .getByRole('dialog', {name: 'Archive Campaign'})
+                .getByRole('button', {name: 'Archive campaign'})
+                .click();
             expect((await saved).ok(), 'Archiving the campaign should succeed').toBe(true);
             await expect(badge).toHaveText('Archived');
         });
