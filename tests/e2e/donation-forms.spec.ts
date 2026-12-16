@@ -862,6 +862,7 @@ test.describe('V3 donation forms', () => {
              * them on keeps the sending checked on every build, with or without that default.
              */
             const restoreEmails: (() => void)[] = [];
+            let testError: unknown;
 
             try {
                 restoreEmails.push(setGiveOption('new-offline-donation_notification', 'enabled'));
@@ -886,20 +887,30 @@ test.describe('V3 donation forms', () => {
                 await test.step('The admin gets a new pending donation email', async () => {
                     await waitForMail(/^New Pending Donation$/, lastName);
                 });
-            } finally {
-                // Every restore runs even if one throws; the first failure is reported after.
-                const failures = restoreEmails.reverse().flatMap((restore) => {
-                    try {
-                        restore();
-                        return [];
-                    } catch (error) {
-                        return [error];
-                    }
-                });
+            } catch (error) {
+                testError = error;
+            }
 
-                if (failures.length) {
-                    throw failures[0];
+            // Every restore runs even if the test or another restore failed.
+            const restoreErrors = restoreEmails.reverse().flatMap((restore) => {
+                try {
+                    restore();
+                    return [];
+                } catch (error) {
+                    return [error];
                 }
+            });
+
+            if (testError) {
+                for (const error of restoreErrors) {
+                    test.info().annotations.push({type: 'restore failed', description: String(error)});
+                }
+
+                throw testError;
+            }
+
+            if (restoreErrors.length) {
+                throw restoreErrors[0];
             }
         });
     });
