@@ -119,6 +119,38 @@ final class WebhookSetupNoticeTest extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testItMentionsAddedEventsOnlyWhenEventsWereAdded(): void
+    {
+        $enabled = $this->buildFor(WebhookSetupStatus::ENABLED())['body'];
+        $eventsAdded = $this->buildFor(WebhookSetupStatus::EVENTS_ADDED())['body'];
+        $updated = $this->buildFor(WebhookSetupStatus::UPDATED())['body'];
+
+        $this->assertStringNotContainsString('events', $enabled);
+        $this->assertStringContainsString('added the events', $eventsAdded);
+        $this->assertStringNotContainsString('enabled the endpoint', $eventsAdded);
+        $this->assertStringContainsString('enabled the endpoint', $updated);
+        $this->assertStringContainsString('added the events', $updated);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testItSeparatesTheAccountNameFromItsMessageAndSaysTheSetupCoversOneMode(): void
+    {
+        $account = $this->makeAccount(['account_name' => 'Software QA (USD)']);
+
+        $body = give(WebhookSetupNotice::class)->build(
+            [['account' => $account, 'status' => WebhookSetupStatus::FOUND(), 'message' => '']],
+            'test'
+        )['body'];
+
+        $this->assertStringContainsString('<strong>Software QA (USD):</strong> ', $body);
+        $this->assertStringContainsString('This sets up test mode only.', $body);
+    }
+
+    /**
      * @since 4.20.0
      */
     public function testItNamesTheModeTheEndpointWasSetUpFor(): void

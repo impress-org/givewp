@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where sites with older Give payment gateway add-ons,
+  such as Moneris, logged a translation loading notice on every page
+timestamp: 2026-12-15T12:48:24.908Z

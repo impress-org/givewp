@@ -69,9 +69,15 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
  * Refuses to run with Node's certificate checks off, since the request carries the secret key and an
  * unchecked connection could hand it to anyone in between.
  *
+ * A GET unless `method` says otherwise; `params` go in the form-encoded body Stripe takes, with nested
+ * names written out (`items[0][price]`).
+ *
  * @since TBD
  */
-export async function stripeApi<T = any>(path: string): Promise<T> {
+export async function stripeApi<T = any>(
+    path: string,
+    {method = 'GET', params}: {method?: 'GET' | 'POST' | 'DELETE'; params?: Record<string, string>} = {}
+): Promise<T> {
     if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
         throw new Error(
             'NODE_TLS_REJECT_UNAUTHORIZED=0 turns off certificate checks, and this request sends the Stripe secret key. ' +
@@ -81,13 +87,15 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
 
     const {secretKey, accountId} = sandboxAccount();
     const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+        method,
         headers: {Authorization: `Bearer ${secretKey}`, 'Stripe-Account': accountId},
+        body: params && new URLSearchParams(params),
     });
     const body = await response.json();
 
     if (!response.ok) {
         throw new Error(
-            `Stripe answered ${response.status} (${body?.error?.type ?? 'unknown'}: ${body?.error?.code ?? 'no code'}) to GET /v1/${path.split('?')[0]}.` +
+            `Stripe answered ${response.status} (${body?.error?.type ?? 'unknown'}: ${body?.error?.code ?? 'no code'}) to ${method} /v1/${path.split('?')[0]}.` +
                 (response.status === 401 ? ' It does not accept GIVE_E2E_STRIPE_SECRET_KEY.' : '') +
                 (response.status === 403 ? ' Check that GIVE_E2E_STRIPE_SECRET_KEY belongs to GIVE_E2E_STRIPE_ACCOUNT_ID.' : '')
         );
@@ -95,6 +103,16 @@ export async function stripeApi<T = any>(path: string): Promise<T> {
 
     return body;
 }
+
+/**
+ * Whether Stripe's events reach the site by themselves, through `stripe listen` forwarding them to its
+ * webhook listener. The runner that starts the forwarder sets GIVE_E2E_STRIPE_WEBHOOKS; tests tagged
+ * @webhook skip without it, and the others then deliver the events they need themselves.
+ */
+export const STRIPE_WEBHOOKS_FORWARDED = Boolean(process.env.GIVE_E2E_STRIPE_WEBHOOKS);
+
+export const STRIPE_WEBHOOKS_SKIP_REASON =
+    'Needs Stripe events forwarded to the site with `stripe listen`, and GIVE_E2E_STRIPE_WEBHOOKS set. See docs/testing.md.';
 
 /**
  * Saves the sandbox account as the site's default Stripe account, enables the Stripe Payment Element

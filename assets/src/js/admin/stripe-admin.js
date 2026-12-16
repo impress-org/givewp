@@ -149,7 +149,10 @@ window.addEventListener( 'DOMContentLoaded', function() {
 		const canDisplay = stripeConnectedElement.getAttribute( 'data-display' );
 
 		if ( 'connected' === stripeStatus && '0' === canDisplay ) {
-			giveStripeSetUpWebhooks( stripeConnectedElement.getAttribute( 'data-webhook-nonce' ) );
+			giveStripeSetUpWebhooks(
+				stripeConnectedElement.getAttribute( 'data-webhook-nonce' ),
+				stripeConnectedElement.getAttribute( 'data-account' )
+			);
 
 			stripeConnectedElement.setAttribute( 'data-display', '1' );
 			history.pushState( { urlPath: redirectUrl }, '', redirectUrl );
@@ -411,6 +414,23 @@ function giveStripeJsonFormattedTextarea( element ) {
 let giveStripeWebhookSetupRunning = false;
 
 /**
+ * Escapes a value for use inside a double-quoted HTML attribute.
+ *
+ * The account slug comes from the query string of the Connect return, so it cannot go into a template string as is.
+ *
+ * @since TBD
+ *
+ * @param {string} value Raw attribute value.
+ *
+ * @return {string} Value safe to place between double quotes.
+ */
+function giveStripeEscapeAttribute( value ) {
+	const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+
+	return String( value ).replace( /[&<>"']/g, ( character ) => entities[ character ] );
+}
+
+/**
  * Asks the server to set up the webhook endpoint of each Stripe account, and shows the result in a modal.
  *
  * @since 4.20.0
@@ -466,7 +486,7 @@ function giveStripeSetUpWebhooks( nonce, account = null ) {
 			}
 
 			const retryButton = result.retry ?
-				`<div class="give-stripe-webhook-retry"><button type="button" class="button give-stripe-webhook-retry-button" data-nonce="${ nonce }" data-account="${ account || '' }">${ __( 'Try again', 'give' ) }</button></div>` :
+				`<div class="give-stripe-webhook-retry"><button type="button" class="button give-stripe-webhook-retry-button" data-nonce="${ giveStripeEscapeAttribute( nonce ) }" data-account="${ giveStripeEscapeAttribute( account || '' ) }">${ __( 'Try again', 'give' ) }</button></div>` :
 				'';
 			const modalConfig = {
 				mainClass: 'give-stripe-webhook-setup-modal',
