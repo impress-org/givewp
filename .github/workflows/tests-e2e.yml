@@ -484,9 +484,12 @@ jobs:
                             # Cancelled or skipped jobs say nothing about the code.
                             [ "$conclusion" = failure ] || continue
 
-                            # The open issue's newest report, to mark the tests that failed then too.
+                            # The open issue's newest report, to mark the tests that failed then too. A
+                            # person's comment on the issue is not a report, so only comments this job
+                            # wrote count, and the issue body when there are none.
                             previous=""
-                            [ -z "$open" ] || previous=$(gh issue view "$open" --json body,comments --jq '[.body, .comments[].body] | last')
+                            [ -z "$open" ] || previous=$(gh issue view "$open" --json body,comments \
+                                --jq '[.body] + [.comments[].body | select(startswith("The nightly job "))] | last')
 
                             # Playwright's summary lists the failing tests under "N failed", then flaky
                             # ones under "N flaky"; only the first list goes in the issue. Above the
@@ -494,7 +497,9 @@ jobs:
                             # it was in, holding its first attempt's error up to the stack trace, then
                             # its retries, the first of which records the trace. The excerpt is capped
                             # at 20 lines of 200 characters, for the first 10 tests, which keeps a bad
-                            # night under GitHub's comment size limit.
+                            # night under GitHub's comment size limit; every test keeps its trace path.
+                            # Playwright pads both the block headers and the summary lines with ─ to
+                            # 100 columns, by different amounts, so the padding comes off both.
                             # gh run view --log refuses while the run is in progress, which this job's
                             # own run always is; the API serves a finished job's log either way.
                             # Job logs carry terminal colour codes, which gh refuses to print
@@ -503,7 +508,7 @@ jobs:
                                 | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
                                 | PREVIOUS="$previous" awk '
                                     /^ +[0-9]+\) \[(chromium|gateways)\] › / {
-                                        key = $0; sub(/^ +[0-9]+\) /, "", key); sub(/ +$/, "", key)
+                                        key = $0; sub(/^ +[0-9]+\) /, "", key); sub(/ +(─)*$/, "", key)
                                         capture = !(key in excerpt); if (capture) { excerpt[key] = ""; lines = 0 }
                                         next
                                     }
@@ -512,22 +517,22 @@ jobs:
                                     key != "" && !(key in trace) && match($0, /artifacts\/test-results\/[^ ]+\/trace\.zip/) { trace[key] = substr($0, RSTART + 10, RLENGTH - 10) }
                                     /^ +[0-9]+ failed$/ { list = 1; next }
                                     /^ +[0-9]+ [a-z ]+$/ { list = 0 }
-                                    list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); sub(/ +$/, ""); if (!($0 in seen)) { seen[$0] = 1; failed[++count] = $0 } }
+                                    list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); sub(/ +(─)*$/, ""); if (!($0 in seen)) { seen[$0] = 1; failed[++count] = $0 } }
                                     END {
                                         for (i = 1; i <= count; i++) {
                                             title = failed[i]; text = ""; zip = ""
                                             for (k in excerpt) if (index(k, title) == 1) { text = excerpt[k]; zip = trace[k] }
                                             printf "- `%s`%s\n", title, index(ENVIRON["PREVIOUS"], title) ? " (also failed in the previous report)" : ""
-                                            if (text == "" || i > 10) continue
-                                            gsub(/\n\n\n+/, "\n\n", text); sub(/^\n+/, "", text); sub(/\n+$/, "", text)
-                                            # The first Error line, HTML-escaped, is the summary of a block that opens to the excerpt.
-                                            summary = text; if (match(text, /(^|\n)Error[^\n]*/)) summary = substr(text, RSTART, RLENGTH)
-                                            sub(/^\n/, "", summary); sub(/\n.*/, "", summary); summary = substr(summary, 1, 150)
-                                            gsub(/&/, "\\&amp;", summary); gsub(/</, "\\&lt;", summary); gsub(/>/, "\\&gt;", summary)
-                                            gsub(/\n/, "\n  ", text)
-                                            printf "  <details><summary>%s</summary>\n\n  ````text\n  %s\n  ````\n", summary, text
+                                            if (text != "" && i <= 10) {
+                                                gsub(/\n\n\n+/, "\n\n", text); sub(/^\n+/, "", text); sub(/\n+$/, "", text)
+                                                # The first Error line, HTML-escaped, is the summary of a block that opens to the excerpt.
+                                                summary = text; if (match(text, /(^|\n)Error[^\n]*/)) summary = substr(text, RSTART, RLENGTH)
+                                                sub(/^\n/, "", summary); sub(/\n.*/, "", summary); summary = substr(summary, 1, 150)
+                                                gsub(/&/, "\\&amp;", summary); gsub(/</, "\\&lt;", summary); gsub(/>/, "\\&gt;", summary)
+                                                gsub(/\n/, "\n  ", text)
+                                                printf "  <details><summary>%s</summary>\n\n  ````text\n  %s\n  ````\n\n  </details>\n", summary, text
+                                            }
                                             if (zip != "") printf "\n  Trace in the job artifact: `%s`\n", zip
-                                            printf "\n  </details>\n"
                                         }
                                     }')
                             body=$(printf 'The nightly job **%s** failed: %s/job/%s\n\nTraces and screenshots are in the run artifacts: %s#artifacts\n\n%s\n' "$name" "$RUN_URL" "$id" "$RUN_URL" \
