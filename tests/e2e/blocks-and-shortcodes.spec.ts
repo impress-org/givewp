@@ -149,7 +149,6 @@ test.describe('Blocks and shortcodes', () => {
             script: 'campaignGoalBlockApp.js',
             shows: '.givewp-campaign-goal',
             mount: {container: '[data-givewp-campaign-goal]', draws: '.givewp-campaign-goal'},
-            fixme: 'The goal shortcode loads its script under a second handle until the goal block fix merges',
         },
         {
             name: 'campaign',

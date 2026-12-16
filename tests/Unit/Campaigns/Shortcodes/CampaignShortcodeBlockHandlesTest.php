@@ -4,6 +4,7 @@ namespace Give\Tests\Unit\Campaigns\Shortcodes;
 
 use Give\Campaigns\Shortcodes\CampaignCommentsShortcode;
 use Give\Campaigns\Shortcodes\CampaignFormShortcode;
+use Give\Campaigns\Shortcodes\CampaignGoalShortcode;
 use Give\Campaigns\Shortcodes\CampaignGridShortcode;
 use Give\Campaigns\Shortcodes\CampaignShortcode;
 use Give\Campaigns\Shortcodes\CampaignStatsShortcode;
@@ -41,6 +42,7 @@ final class CampaignShortcodeBlockHandlesTest extends TestCase
             'campaign' => [CampaignShortcode::class, 'givewp/campaign-block', 'viewStyle'],
             'campaign comments' => [CampaignCommentsShortcode::class, 'givewp/campaign-comments-block', 'style'],
             'campaign form' => [CampaignFormShortcode::class, 'givewp/campaign-form', 'viewStyle'],
+            'campaign goal' => [CampaignGoalShortcode::class, 'givewp/campaign-goal', 'style'],
             'campaign grid' => [CampaignGridShortcode::class, 'givewp/campaign-grid', 'viewStyle'],
             'campaign stats' => [CampaignStatsShortcode::class, 'givewp/campaign-stats-block', 'style'],
         ];
