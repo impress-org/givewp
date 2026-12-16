@@ -70,6 +70,152 @@ class Test_Gateways extends Give_Unit_Test_Case {
     }
 
     /**
+     * Before init, give_is_gateway_active() answers from the saved settings without building the
+     * gateway list, whose labels would load translations too early.
+     *
+     * @since 4.21.1
+     */
+    public function test_is_gateway_active_before_init_skips_gateway_list()
+    {
+        global $wp_actions;
+
+        $listBuilt = false;
+        $spy = static function ($gateways) use (&$listBuilt) {
+            $listBuilt = true;
+
+            return $gateways;
+        };
+        add_filter('give_payment_gateways', $spy);
+
+        $initCount = $wp_actions['init'];
+        unset($wp_actions['init']);
+
+        $manualActive = give_is_gateway_active('manual');
+        $paypalActive = give_is_gateway_active('paypal');
+
+        $wp_actions['init'] = $initCount;
+        remove_filter('give_payment_gateways', $spy);
+
+        $this->assertTrue($manualActive);
+        $this->assertFalse($paypalActive);
+        $this->assertFalse($listBuilt);
+    }
+
+    /**
+     * Before and after init, give_is_gateway_active() gives the same answer for every registered
+     * gateway and form version.
+     *
+     * @since 4.21.1
+     */
+    public function test_is_gateway_active_before_init_matches_after_init()
+    {
+        $settings = give_get_settings();
+        $settings['gateways']['paypal'] = 1;
+        $settings['gateways_v3']['offline'] = 1;
+        update_option('give_settings', $settings);
+
+        foreach ([2, 3, null] as $version) {
+            foreach (array_keys(give_get_payment_gateways()) as $gatewayId) {
+                $this->assertSame(
+                    give_is_gateway_active($gatewayId, $version),
+                    $this->beforeInit(static function () use ($gatewayId, $version) {
+                        return give_is_gateway_active($gatewayId, $version);
+                    }),
+                    "Gateway {$gatewayId}, version " . var_export($version, true)
+                );
+            }
+        }
+    }
+
+    /**
+     * With no saved v2 gateways, the check before init falls back to the same default gateway as
+     * after init, and the v3 settings get no default.
+     *
+     * @since 4.21.1
+     */
+    public function test_is_gateway_active_before_init_defaults_when_no_gateways_saved()
+    {
+        $settings = give_get_settings();
+        unset($settings['gateways'], $settings['gateways_v3']);
+        update_option('give_settings', $settings);
+
+        $this->assertTrue(give_is_gateway_active('manual'));
+        $this->assertTrue($this->beforeInit(static function () {
+            return give_is_gateway_active('manual');
+        }));
+        $this->assertFalse($this->beforeInit(static function () {
+            return give_is_gateway_active('manual', 3);
+        }));
+        $this->assertFalse($this->beforeInit(static function () {
+            return give_is_gateway_active('offline');
+        }));
+    }
+
+    /**
+     * The give_is_gateway_active filter applies before init too.
+     *
+     * @since 4.21.1
+     */
+    public function test_is_gateway_active_before_init_applies_filter()
+    {
+        $forceActive = static function ($isActive, $gatewayId) {
+            return $gatewayId === 'paypal' ? true : $isActive;
+        };
+        add_filter('give_is_gateway_active', $forceActive, 10, 2);
+
+        $paypalActive = $this->beforeInit(static function () {
+            return give_is_gateway_active('paypal');
+        });
+
+        remove_filter('give_is_gateway_active', $forceActive);
+
+        $this->assertTrue($paypalActive);
+    }
+
+    /**
+     * After init, give_enabled_payment_gateways filters still decide whether a gateway is active.
+     *
+     * @since 4.21.1
+     */
+    public function test_is_gateway_active_after_init_applies_enabled_gateways_filter()
+    {
+        $removeManual = static function ($gateways) {
+            unset($gateways['manual']);
+
+            return $gateways;
+        };
+        add_filter('give_enabled_payment_gateways', $removeManual);
+
+        $manualActive = give_is_gateway_active('manual');
+
+        remove_filter('give_enabled_payment_gateways', $removeManual);
+
+        $this->assertFalse($manualActive);
+        $this->assertTrue(give_is_gateway_active('manual'));
+    }
+
+    /**
+     * Runs the callback as if init had not fired yet.
+     *
+     * @since 4.21.1
+     *
+     * @return mixed
+     */
+    private function beforeInit(callable $callback)
+    {
+        global $wp_actions;
+
+        $initCount = $wp_actions['init'];
+        unset($wp_actions['init']);
+
+        try {
+            return $callback();
+        } finally {
+            $wp_actions['init'] = $initCount;
+        }
+    }
+
+    /**
      * A request-supplied gateways array must never enable a gateway the admin disabled.
      *
      * @since 4.16.3

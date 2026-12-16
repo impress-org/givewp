@@ -31,6 +31,7 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
+     * @since 4.21.1 Pass the slug of the added account to the redirect.
      * @since 4.21.0.2 Require the single-use connect state of the current user before reading the returned account, and
      *            show a notice when a Stripe return fails that check.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
@@ -153,20 +154,7 @@ class NewStripeAccountOnBoardingController
                 );
             }
 
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg(
-                        ['stripe_account' => 'connected'],
-                        $requestedData->formId ?
-                            admin_url(
-                                "post.php?post=$requestedData->formId&action=edit&give_tab=stripe_form_account_options"
-                            ) :
-                            admin_url(
-                                'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
-                            )
-                    )
-                )
-            );
+            wp_safe_redirect($this->getRedirectUrl($requestedData->formId, $accountDetailModel->accountSlug));
             exit();
         } catch (\Exception $e) {
             Give_Admin_Settings::add_error(
@@ -227,5 +215,23 @@ class NewStripeAccountOnBoardingController
                          && $queryParams['section'] === 'stripe-settings';
 
         return $isDonationFormPage || $isSettingPage;
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @param int    $formId      Donation form the account was added from, or 0 for the global settings page
+     * @param string $accountSlug Slug of the account that was just added
+     */
+    private function getRedirectUrl(int $formId, string $accountSlug): string
+    {
+        return esc_url_raw(
+            add_query_arg(
+                ['stripe_account' => 'connected', 'stripe_account_slug' => $accountSlug],
+                $formId ?
+                    admin_url("post.php?post=$formId&action=edit&give_tab=stripe_form_account_options") :
+                    admin_url('edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings')
+            )
+        );
     }
 }

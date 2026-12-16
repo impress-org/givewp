@@ -6,10 +6,34 @@ name: E2E Tests
 on:
     push:
         branches: [master, develop, epic/**, release/**]
+    # security/** takes pull requests for a release that is prepared outside this repository, and
+    # gets the same run as release/**.
     pull_request:
-        branches: [master, develop, epic/**, release/**]
+        branches: [master, develop, epic/**, release/**, security/**]
     workflow_dispatch:
+        inputs:
+            addons:
+                description: Which add-ons to install, from the give-qe catalog
+                type: choice
+                default: pr
+                options: [pr, nightly, feature, gateway, integration, legacy]
+            wordpress:
+                description: Which WordPress to run on
+                type: choice
+                default: latest
+                options: [latest, previous, minimum, nightly]
+    # tests-e2e-gateways.yml calls this with a gateway to run that gateway's sandbox tests alone.
     workflow_call:
+        inputs:
+            gateway:
+                description: Run only one gateway's sandbox tests, with the sandbox secrets. stripe, paypal, or gateways for all of them
+                type: string
+                default: ''
+    # The nightly run: every add-on in the catalog, a job per kind plus one for the legacy add-ons
+    # that only work with v2 forms, and the pull request add-ons on the previous WordPress major, the
+    # minimum supported WordPress and WordPress nightly, against develop.
+    schedule:
+        -   cron: '17 6 * * *'
 
 # A new push to a pull request cancels the run still going for the older commit; nobody reads the
 # result of a commit that is no longer the head. Only pull requests: every other run (a push to
@@ -20,23 +44,73 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    e2e:
+    e2e-tests:
+        # Which add-ons run next to core comes from impress-org/give-qe's catalog.yml. Pull requests
+        # and pushes install the add-ons marked tier: pr. The nightly run installs every add-on CI
+        # can, one job per kind, so a red job names a smaller set to look through. Legacy add-ons
+        # that only work with v2 forms get a job of their own that runs only the v2 specs. The pull
+        # request job keeps the name e2e, which the branch ruleset requires.
+        #
+        # Every job runs on the latest WordPress unless it says otherwise. The nightly run adds the
+        # pull request add-ons on the newest release of the previous major, which many sites still
+        # run, on the oldest WordPress readme.txt says is supported, as wordpress.yml does for
+        # PHPUnit, and on WordPress nightly, to see a coming release break things before it ships.
+        # Nightly WordPress is early warning only: its job can go red without failing the run.
+        #
+        # The pull request job splits its tests over five shards, each with its own runner and its
+        # own site, since one site runs its tests one at a time. The e2e job below sums them up.
+        name: ${{ inputs.gateway && format('e2e ({0} sandbox)', inputs.gateway) || matrix.shard && format('e2e (shard {0}/5)', matrix.shard) || format('e2e ({0} add-ons, WordPress {1})', matrix.addons, matrix.wordpress) }}
+        # A push runs these checks only in givewp itself. A fork or other copy of the repository
+        # still runs them on its pull requests, but a push there repeats checks givewp already ran.
+        if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
         runs-on: blacksmith-4vcpu-ubuntu-2404
+        continue-on-error: ${{ matrix.wordpress == 'nightly' }}
+        # Only the gateway sandbox run names an environment, so only it can read the sandbox secrets.
+        # qa-sandbox-nightly serves develop alone. Every other branch, release branches and pull
+        # requests among them, gets qa-sandbox-pr, which waits for a maintainer's approval.
+        environment: ${{ inputs.gateway && (github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr') || '' }}
+
+        strategy:
+            fail-fast: false
+            matrix:
+                addons: ${{ fromJSON(inputs.gateway && '["pr"]' || (github.event_name == 'schedule' || inputs.addons == 'nightly') && '["feature","gateway","integration","legacy"]' || format('["{0}"]', inputs.addons || 'pr')) }}
+                wordpress: ${{ fromJSON(format('["{0}"]', inputs.wordpress || 'latest')) }}
+                # 0 means the job runs every test.
+                shard: ${{ fromJSON((!inputs.gateway && github.event_name != 'schedule' && (inputs.addons || 'pr') == 'pr' && (inputs.wordpress || 'latest') == 'latest') && '[1,2,3,4,5]' || '[0]') }}
+                include: ${{ fromJSON((!inputs.gateway && (github.event_name == 'schedule' || inputs.addons == 'nightly') && '[{"addons":"pr","wordpress":"previous"},{"addons":"pr","wordpress":"minimum"},{"addons":"pr","wordpress":"nightly"}]') || '[]') }}
 
         # The job reads the checkout and runs the browser tests, nothing else.
         permissions:
             contents: read
-
-        env:
-            # Add-ons whose latest GitHub release is installed next to core before the suite runs.
-            # Comma-separated repository names under impress-org; each release carries <slug>.zip.
-            ADDONS: give-peer-to-peer,give-recurring,give-funds,give-currency-switcher,give-fee-recovery
 
         steps:
             -   uses: actions/checkout@v7
                 with:
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
+
+            # The gateway tests fail on a missing variable too, but only after the build and wp-env,
+            # so a missing environment secret fails the job up front and names the environment.
+            # The values stay in env and are only tested for being empty, never printed.
+            -   name: Check the gateway sandbox secrets
+                if: inputs.gateway
+                env:
+                    ENVIRONMENT: ${{ github.ref == 'refs/heads/develop' && 'qa-sandbox-nightly' || 'qa-sandbox-pr' }}
+                    GATEWAY: ${{ inputs.gateway }}
+                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY }}
+                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ secrets.GIVE_E2E_STRIPE_SECRET_KEY }}
+                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ secrets.GIVE_E2E_STRIPE_ACCOUNT_ID }}
+                    GIVE_E2E_PAYPAL_CLIENT_ID: ${{ secrets.GIVE_E2E_PAYPAL_CLIENT_ID }}
+                    GIVE_E2E_PAYPAL_CLIENT_SECRET: ${{ secrets.GIVE_E2E_PAYPAL_CLIENT_SECRET }}
+                    GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ secrets.GIVE_E2E_PAYPAL_MERCHANT_ID }}
+                    GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL }}
+                    GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD }}
+                run: |
+                    for name in GIVE_E2E_STRIPE_PUBLISHABLE_KEY GIVE_E2E_STRIPE_SECRET_KEY GIVE_E2E_STRIPE_ACCOUNT_ID GIVE_E2E_PAYPAL_CLIENT_ID GIVE_E2E_PAYPAL_CLIENT_SECRET GIVE_E2E_PAYPAL_MERCHANT_ID GIVE_E2E_PAYPAL_BUYER_EMAIL GIVE_E2E_PAYPAL_BUYER_PASSWORD; do
+                        # Only the secrets of the gateway that runs.
+                        case "$GATEWAY" in stripe) [[ $name == GIVE_E2E_STRIPE_* ]] || continue ;; paypal) [[ $name == GIVE_E2E_PAYPAL_* ]] || continue ;; esac
+                        [ -n "${!name}" ] || { echo "::error::$name is not set in the $ENVIRONMENT environment."; exit 1; }
+                    done
 
             # Some Blacksmith hosts do not start the Docker daemon for a job that declares no
             # service containers, so start it here and wait until it answers.
@@ -70,7 +144,7 @@ jobs:
             # produced by Composer's post-install-cmd. PHP 7.4 matches the version the release
             # zip is built on.
             -   name: Set Up PHP
-                uses: shivammathur/setup-php@v2
+                uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
                 with:
                     php-version: 7.4
                     coverage: none
@@ -78,7 +152,7 @@ jobs:
                     use_builds_cache: true
 
             -   name: Install Composer dependencies
-                uses: ramsey/composer-install@v4
+                uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
                 with:
                     composer-options: --no-dev
 
@@ -110,45 +184,125 @@ jobs:
             -   name: Build assets
                 run: npm run build
 
-            # The add-on repositories are private and GITHUB_TOKEN only reads this one, so an
-            # installation token from the GitHub App named in the secrets reads their releases.
-            # The token is cut down to the add-on repositories and to reading their contents,
-            # whatever the App's installation covers, so a workflow edit on a branch cannot borrow
-            # it for anything else. Only pull requests from forks skip this, because they have no
-            # secrets; anywhere else a missing secret fails the run rather than quietly testing
-            # core alone.
-            -   name: Create a token that can read the add-on releases
-                id: addons-token
-                if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+            # The add-on repositories and impress-org/give-qe are private and GITHUB_TOKEN only reads
+            # this one, so installation tokens from the GitHub App named in the secrets read them.
+            # Each token is cut down to the repositories its step reads and to reading their
+            # contents, whatever the App's installation covers, so a workflow edit on a branch cannot
+            # borrow it for anything else. Pull requests from forks and Dependabot's runs skip this,
+            # because neither gets Actions secrets; anywhere else a missing secret fails the run
+            # rather than quietly testing core alone.
+            -   name: Create a token that can read the add-on catalog
+                id: catalog-token
+                if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork)
                 uses: actions/create-github-app-token@v2
                 with:
                     app-id: ${{ secrets.ADDONS_APP_ID }}
                     private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
                     owner: impress-org
-                    repositories: ${{ env.ADDONS }}
+                    repositories: give-qe
                     permission-contents: read
 
-            # The release zip is what customers install: vendor/ and compiled assets included,
-            # wrapped in a <slug>/ directory, so it unzips straight into a plugins directory.
+            # give-qe's catalog says which add-ons run, and its fetch command downloads them: it
+            # knows each add-on's release asset and the wordpress.org plugins it needs, and prints
+            # the directory each zip unpacked to, which is not always the repository name. Cloned
+            # outside the workspace, because wp-env mounts the workspace into WordPress.
+            -   name: Read the add-on list from the catalog
+                if: steps.catalog-token.outputs.token != ''
+                env:
+                    GH_TOKEN: ${{ steps.catalog-token.outputs.token }}
+                    GROUP: ${{ matrix.addons }}
+                run: |
+                    gh repo clone impress-org/give-qe "$RUNNER_TEMP/give-qe" -- --depth 1 --quiet
+                    npm ci --prefix "$RUNNER_TEMP/give-qe" --ignore-scripts --no-audit --no-fund --silent
+                    if [ "$GROUP" = pr ]; then
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --tier pr)
+                    elif [ "$GROUP" = legacy ]; then
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --forms v2)
+                    else
+                        addons=$(node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" addons --kind "$GROUP")
+                    fi
+                    echo "Add-ons: $addons"
+                    echo "ADDONS=$addons" >> "$GITHUB_ENV"
+                    # The token step wants repository names, which the catalog's repo field holds;
+                    # an add-on's catalog key need not match it.
+                    # shellcheck disable=SC2086 # addons is a space-separated list on purpose.
+                    repos=$(cd "$RUNNER_TEMP/give-qe" && node --input-type=module -e "import {parse} from 'yaml'; import {readFileSync} from 'node:fs'; const {addons} = parse(readFileSync('catalog.yml', 'utf8')); console.log(process.argv.slice(1).map((key) => addons[key].repo.split('/')[1]).join(','));" $addons)
+                    echo "ADDON_REPOS=$repos" >> "$GITHUB_ENV"
+
+            -   name: Create a token that can read the add-on releases
+                id: addons-token
+                if: env.ADDONS != ''
+                uses: actions/create-github-app-token@v2
+                with:
+                    app-id: ${{ secrets.ADDONS_APP_ID }}
+                    private-key: ${{ secrets.ADDONS_APP_PRIVATE_KEY }}
+                    owner: impress-org
+                    repositories: ${{ env.ADDON_REPOS }}
+                    permission-contents: read
+
+            # The release zip is what customers install: vendor/ and compiled assets included.
             # .wp-env.override.json outranks .wp-env.json, and wp-env activates every plugin it
             # names. WP_DEBUG_DISPLAY goes off because an add-on's PHP deprecation notice printed
             # into a REST response breaks its JSON and with it every spec, which is not the
-            # compatibility signal this run is after. E2E_ADDONS tells the specs which add-ons to
-            # expect active.
+            # compatibility signal this run is after. Core goes in through a symlink named give,
+            # because wp-env names a plugin's folder after its path and the checkout is named
+            # givewp: an add-on that declares `Requires Plugins: give` refuses to activate next to a
+            # plugin folder customers never have. give-qe's mu-plugins keep the site drivable:
+            # WooCommerce's first activation otherwise arms a setup wizard redirect that makes the
+            # next WP-CLI command exit having done nothing, so wp-env leaves the next plugin
+            # inactive. That mapping replaces the mu-plugins folder .wp-env.json maps, so the mail
+            # catcher is copied in beside them. WP_MEMORY_LIMIT goes to 256M, what most hosts give a
+            # site, because wp-env's PHP stops at 128M and a dozen add-ons with WooCommerce exhaust it
+            # under WP-CLI.
+            # E2E_ADDONS tells the specs which add-ons to expect active.
             -   name: Install the latest add-on releases
                 if: steps.addons-token.outputs.token != ''
                 env:
                     GH_TOKEN: ${{ steps.addons-token.outputs.token }}
                 run: |
-                    mkdir -p addons
-                    plugins='"."'
-                    for slug in ${ADDONS//,/ }; do
-                        gh release download --repo "impress-org/$slug" --pattern "$slug.zip" --dir addons
-                        unzip -q "addons/$slug.zip" -d addons
-                        plugins="$plugins, \"./addons/$slug\""
-                    done
-                    echo "{\"plugins\": [$plugins], \"config\": {\"WP_DEBUG_DISPLAY\": false}}" > .wp-env.override.json
-                    echo "E2E_ADDONS=${ADDONS//,/ }" >> "$GITHUB_ENV"
+                    # shellcheck disable=SC2086 # ADDONS is a space-separated list on purpose.
+                    node "$RUNNER_TEMP/give-qe/bin/give-qe.ts" fetch $ADDONS --dir "$PWD/addons" > "$RUNNER_TEMP/plugins.txt"
+                    ln -s "$PWD" "$RUNNER_TEMP/give"
+                    mkdir "$RUNNER_TEMP/mu-plugins"
+                    cp -R "$RUNNER_TEMP/give-qe/mu-plugins/." tests/e2e-utils/mu-plugins/. "$RUNNER_TEMP/mu-plugins"
+                    jq -R . "$RUNNER_TEMP/plugins.txt" | jq -s --arg give "$RUNNER_TEMP/give" --arg mu "$RUNNER_TEMP/mu-plugins" \
+                        '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' > .wp-env.override.json
+                    cat .wp-env.override.json
+                    echo "E2E_ADDONS=$ADDONS" >> "$GITHUB_ENV"
+
+            # WP_ENV_CORE tells wp-env which WordPress zip to install, as in wordpress.yml. `minimum`
+            # is the "Requires at least" line of readme.txt, the oldest version the plugin says it
+            # supports. `previous` is the newest release of the second-newest major (7.1.5 while
+            # 7.2 is current), worked out from WordPress's version API so it moves on by itself.
+            -   name: Choose the WordPress under test
+                if: matrix.wordpress != 'latest'
+                env:
+                    WORDPRESS: ${{ matrix.wordpress }}
+                run: |
+                    # A failed version lookup must fail the step, not leave WP_ENV_CORE empty, which
+                    # wp-env ignores, so the job would quietly test the latest WordPress instead.
+                    set -o pipefail
+                    case "$WORDPRESS" in
+                        nightly)
+                            core=https://wordpress.org/nightly-builds/wordpress-latest.zip
+                            ;;
+                        minimum)
+                            version=$(sed -n 's/^Requires at least: *//p' readme.txt)
+                            [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "::error::No usable \"Requires at least\" in readme.txt: '$version'"; exit 1; }
+                            core=https://wordpress.org/wordpress-$version.zip
+                            ;;
+                        previous)
+                            core=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '
+                                [.offers[].version] | unique as $v
+                                | ($v | map(capture("^(?<m>[0-9]+\\.[0-9]+)").m) | unique | sort_by(split(".") | map(tonumber))) as $majors
+                                | $majors[-2] as $prev
+                                | [$v[] | select(. == $prev or startswith($prev + "."))] | sort_by(split(".") | map(tonumber)) | last
+                                | "https://wordpress.org/wordpress-\(.).zip"')
+                            [[ "$core" =~ ^https://wordpress\.org/wordpress-[0-9]+\.[0-9]+(\.[0-9]+)?\.zip$ ]] || { echo "::error::Could not work out the previous WordPress major: '$core'"; exit 1; }
+                            ;;
+                    esac
+                    echo "WordPress: $core"
+                    echo "WP_ENV_CORE=$core" >> "$GITHUB_ENV"
 
             # Waits for the pulls started earlier, so wp-env does not start a second download of an
             # image that is still coming, and prints how long they took. Gives up after two minutes
@@ -166,20 +320,187 @@ jobs:
             -   name: Start WordPress environment
                 run: npx wp-env start
 
+            # wp-env activates the plugins it names in one chain and exits 0 even when one fails,
+            # which leaves it and every plugin after it inactive. Activating them again fails the
+            # job and names the plugin.
+            -   name: Check the add-ons are active
+                if: steps.addons-token.outputs.token != ''
+                run: |
+                    # shellcheck disable=SC2046 # one plugin directory name per word on purpose.
+                    npx wp-env run cli wp plugin activate $(xargs -n 1 basename < "$RUNNER_TEMP/plugins.txt")
+
             # Not cached on purpose: restoring the binary plus installing its OS libraries takes
             # longer than the plain install.
             -   name: Install Playwright browsers
                 run: npx playwright install chromium --with-deps
 
+            # Stripe cannot reach a runner, so the Stripe CLI asks Stripe for the account's events and
+            # posts each to the site's listener, which fetches the event from Stripe again by its id
+            # before acting on it, and checks no signature. GIVE_E2E_STRIPE_WEBHOOKS then turns on the
+            # @webhook tests. The CLI is a pinned release checked against its SHA-256, and reads the
+            # key from STRIPE_API_KEY, never its command line. It forwards the events Give subscribes
+            # a live site's endpoint to, WebhookTarget::REQUIRED_EVENTS. Its log carries the session's
+            # signing secret, so a failure prints the log with that taken out.
+            #
+            # Stripe refuses a CLI session to a Give Connect access token (oauth_not_supported), so the
+            # CLI takes its own key, GIVE_E2E_STRIPE_CLI_KEY: a test-mode secret or restricted key of
+            # the account in GIVE_E2E_STRIPE_ACCOUNT_ID itself. Without it the step only says so and
+            # the @webhook tests skip.
+            -   name: Forward Stripe webhooks to the site
+                if: inputs.gateway == 'stripe' || inputs.gateway == 'gateways'
+                env:
+                    STRIPE_API_KEY: ${{ secrets.GIVE_E2E_STRIPE_CLI_KEY }}
+                    STRIPE_CLI_TELEMETRY_OPTOUT: '1'
+                    STRIPE_CLI_VERSION: 1.56.4
+                    STRIPE_CLI_SHA256: d0e3f0d3dcdd079cf5aa50358bac476da40d990b52b33bde7c714ee876abac2b
+                    EVENTS: checkout.session.completed,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.processing,charge.refunded,invoice.payment_succeeded,invoice.payment_failed,customer.subscription.created,customer.subscription.deleted,customer.subscription.updated,customer.subscription.resumed,customer.subscription.paused
+                run: |
+                    if [ -z "$STRIPE_API_KEY" ]; then
+                        echo "::notice::GIVE_E2E_STRIPE_CLI_KEY is not set, so Stripe webhooks are not forwarded and the @webhook tests skip."
+                        exit 0
+                    fi
+                    [[ "$STRIPE_API_KEY" =~ ^(sk|rk)_test_ ]] || { echo "::error::GIVE_E2E_STRIPE_CLI_KEY is not a test-mode key."; exit 1; }
+
+                    archive="$RUNNER_TEMP/stripe-cli.tar.gz"
+                    curl -fsSL --retry 3 -o "$archive" "https://github.com/stripe/stripe-cli/releases/download/v$STRIPE_CLI_VERSION/stripe_${STRIPE_CLI_VERSION}_linux_x86_64.tar.gz"
+                    echo "$STRIPE_CLI_SHA256  $archive" | sha256sum -c -
+                    tar -xzf "$archive" -C "$RUNNER_TEMP" stripe
+
+                    port=$(jq -r '.port // 8888' .wp-env.json)
+                    log="$RUNNER_TEMP/stripe-listen.log"
+                    "$RUNNER_TEMP/stripe" listen --events "$EVENTS" --forward-to "http://localhost:$port/?give-listener=stripe" > "$log" 2>&1 &
+                    echo $! > "$RUNNER_TEMP/stripe-listen.pid"
+
+                    for _ in $(seq 60); do
+                        grep -q 'Ready!' "$log" && break
+                        kill -0 "$(cat "$RUNNER_TEMP/stripe-listen.pid")" 2>/dev/null || break
+                        sleep 1
+                    done
+                    if ! grep -q 'Ready!' "$log"; then
+                        sed -E 's/whsec_[A-Za-z0-9]+/whsec_(removed)/g' "$log"
+                        echo "::error::stripe listen did not start."
+                        exit 1
+                    fi
+                    echo "GIVE_E2E_STRIPE_WEBHOOKS=1" >> "$GITHUB_ENV"
+
+            # Legacy add-ons only work with v2 forms, so their job runs the v2 donation spec and the
+            # admin screens, where an old add-on breaking against this core shows up.
+            # The gateway sandbox run runs its gateway's script (test:e2e:stripe, test:e2e:paypal, or
+            # test:e2e:gateways for all of them) with the sandbox accounts from its environment. On a
+            # branch without that script npm fails the job, so a missing project never passes as green.
             -   name: Run E2E tests
-                run: npm run test:e2e
+                env:
+                    SCRIPT: ${{ inputs.gateway && format('test:e2e:{0}', inputs.gateway) || 'test:e2e' }}
+                    SPECS: ${{ matrix.addons == 'legacy' && 'tests/e2e/legacy-donation-forms.spec.ts tests/e2e/admin-pages.spec.ts' || '' }}
+                    GIVE_E2E_STRIPE_PUBLISHABLE_KEY: ${{ inputs.gateway && secrets.GIVE_E2E_STRIPE_PUBLISHABLE_KEY || '' }}
+                    GIVE_E2E_STRIPE_SECRET_KEY: ${{ inputs.gateway && secrets.GIVE_E2E_STRIPE_SECRET_KEY || '' }}
+                    GIVE_E2E_STRIPE_ACCOUNT_ID: ${{ inputs.gateway && secrets.GIVE_E2E_STRIPE_ACCOUNT_ID || '' }}
+                    GIVE_E2E_PAYPAL_CLIENT_ID: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_CLIENT_ID || '' }}
+                    GIVE_E2E_PAYPAL_CLIENT_SECRET: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_CLIENT_SECRET || '' }}
+                    GIVE_E2E_PAYPAL_MERCHANT_ID: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_MERCHANT_ID || '' }}
+                    GIVE_E2E_PAYPAL_BUYER_EMAIL: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_EMAIL || '' }}
+                    GIVE_E2E_PAYPAL_BUYER_PASSWORD: ${{ inputs.gateway && secrets.GIVE_E2E_PAYPAL_BUYER_PASSWORD || '' }}
+                    SHARD: ${{ matrix.shard && format('--shard={0}/5', matrix.shard) || '' }}
+                run: |
+                    # shellcheck disable=SC2086 # SPECS is a space-separated list on purpose.
+                    npm run "$SCRIPT" -- $SPECS $SHARD
+
+            -   name: Stop forwarding Stripe webhooks
+                if: always() && (inputs.gateway == 'stripe' || inputs.gateway == 'gateways')
+                run: |
+                    pid="$RUNNER_TEMP/stripe-listen.pid"
+                    [ ! -f "$pid" ] || kill "$(cat "$pid")" 2>/dev/null || true
+
+            # A failing test writes error-context.md, a text snapshot of the page, even with recording
+            # off. A sandbox run's page can show a key, and this repository's artifacts are public.
+            -   name: Remove page snapshots from the sandbox run's results
+                if: failure() && inputs.gateway
+                run: find artifacts/test-results -name error-context.md -delete 2>/dev/null || true
 
             -   name: Upload artifacts on failure
                 uses: actions/upload-artifact@v7
                 if: failure()
                 with:
-                    name: e2e-artifacts
+                    name: e2e-artifacts-${{ matrix.addons }}-${{ matrix.wordpress }}${{ inputs.gateway && format('-{0}', inputs.gateway) || '' }}${{ matrix.shard && format('-shard{0}', matrix.shard) || '' }}
                     # Not all of artifacts/ - that directory also holds the storage state, which
                     # carries the logged-in admin cookie for the wp-env site.
                     path: artifacts/test-results/
                     retention-days: 7
+
+    # The branch ruleset requires a check named e2e. This job is it: green only when every E2E job
+    # above passed or was skipped.
+    e2e:
+        needs: e2e-tests
+        if: always()
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            -   name: Check the E2E jobs
+                env:
+                    RESULT: ${{ needs.e2e-tests.result }}
+                run: |
+                    echo "The E2E jobs finished with: $RESULT"
+                    [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
+
+    # Files nightly failures where people already look: one open issue per nightly job, labelled
+    # nightly-e2e. A red job opens its issue or comments on the open one; a job that is green again
+    # closes it. The repository is public, so the issue carries only the job name, the run link and
+    # the titles of the failing tests, never log output. A manual nightly run only prints what it
+    # would do, so trying the workflow from a branch never files anything.
+    report:
+        needs: e2e-tests
+        if: always() && (github.event_name == 'schedule' || inputs.addons == 'nightly')
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            issues: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            DRY_RUN: ${{ github.event_name != 'schedule' }}
+            RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        steps:
+            -   name: Open, update or close an issue for each nightly job
+                run: |
+                    # Without it a failing gh call at the head of a pipeline goes unnoticed and every
+                    # issue gets the fallback text.
+                    set -o pipefail
+                    label=nightly-e2e
+                    act() { if [ "$DRY_RUN" = true ]; then echo "Would run: $*"; else "$@"; fi; }
+
+                    act gh label create "$label" --color B60205 --description "A nightly E2E job is failing" --force
+
+                    gh run view "$GITHUB_RUN_ID" --json jobs \
+                        | jq -r '.jobs[] | select(.name | test("^(.+ / )?e2e \\(")) | [.databaseId, .name, .conclusion] | @tsv' \
+                        | while IFS=$'\t' read -r id name conclusion; do
+                            title="Nightly E2E failing: $name"
+                            open=$(gh issue list --label "$label" --state open --json number,title \
+                                | jq -r --arg title "$title" 'map(select(.title == $title))[0].number // empty')
+
+                            if [ "$conclusion" = success ]; then
+                                [ -z "$open" ] || act gh issue close "$open" --comment "Passing again in $RUN_URL."
+                                continue
+                            fi
+
+                            # Cancelled or skipped jobs say nothing about the code.
+                            [ "$conclusion" = failure ] || continue
+
+                            # Playwright's summary lists the failing tests under "N failed", then
+                            # flaky ones under "N flaky"; only the first list goes in the issue.
+                            # gh run view --log refuses while the run is in progress, which this job's
+                            # own run always is; the API serves a finished job's log either way.
+                            # Job logs carry terminal colour codes, which gh refuses to print
+                            # without the flag; the output only feeds sed, which strips them.
+                            tests=$(gh api --allow-escape-sequences "repos/$GH_REPO/actions/jobs/$id/logs" \
+                                | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
+                                | awk '/^ +[0-9]+ failed$/ { list = 1; next } /^ +[0-9]+ [a-z ]+$/ { list = 0 } list && /\[(chromium|gateways)\]/ { sub(/^ +/, ""); print "- `" $0 "`" }' \
+                                | sort -u)
+                            body=$(printf 'The nightly job **%s** failed in %s.\n\n%s\n' "$name" "$RUN_URL" \
+                                "${tests:-It failed before any test reported a result; the run log has the reason.}")
+
+                            if [ -n "$open" ]; then
+                                act gh issue comment "$open" --body "$body"
+                            else
+                                act gh issue create --title "$title" --label "$label" --body "$body"
+                            fi
+                        done

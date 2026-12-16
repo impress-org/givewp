@@ -41,8 +41,16 @@ class HarborStubs
     public static array $availableFeatures = [];
 
     /**
+     * Counts the calls to lw_harbor_is_feature_available().
+     *
+     * @since 4.21.1
+     */
+    public static int $featureChecks = 0;
+
+    /**
      * Resets all stubs to their default (inactive) state.
      *
+     * @since 4.21.1 also resets $featureChecks
      * @since 4.19.1.1 also resets $activeProducts
      * @since 4.15.0
      */
@@ -51,5 +59,6 @@ class HarborStubs
         self::$productActive     = false;
         self::$activeProducts    = [];
         self::$availableFeatures = [];
+        self::$featureChecks     = 0;
     }
 }

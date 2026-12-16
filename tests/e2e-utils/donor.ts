@@ -1,6 +1,24 @@
 import {randomBytes} from 'crypto';
 import {wp} from './wp-cli';
 
+/**
+ * A name and email no earlier run has used, so a search for them finds this run's records alone.
+ *
+ * The unique part of the name is letters, because v2 forms refuse a name with digits in it.
+ *
+ * @since 4.21.1
+ */
+export function uniquePerson(firstName = 'E2E'): {firstName: string; lastName: string; email: string} {
+    const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const letters = id.replace(/\d/g, (digit) => 'abcdefghij'[Number(digit)]);
+
+    return {
+        firstName,
+        lastName: `Person ${letters}`,
+        email: `${firstName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id}@example.test`,
+    };
+}
+
 export type DonorAccount = {
     userId: number;
     donorId: number;

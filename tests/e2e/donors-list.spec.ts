@@ -1,6 +1,6 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation, SEEDED_LAST_NAME} from './utils/donation';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation, SEEDED_LAST_NAME} from '@givewp/e2e-utils/donation';
 import {
     DATE_TIME,
     expectCell,
@@ -13,9 +13,9 @@ import {
     rowWithText,
     useUsDateFormats,
     visitList,
-} from './utils/list-table';
-import {resetLayout} from './utils/user';
-import {wp} from './utils/wp-cli';
+} from '@givewp/e2e-utils/list-table';
+import {resetLayout} from '@givewp/e2e-utils/user';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Donors list.
@@ -37,18 +37,22 @@ test.describe('Donors list filters', () => {
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
         const {donorId} = await requestUtils.rest<{donorId: number}>({path: `/givewp/v3/donations/${donationId}`});
 
-        await visitList(page, admin, DONORS);
+        await test.step('Open the Donors list', async () => {
+            await visitList(page, admin, DONORS);
+        });
 
-        const search = page.getByLabel('Search donors');
-        await expect(search).toHaveAccessibleDescription(/anywhere/);
+        await test.step('Searching letters from the middle of a name finds the donor', async () => {
+            const search = page.getByLabel('Search donors');
+            await expect(search).toHaveAccessibleDescription(/anywhere/);
 
-        // Letters from the middle of the name, not its start.
-        const middle = SEEDED_LAST_NAME.slice(1, 6);
-        const searched = nextListRequest(page, DONORS_REQUEST, (url) => url.searchParams.get('search') === middle);
-        await search.fill(middle);
-        const items = ((await (await searched).json()) as {items: Array<{id: number | string}>}).items;
+            // Letters from the middle of the name, not its start.
+            const middle = SEEDED_LAST_NAME.slice(1, 6);
+            const searched = nextListRequest(page, DONORS_REQUEST, (url) => url.searchParams.get('search') === middle);
+            await search.fill(middle);
+            const items = ((await (await searched).json()) as {items: Array<{id: number | string}>}).items;
 
-        expect(items.map((item) => Number(item.id))).toContain(donorId);
+            expect(items.map((item) => Number(item.id))).toContain(donorId);
+        });
     });
 });
 
@@ -67,11 +71,15 @@ test.describe('Donors list money and dates', () => {
         const email = wp('eval', `echo \\Give\\Donations\\Models\\Donation::find(${donationId})->email;`);
         expect(email).toContain('@');
 
-        await visitList(page, admin, DONORS);
+        await test.step('Open the Donors list', async () => {
+            await visitList(page, admin, DONORS);
+        });
         // The Donors list shows no ID column by default; the email is in the Name cell.
-        const donor = rowWithText(page, email);
-        await expectCell(donor, 'Total Given', MONEY_PT_BR);
-        await expectCell(donor, 'Latest Donation', DATE_TIME);
+        await test.step('Total Given and Latest Donation use the browser and site formats', async () => {
+            const donor = rowWithText(page, email);
+            await expectCell(donor, 'Total Given', MONEY_PT_BR);
+            await expectCell(donor, 'Latest Donation', DATE_TIME);
+        });
     });
 });
 
@@ -82,12 +90,20 @@ test.describe('Donors list on wide and narrow screens', () => {
         await resetLayout(requestUtils, 'donors');
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        await expectLastColumnReachable(page, admin, DONORS);
+        await test.step('The last column can be reached at 1024 px', async () => {
+            await expectLastColumnReachable(page, admin, DONORS);
+        });
     });
 
     test('stacks as cards at 782 px and 375 px, with no page overflow', async ({page, admin, requestUtils}) => {
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        await expectStacksOnNarrowScreens(page, admin, requestUtils, {query: DONORS, key: 'donors', hasRecords: true});
+        await test.step('The list stacks as cards at 782 px and 375 px', async () => {
+            await expectStacksOnNarrowScreens(page, admin, requestUtils, {
+                query: DONORS,
+                key: 'donors',
+                hasRecords: true,
+            });
+        });
     });
 });

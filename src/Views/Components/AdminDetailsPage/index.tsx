@@ -31,6 +31,7 @@ import {prepareDefaultValuesFromSchema} from '@givewp/admin/utils';
 import './store';
 
 /**
+ * @since 4.21.1 Render children outside the tabs, so each dialog opens once.
  * @since 4.4.0
  */
 export default function AdminDetailsPage<T extends Record<string, any>>({
@@ -227,9 +228,13 @@ export default function AdminDetailsPage<T extends Record<string, any>>({
                                 </header>
 
                                 <TabPanels tabDefinitions={tabDefinitions} />
-
-                                {children}
                             </TabsRouter>
+
+                            {/*
+                             * Tabs render their content a second time, hidden, to collect the tabs. A
+                             * dialog portals out of that hidden copy, so children stay outside the tabs.
+                             */}
+                            {children}
                         </article>
                     </form>
 

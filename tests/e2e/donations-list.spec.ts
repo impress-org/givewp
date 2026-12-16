@@ -1,10 +1,10 @@
 import type {Page} from '@playwright/test';
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {createCampaignWithForm} from './utils/campaign';
-import {createDonation, SEEDED_FIRST_NAME, SEEDED_LAST_NAME} from './utils/donation';
-import {failedCalls, watchRestCalls} from './utils/rest';
-import {createStandaloneForm} from './utils/standalone-form';
-import {isPluginActive, saveOptions, wp} from './utils/wp-cli';
+import {createCampaignWithForm} from '@givewp/e2e-utils/campaign';
+import {createDonation, SEEDED_FIRST_NAME, SEEDED_LAST_NAME} from '@givewp/e2e-utils/donation';
+import {failedCalls, watchRestCalls} from '@givewp/e2e-utils/rest';
+import {createStandaloneForm} from '@givewp/e2e-utils/standalone-form';
+import {isPluginActive, saveOptions, wp} from '@givewp/e2e-utils/wp-cli';
 import {
     addFilter,
     allRecords,
@@ -25,13 +25,14 @@ import {
     nextListRequest,
     popover,
     rowById,
+    searchFilterOptions,
     selectionBar,
     setTestMode,
     topOf,
     useUsDateFormats,
     visitList,
-} from './utils/list-table';
-import {adminInNewBrowser, deleteUser, isLayoutWrite, resetLayout, signInNewUser} from './utils/user';
+} from '@givewp/e2e-utils/list-table';
+import {adminInNewBrowser, deleteUser, isLayoutWrite, resetLayout, signInNewUser} from '@givewp/e2e-utils/user';
 
 /**
  * The Donations list: which form a donation went to, and filtering the list by it.
@@ -70,25 +71,29 @@ test.describe('Donations list', () => {
 
         await visitDonations(page, admin);
 
-        const standaloneRow = rowById(page, standalone);
-        await expect(standaloneRow).toContainText('No campaign');
-        await expect(standaloneRow.getByRole('link', {name: title})).toHaveAttribute(
-            'href',
-            new RegExp(`post\\.php\\?post=${formId}&action=edit`)
-        );
+        await test.step('The standalone donation shows its form and No campaign', async () => {
+            const standaloneRow = rowById(page, standalone);
+            await expect(standaloneRow).toContainText('No campaign');
+            await expect(standaloneRow.getByRole('link', {name: title})).toHaveAttribute(
+                'href',
+                new RegExp(`post\\.php\\?post=${formId}&action=edit`)
+            );
+        });
 
-        // A donation in a campaign names the campaign as well as the form, and each links to its own screen.
-        const campaignRow = rowById(page, inCampaign);
-        await expect(campaignRow).not.toContainText('No campaign');
-        await expect(campaignRow.locator('a.campaignLink')).toHaveText(campaign.title);
-        await expect(campaignRow.locator('a.campaignLink')).toHaveAttribute(
-            'href',
-            new RegExp(`page=give-campaigns&id=${campaign.campaignId}`)
-        );
-        await expect(campaignRow.locator('a:not(.campaignLink)', {hasText: campaign.title})).toHaveAttribute(
-            'href',
-            new RegExp(`post\\.php\\?post=${campaign.formId}&action=edit`)
-        );
+        await test.step('The campaign donation links to its campaign and its form', async () => {
+            // A donation in a campaign names the campaign as well as the form, and each links to its own screen.
+            const campaignRow = rowById(page, inCampaign);
+            await expect(campaignRow).not.toContainText('No campaign');
+            await expect(campaignRow.locator('a.campaignLink')).toHaveText(campaign.title);
+            await expect(campaignRow.locator('a.campaignLink')).toHaveAttribute(
+                'href',
+                new RegExp(`page=give-campaigns&id=${campaign.campaignId}`)
+            );
+            await expect(campaignRow.locator('a:not(.campaignLink)', {hasText: campaign.title})).toHaveAttribute(
+                'href',
+                new RegExp(`post\\.php\\?post=${campaign.formId}&action=edit`)
+            );
+        });
     });
 
     test('filters by form and combines with the campaign filter', async ({page, admin, requestUtils}) => {
@@ -100,50 +105,64 @@ test.describe('Donations list', () => {
         const calls = watchRestCalls(page);
         await visitDonations(page, admin);
 
-        await expect(rowById(page, standalone)).toBeVisible();
-        await expect(rowById(page, inCampaign)).toBeVisible();
+        await test.step('Both donations are listed', async () => {
+            await expect(rowById(page, standalone)).toBeVisible();
+            await expect(rowById(page, inCampaign)).toBeVisible();
+        });
 
-        await applyFilter(page, 'Form', title);
-        await expect(rowById(page, standalone)).toBeVisible();
-        await expect(rowById(page, inCampaign)).toHaveCount(0);
+        await test.step('Filter by the standalone form', async () => {
+            await applyFilter(page, 'Form', title);
+            await expect(rowById(page, standalone)).toBeVisible();
+            await expect(rowById(page, inCampaign)).toHaveCount(0);
+        });
 
-        // The standalone form's donations are the ones with no campaign, so the two filters agree. The
-        // request has to carry both filters: dropping the form one would still leave this row showing.
-        const reloaded = page.waitForResponse(
-            (response) => response.url().includes('campaignId=none') && response.url().includes(`formId=${formId}`)
-        );
-        await applyFilter(page, 'Campaign', 'No campaign');
-        await reloaded;
-        await expect(rowById(page, standalone)).toBeVisible();
+        await test.step('Add the No campaign filter', async () => {
+            // The standalone form's donations are the ones with no campaign, so the two filters agree. The
+            // request has to carry both filters: dropping the form one would still leave this row showing.
+            const reloaded = page.waitForResponse(
+                (response) => response.url().includes('campaignId=none') && response.url().includes(`formId=${formId}`)
+            );
+            await applyFilter(page, 'Campaign', 'No campaign');
+            await reloaded;
+            await expect(rowById(page, standalone)).toBeVisible();
+        });
 
-        // A campaign's form and "No campaign" share no donations, so the list empties and says why. The
-        // Form filter takes several forms, so it is reset before the other one is picked.
-        await filterBar(page)
-            .getByRole('button', {name: /^Reset filter: Form/})
-            .click();
-        await applyFilter(page, 'Form', campaign.title);
-        await expect(rowById(page, standalone)).toHaveCount(0);
-        await expect(rowById(page, inCampaign)).toHaveCount(0);
-        await expect(listTable(page)).toContainText('No donations match your search or filters.');
+        await test.step("Switch the form filter to the campaign's form", async () => {
+            // A campaign's form and "No campaign" share no donations, so the list empties and says why. The
+            // Form filter takes several forms, so it is reset before the other one is picked.
+            await filterBar(page)
+                .getByRole('button', {name: /^Reset filter: Form/})
+                .click();
+            await applyFilter(page, 'Form', campaign.title);
+            await expect(rowById(page, standalone)).toHaveCount(0);
+            await expect(rowById(page, inCampaign)).toHaveCount(0);
+            await expect(listTable(page)).toContainText('No donations match your search or filters.');
+        });
 
-        expect(
-            calls.some((call) => call.url.includes(`formId=${formId}`)),
-            'The filter should send the form it was given'
-        ).toBe(true);
-        expect(failedCalls(calls)).toEqual([]);
+        await test.step('Every request carried the form and none failed', async () => {
+            expect(
+                calls.some((call) => call.url.includes(`formId=${formId}`)),
+                'The filter should send the form it was given'
+            ).toBe(true);
+            expect(failedCalls(calls)).toEqual([]);
+        });
     });
 
     test('lists a draft form so its donations can still be filtered', async ({page, admin, requestUtils}) => {
         const {formId, title} = await createStandaloneForm(page, admin);
         const donation = createDonation(formId);
 
-        // A form taken offline keeps its donations, and archiving a campaign takes its forms offline.
-        await requestUtils.rest({method: 'POST', path: `/wp/v2/give_forms/${formId}`, data: {status: 'draft'}});
+        await test.step('Set the form to draft', async () => {
+            // A form taken offline keeps its donations, and archiving a campaign takes its forms offline.
+            await requestUtils.rest({method: 'POST', path: `/wp/v2/give_forms/${formId}`, data: {status: 'draft'}});
+        });
 
         await visitDonations(page, admin);
         await applyFilter(page, 'Form', title, `${title} (Draft)`);
 
-        await expect(rowById(page, donation)).toBeVisible();
+        await test.step('The donation is listed', async () => {
+            await expect(rowById(page, donation)).toBeVisible();
+        });
     });
 
     test('finds a form past the first page of options by searching on the server', async ({
@@ -156,19 +175,25 @@ test.describe('Donations list', () => {
         // The list waits for a donation row before the filters are used, so a fresh install needs one.
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        // The option route pages at 20, so the 25th form is not on the first page of options.
-        const ids = wp(
-            'eval',
-            `$ids = []; for ($i = 1; $i <= 25; $i++) { $ids[] = wp_insert_post(['post_type' => 'give_forms', 'post_status' => 'publish', 'post_title' => sprintf('${prefix} %03d', $i)]); } echo implode(' ', $ids);`
-        );
+        const ids = await test.step('Create 25 forms', async () => {
+            // The option route pages at 20, so the 25th form is not on the first page of options.
+            const ids = wp(
+                'eval',
+                `$ids = []; for ($i = 1; $i <= 25; $i++) { $ids[] = wp_insert_post(['post_type' => 'give_forms', 'post_status' => 'publish', 'post_title' => sprintf('${prefix} %03d', $i)]); } echo implode(' ', $ids);`
+            );
+
+            return ids;
+        });
 
         try {
             await visitDonations(page, admin);
 
-            // Typing the name asks the server, so the form is found without loading the pages before it.
-            const filtered = page.waitForResponse((response) => response.url().includes('formId='));
-            await applyFilter(page, 'Form', `${prefix} 025`);
-            await filtered;
+            await test.step('Search the Form filter for the 25th form', async () => {
+                // Typing the name asks the server, so the form is found without loading the pages before it.
+                const filtered = page.waitForResponse((response) => response.url().includes('formId='));
+                await applyFilter(page, 'Form', `${prefix} 025`);
+                await filtered;
+            });
         } finally {
             // The forms would pile up on a developer's site and push newer forms past the filter's option cap.
             wp('post', 'delete', ...ids.split(' '), '--force');
@@ -184,12 +209,16 @@ test.describe('Donations list', () => {
         await page.setViewportSize({width: 1000, height: 800});
 
         await visitDonations(page, admin);
-        await chip(page, 'Form').click();
-        await expect(popover(page).getByRole('checkbox').first()).toBeVisible();
+        await test.step('Open the Form filter', async () => {
+            await chip(page, 'Form').click();
+            await expect(popover(page).getByRole('checkbox').first()).toBeVisible();
+        });
 
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        await test.step('The page does not scroll sideways', async () => {
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-        expect(overflow, 'The open filter should not make the page scroll sideways').toBeLessThanOrEqual(0);
+            expect(overflow, 'The open filter should not make the page scroll sideways').toBeLessThanOrEqual(0);
+        });
     });
 
     test('selects only the filtered donations for a bulk action', async ({page, admin, requestUtils}) => {
@@ -199,21 +228,27 @@ test.describe('Donations list', () => {
         const inCampaign = createDonation(campaign.formId);
 
         await visitDonations(page, admin);
-        await applyFilter(page, 'Form', title);
-        await expect(rowById(page, inCampaign)).toHaveCount(0);
+        await test.step('Filter by the standalone form', async () => {
+            await applyFilter(page, 'Form', title);
+            await expect(rowById(page, inCampaign)).toHaveCount(0);
+        });
 
-        await rowById(page, standalone).getByRole('checkbox').check();
-        await expect(selectionBar(page)).toContainText('1 item selected');
+        await test.step('Select the standalone donation', async () => {
+            await rowById(page, standalone).getByRole('checkbox').check();
+            await expect(selectionBar(page)).toContainText('1 item selected');
+        });
 
-        // The action is read, not run: the confirmation lists what it would apply to, then it is cancelled.
-        await selectionBar(page).getByRole('button', {name: 'Resend Email Receipts'}).click();
+        await test.step('Resend Email Receipts lists only the selected donation', async () => {
+            // The action is read, not run: the confirmation lists what it would apply to, then it is cancelled.
+            await selectionBar(page).getByRole('button', {name: 'Resend Email Receipts'}).click();
 
-        const dialog = page.getByRole('dialog', {name: 'Resend Email Receipts'});
-        await expect(dialog).toContainText(String(standalone));
-        await expect(dialog).not.toContainText(String(inCampaign));
+            const dialog = page.getByRole('dialog', {name: 'Resend Email Receipts'});
+            await expect(dialog).toContainText(String(standalone));
+            await expect(dialog).not.toContainText(String(inCampaign));
 
-        await dialog.getByRole('button', {name: 'Cancel'}).click();
-        await expect(selectionBar(page)).toContainText('1 item selected');
+            await dialog.getByRole('button', {name: 'Cancel'}).click();
+            await expect(selectionBar(page)).toContainText('1 item selected');
+        });
     });
 });
 
@@ -233,30 +268,39 @@ test.describe('Donations list behavior', () => {
         await visitDonations(page, admin);
         const row = rowById(page, donation);
 
-        // The menu button is always visible; the inline "Edit" shows on hover or focus, as in WordPress core.
-        await page.mouse.move(0, 0);
-        await expect(row.getByRole('button', {name: 'Actions', exact: true})).toBeVisible();
-        await expect(row.getByRole('button', {name: 'Edit', exact: true})).toHaveCount(1);
+        await test.step('The row shows its Actions menu and Edit without hovering', async () => {
+            // The menu button is always visible; the inline "Edit" shows on hover or focus, as in WordPress core.
+            await page.mouse.move(0, 0);
+            await expect(row.getByRole('button', {name: 'Actions', exact: true})).toBeVisible();
+            await expect(row.getByRole('button', {name: 'Edit', exact: true})).toHaveCount(1);
 
-        await row.getByRole('button', {name: 'Actions', exact: true}).click();
-        await expect(page.getByRole('menuitem', {name: 'Trash'})).toBeVisible();
-        await page.keyboard.press('Escape');
+            await row.getByRole('button', {name: 'Actions', exact: true}).click();
+            await expect(page.getByRole('menuitem', {name: 'Trash'})).toBeVisible();
+            await page.keyboard.press('Escape');
+        });
 
-        // A trashed donation has "Restore" in place of "Edit", and "Delete permanently" in its menu.
-        await row.getByRole('button', {name: 'Actions', exact: true}).click();
-        await page.getByRole('menuitem', {name: 'Trash'}).click();
-        await page.getByRole('dialog', {name: 'Trash donations'}).getByRole('button', {name: 'Move to trash'}).click();
-        await expect(rowById(page, donation)).toHaveCount(0);
+        await test.step('Trash the donation', async () => {
+            // A trashed donation has "Restore" in place of "Edit", and "Delete permanently" in its menu.
+            await row.getByRole('button', {name: 'Actions', exact: true}).click();
+            await page.getByRole('menuitem', {name: 'Trash'}).click();
+            await page
+                .getByRole('dialog', {name: 'Trash donations'})
+                .getByRole('button', {name: 'Move to trash'})
+                .click();
+            await expect(rowById(page, donation)).toHaveCount(0);
+        });
 
-        // Trash is a Status value that cannot be combined with another one.
-        await applyFilter(page, 'Status', 'Trash');
-        const trashed = rowById(page, donation);
-        await expect(trashed.getByRole('button', {name: 'Restore', exact: true})).toHaveCount(1);
-        await trashed.getByRole('button', {name: 'Actions', exact: true}).click();
-        await expect(page.getByRole('menuitem', {name: 'Delete permanently'})).toBeVisible();
-        await page.getByRole('menuitem', {name: 'Restore'}).click();
-        await page.getByRole('dialog', {name: 'Restore donations'}).getByRole('button', {name: 'Restore'}).click();
-        await expect(rowById(page, donation)).toHaveCount(0);
+        await test.step('Restore the donation from the Trash filter', async () => {
+            // Trash is a Status value that cannot be combined with another one.
+            await applyFilter(page, 'Status', 'Trash');
+            const trashed = rowById(page, donation);
+            await expect(trashed.getByRole('button', {name: 'Restore', exact: true})).toHaveCount(1);
+            await trashed.getByRole('button', {name: 'Actions', exact: true}).click();
+            await expect(page.getByRole('menuitem', {name: 'Delete permanently'})).toBeVisible();
+            await page.getByRole('menuitem', {name: 'Restore'}).click();
+            await page.getByRole('dialog', {name: 'Restore donations'}).getByRole('button', {name: 'Restore'}).click();
+            await expect(rowById(page, donation)).toHaveCount(0);
+        });
     });
 
     test('shows applied filters as chips and Reset clears them but keeps the sort', async ({
@@ -269,18 +313,24 @@ test.describe('Donations list behavior', () => {
         await visitDonations(page, admin);
         await sortBy(page, 'Amount', 'Sort ascending');
 
-        await applyFilter(page, 'Status', 'Completed');
-        await expect(chip(page, 'Status')).toContainText('Completed');
+        await test.step('Filter by status Completed', async () => {
+            await applyFilter(page, 'Status', 'Completed');
+            await expect(chip(page, 'Status')).toContainText('Completed');
+        });
 
-        // The list may answer Reset from its cache (it already asked for this sort without a status),
-        // so the address and the screen are checked, not a new request.
-        await listTable(page).getByRole('button', {name: 'Reset', exact: true}).click();
+        await test.step('Reset the filters', async () => {
+            // The list may answer Reset from its cache (it already asked for this sort without a status),
+            // so the address and the screen are checked, not a new request.
+            await listTable(page).getByRole('button', {name: 'Reset', exact: true}).click();
+        });
 
-        // Status is a primary filter: its chip stays, with no value.
-        await expect(chip(page, 'Status')).toHaveText('Status');
-        await expect(page).not.toHaveURL(/give-status=/);
-        await expect(page).toHaveURL(/give-orderby=amount&give-order=asc/);
-        await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
+        await test.step('The Status filter clears and the sort stays', async () => {
+            // Status is a primary filter: its chip stays, with no value.
+            await expect(chip(page, 'Status')).toHaveText('Status');
+            await expect(page).not.toHaveURL(/give-status=/);
+            await expect(page).toHaveURL(/give-orderby=amount&give-order=asc/);
+            await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
+        });
     });
 
     test('says no records match a search, and Clear filters clears it', async ({page, admin, requestUtils}) => {
@@ -290,41 +340,55 @@ test.describe('Donations list behavior', () => {
         const toggle = page.getByRole('switch', {name: 'View test donations'});
         const siteTestMode = await toggle.isChecked();
 
-        await listTable(page).getByRole('searchbox').fill('zzzzqqq');
+        await test.step('Search for text that matches nothing, then Clear filters', async () => {
+            await listTable(page).getByRole('searchbox').fill('zzzzqqq');
 
-        await expect(listTable(page)).toContainText('No donations match your search or filters.');
-        await listTable(page).getByRole('button', {name: 'Clear filters'}).click();
+            await expect(listTable(page)).toContainText('No donations match your search or filters.');
+            await listTable(page).getByRole('button', {name: 'Clear filters'}).click();
+        });
 
-        // Clear filters goes back to the screen's defaults, so test mode stays as the site has it.
-        await expect(listTable(page).getByRole('searchbox')).toHaveValue('');
-        await expect(toggle).toBeChecked({checked: siteTestMode});
-        await expect(listTable(page)).not.toContainText('No donations match your search or filters.');
+        await test.step('The search clears and test mode stays as the site has it', async () => {
+            // Clear filters goes back to the screen's defaults, so test mode stays as the site has it.
+            await expect(listTable(page).getByRole('searchbox')).toHaveValue('');
+            await expect(toggle).toBeChecked({checked: siteTestMode});
+            await expect(listTable(page)).not.toContainText('No donations match your search or filters.');
+        });
     });
 
     test('sorts on the server and names the sorted column', async ({page, admin, requestUtils}) => {
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
         await visitDonations(page, admin);
-        const sorted = page.waitForRequest((request) => request.url().includes('sortColumn=amount'));
-        await sortBy(page, 'Amount', 'Sort ascending');
-        await sorted;
+        await test.step('Sort by Amount on the server', async () => {
+            const sorted = page.waitForRequest((request) => request.url().includes('sortColumn=amount'));
+            await sortBy(page, 'Amount', 'Sort ascending');
+            await sorted;
+        });
 
-        await expect(page.locator('th[aria-sort="ascending"]')).toHaveCount(1);
-        await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
-        await expect(page.locator('[aria-label="sort"]')).toHaveCount(0);
+        await test.step('Only the Amount column is marked sorted', async () => {
+            await expect(page.locator('th[aria-sort="ascending"]')).toHaveCount(1);
+            await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
+            await expect(page.locator('[aria-label="sort"]')).toHaveCount(0);
+        });
     });
 
     test('changes the page size from the view options', async ({page, admin, requestUtils}) => {
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
         await visitDonations(page, admin);
-        await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
+        const request = await test.step('Choose 10 rows per page', async () => {
+            await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
 
-        const resized = page.waitForRequest((request) => request.url().includes('perPage=10'));
-        await page.getByRole('radio', {name: '10', exact: true}).click();
-        const request = await resized;
+            const resized = page.waitForRequest((request) => request.url().includes('perPage=10'));
+            await page.getByRole('radio', {name: '10', exact: true}).click();
+            const request = await resized;
 
-        expect(request.url()).toContain('page=1');
+            return request;
+        });
+
+        await test.step('The list goes back to page 1', async () => {
+            expect(request.url()).toContain('page=1');
+        });
     });
 
     test('shows how many rows are selected', async ({page, admin, requestUtils}) => {
@@ -333,12 +397,16 @@ test.describe('Donations list behavior', () => {
         const second = createDonation(formId);
 
         await visitDonations(page, admin);
-        await rowById(page, first).getByRole('checkbox').check();
-        await rowById(page, second).getByRole('checkbox').check();
+        await test.step('Select two donations', async () => {
+            await rowById(page, first).getByRole('checkbox').check();
+            await rowById(page, second).getByRole('checkbox').check();
+        });
 
-        await expect(selectionBar(page)).toContainText('2 items selected');
-        await expect(selectionBar(page).getByRole('button', {name: 'Trash'})).toBeVisible();
-        await expect(selectionBar(page).getByRole('button', {name: 'Restore'})).toHaveCount(0);
+        await test.step('The selection bar counts 2 and offers Trash', async () => {
+            await expect(selectionBar(page)).toContainText('2 items selected');
+            await expect(selectionBar(page).getByRole('button', {name: 'Trash'})).toBeVisible();
+            await expect(selectionBar(page).getByRole('button', {name: 'Restore'})).toHaveCount(0);
+        });
     });
 });
 
@@ -365,40 +433,49 @@ test.describe('Donations list layout', () => {
     }) => {
         await visitDonations(page, admin);
 
-        const stored = page.waitForResponse(
-            (response) => response.url().includes('list-table-layouts/donations') && isLayoutWrite(response.request())
-        );
-        await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
-        await page.getByRole('radio', {name: 'Compact', exact: true}).click();
-        await page.keyboard.press('Escape');
-        expect((await stored).ok()).toBe(true);
-        await expect(page.locator('.dataviews-view-table.has-compact-density')).toBeVisible();
+        await test.step('Switch to compact density', async () => {
+            const stored = page.waitForResponse(
+                (response) =>
+                    response.url().includes('list-table-layouts/donations') && isLayoutWrite(response.request())
+            );
+            await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
+            await page.getByRole('radio', {name: 'Compact', exact: true}).click();
+            await page.keyboard.press('Escape');
+            expect((await stored).ok()).toBe(true);
+            await expect(page.locator('.dataviews-view-table.has-compact-density')).toBeVisible();
+        });
 
-        const secondBrowser = await adminInNewBrowser(browser);
-        const samePerson = await secondBrowser.newPage();
-        await visitDonations(samePerson);
-        await expect(samePerson.locator('.dataviews-view-table.has-compact-density')).toBeVisible();
-        await secondBrowser.close();
+        await test.step('The admin in a second browser sees compact density', async () => {
+            const secondBrowser = await adminInNewBrowser(browser);
+            const samePerson = await secondBrowser.newPage();
+            await visitDonations(samePerson);
+            await expect(samePerson.locator('.dataviews-view-table.has-compact-density')).toBeVisible();
+            await secondBrowser.close();
+        });
 
-        const otherAdmin = await signInNewUser(browser, requestUtils, 'administrator');
-        await visitDonations(otherAdmin.page);
-        await expect(otherAdmin.page.locator('.dataviews-view-table')).toBeVisible();
-        await expect(otherAdmin.page.locator('.dataviews-view-table.has-compact-density')).toHaveCount(0);
-        await deleteUser(requestUtils, otherAdmin);
+        await test.step('Another admin sees the default density', async () => {
+            const otherAdmin = await signInNewUser(browser, requestUtils, 'administrator');
+            await visitDonations(otherAdmin.page);
+            await expect(otherAdmin.page.locator('.dataviews-view-table')).toBeVisible();
+            await expect(otherAdmin.page.locator('.dataviews-view-table.has-compact-density')).toHaveCount(0);
+            await deleteUser(requestUtils, otherAdmin);
+        });
     });
 
     test('shows Payment Type by default only when recurring giving is available', async ({page, admin}) => {
         await visitDonations(page, admin);
 
-        const recurring = await page.evaluate(() =>
-            Boolean(
-                (window as {GiveDonations?: {recurringDonationsEnabled?: boolean}}).GiveDonations
-                    ?.recurringDonationsEnabled
-            )
-        );
-        const header = page.locator('.dataviews-view-table thead th', {hasText: 'Payment Type'});
+        await test.step('Payment Type shows only with recurring giving', async () => {
+            const recurring = await page.evaluate(() =>
+                Boolean(
+                    (window as {GiveDonations?: {recurringDonationsEnabled?: boolean}}).GiveDonations
+                        ?.recurringDonationsEnabled
+                )
+            );
+            const header = page.locator('.dataviews-view-table thead th', {hasText: 'Payment Type'});
 
-        await expect(header).toHaveCount(recurring ? 1 : 0);
+            await expect(header).toHaveCount(recurring ? 1 : 0);
+        });
     });
 });
 
@@ -416,7 +493,9 @@ test.describe('Donations list view in the address', () => {
     test('opens a clean address in the default view', async ({page, admin}) => {
         await visitDonations(page, admin);
 
-        expect(giveParameters(page)).toEqual([]);
+        await test.step('The address has no Give parameters', async () => {
+            expect(giveParameters(page)).toEqual([]);
+        });
     });
 
     test('keeps the view on reload, with the first request already carrying it', async ({page, admin}) => {
@@ -424,43 +503,59 @@ test.describe('Donations list view in the address', () => {
         await sortBy(page, 'Amount', 'Sort ascending');
         await applyFilter(page, 'Status', 'Completed');
 
-        await expect(page).toHaveURL(/give-orderby=amount&give-order=asc/);
-        await expect(page).toHaveURL(/give-status=publish/);
+        await test.step('The address holds the sort and the filter', async () => {
+            await expect(page).toHaveURL(/give-orderby=amount&give-order=asc/);
+            await expect(page).toHaveURL(/give-status=publish/);
+        });
 
-        const firstRequest = page.waitForRequest(LIST_REQUEST);
-        await page.reload();
-        const request = await firstRequest;
+        await test.step('After a reload the first request carries the view', async () => {
+            const firstRequest = page.waitForRequest(LIST_REQUEST);
+            await page.reload();
+            const request = await firstRequest;
 
-        expect(request.url()).toContain('sortColumn=amount');
-        expect(request.url()).toContain('sortDirection=asc');
-        expect(request.url()).toContain('status=publish');
-        await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
-        await expect(chip(page, 'Status')).toContainText('Completed');
+            expect(request.url()).toContain('sortColumn=amount');
+            expect(request.url()).toContain('sortDirection=asc');
+            expect(request.url()).toContain('status=publish');
+            await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Amount');
+            await expect(chip(page, 'Status')).toContainText('Completed');
+        });
     });
 
     test('steps back and forward one change at a time without reloading the page', async ({page, admin}) => {
         await visitDonations(page, admin);
         await page.evaluate(() => Object.assign(window, {givewpSamePage: true}));
 
-        const addresses = [page.url()];
-        for (const size of ['10', '20', '50', '100', '10']) {
-            await choosePageSize(page, size);
-            await expect(page).not.toHaveURL(addresses[addresses.length - 1]);
-            addresses.push(page.url());
-        }
+        const addresses = await test.step('Change the page size five times', async () => {
+            const addresses = [page.url()];
+            for (const size of ['10', '20', '50', '100', '10']) {
+                await choosePageSize(page, size);
+                await expect(page).not.toHaveURL(addresses[addresses.length - 1]);
+                addresses.push(page.url());
+            }
 
-        for (let step = addresses.length - 2; step >= 0; step--) {
-            await page.goBack();
-            await expect(page).toHaveURL(addresses[step]);
-        }
+            return addresses;
+        });
 
-        for (let step = 1; step < addresses.length; step++) {
-            await page.goForward();
-            await expect(page).toHaveURL(addresses[step]);
-        }
+        await test.step('Step back through every change', async () => {
+            for (let step = addresses.length - 2; step >= 0; step--) {
+                await page.goBack();
+                await expect(page).toHaveURL(addresses[step]);
+            }
+        });
 
-        await expect(page).toHaveURL(/give-per-page=10/);
-        expect(await page.evaluate(() => 'givewpSamePage' in window), 'Back and forward should not reload').toBe(true);
+        await test.step('Step forward through every change', async () => {
+            for (let step = 1; step < addresses.length; step++) {
+                await page.goForward();
+                await expect(page).toHaveURL(addresses[step]);
+            }
+        });
+
+        await test.step('The page was never reloaded', async () => {
+            await expect(page).toHaveURL(/give-per-page=10/);
+            expect(await page.evaluate(() => 'givewpSamePage' in window), 'Back and forward should not reload').toBe(
+                true
+            );
+        });
     });
 
     test('writes the search to the address as give-search, and a new page opens with it', async ({
@@ -471,23 +566,31 @@ test.describe('Donations list view in the address', () => {
         await visitDonations(page, admin);
         await search(page, 'Eve');
 
-        await expect(page).toHaveURL(/[?&]give-search=Eve(&|$)/);
+        await test.step('The address holds the search', async () => {
+            await expect(page).toHaveURL(/[?&]give-search=Eve(&|$)/);
+        });
 
-        const other = await context.newPage();
-        await other.goto(page.url());
-        await expect(listRows(other).first()).toBeVisible({timeout: 15_000});
-        await expect(listTable(other).getByRole('searchbox')).toHaveValue('Eve');
-        await other.close();
+        await test.step('A new tab opens with the same search', async () => {
+            const other = await context.newPage();
+            await other.goto(page.url());
+            await expect(listRows(other).first()).toBeVisible({timeout: 15_000});
+            await expect(listTable(other).getByRole('searchbox')).toHaveValue('Eve');
+            await other.close();
+        });
     });
 
     test('keeps the search on reload of the same tab', async ({page, admin}) => {
         await visitDonations(page, admin);
         await search(page, 'Eve');
-        // The address is written just after the request leaves, so wait for it before reloading.
-        await expect(page).toHaveURL(/[?&]give-search=Eve/);
+        await test.step('The address holds the search', async () => {
+            // The address is written just after the request leaves, so wait for it before reloading.
+            await expect(page).toHaveURL(/[?&]give-search=Eve/);
+        });
 
-        await page.reload();
-        await expect(listTable(page).getByRole('searchbox')).toHaveValue('Eve');
+        await test.step('The search stays after a reload', async () => {
+            await page.reload();
+            await expect(listTable(page).getByRole('searchbox')).toHaveValue('Eve');
+        });
     });
 
     test('rewrites a legacy donor link to the prefixed parameter without a new history entry', async ({
@@ -498,15 +601,23 @@ test.describe('Donations list view in the address', () => {
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
         const {donorId} = await requestUtils.rest({path: `/givewp/v3/donations/${donationId}`});
 
-        await page.goto('/wp-admin/');
-        const historyLength = await page.evaluate(() => history.length);
+        const historyLength = await test.step('Open the dashboard', async () => {
+            await page.goto('/wp-admin/');
+            const historyLength = await page.evaluate(() => history.length);
 
-        await admin.visitAdminPage('admin.php', `page=give-payment-history&donor=${donorId}`);
-        await expect(listRows(page).first()).toBeVisible({timeout: 15_000});
+            return historyLength;
+        });
 
-        await expect(page).toHaveURL(new RegExp(`[?&]give-donor=${donorId}(&|$)`));
-        expect(new URL(page.url()).searchParams.has('donor')).toBe(false);
-        expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
+        await test.step('Open the Donations list with a legacy donor link', async () => {
+            await admin.visitAdminPage('admin.php', `page=give-payment-history&donor=${donorId}`);
+            await expect(listRows(page).first()).toBeVisible({timeout: 15_000});
+        });
+
+        await test.step('The address is rewritten without a new history entry', async () => {
+            await expect(page).toHaveURL(new RegExp(`[?&]give-donor=${donorId}(&|$)`));
+            expect(new URL(page.url()).searchParams.has('donor')).toBe(false);
+            expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
+        });
     });
 
     test('writes test mode only when it differs from the site mode', async ({page, admin}) => {
@@ -515,13 +626,17 @@ test.describe('Donations list view in the address', () => {
         const toggle = page.getByRole('switch', {name: 'View test donations'});
         const siteTestMode = await toggle.isChecked();
 
-        expect(page.url()).not.toContain('give-test-mode');
+        await test.step('Switching test mode writes it to the address', async () => {
+            expect(page.url()).not.toContain('give-test-mode');
 
-        await toggle.click();
-        await expect(page).toHaveURL(new RegExp(`give-test-mode=${siteTestMode ? '0' : '1'}`));
+            await toggle.click();
+            await expect(page).toHaveURL(new RegExp(`give-test-mode=${siteTestMode ? '0' : '1'}`));
+        });
 
-        await toggle.click();
-        await expect(page).not.toHaveURL(/give-test-mode/);
+        await test.step('Switching it back removes it', async () => {
+            await toggle.click();
+            await expect(page).not.toHaveURL(/give-test-mode/);
+        });
     });
 
     test('a user without access to the screen gets the capability error and no list requests', async ({
@@ -536,11 +651,15 @@ test.describe('Donations list view in the address', () => {
             }
         });
 
-        await subscriber.page.goto(`/wp-admin/edit.php?${DONATIONS_LIST}&give-status=publish&give-paged=2`);
+        await test.step('A subscriber gets the capability error and no list requests', async () => {
+            await subscriber.page.goto(`/wp-admin/edit.php?${DONATIONS_LIST}&give-status=publish&give-paged=2`);
 
-        await expect(subscriber.page.locator('body')).toContainText('Sorry, you are not allowed to access this page.');
-        await expect(listTable(subscriber.page)).toHaveCount(0);
-        expect(listRequests).toEqual([]);
+            await expect(subscriber.page.locator('body')).toContainText(
+                'Sorry, you are not allowed to access this page.'
+            );
+            await expect(listTable(subscriber.page)).toHaveCount(0);
+            expect(listRequests).toEqual([]);
+        });
 
         await deleteUser(requestUtils, subscriber);
     });
@@ -564,63 +683,93 @@ test.describe('Donations list filters', () => {
     });
 
     test('Status takes several values and the chip collapses past three', async ({page, admin}) => {
-        await visitList(page, admin, DONATIONS_LIST);
-        await chip(page, 'Status').click();
+        await test.step('Open the Status filter', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await chip(page, 'Status').click();
+        });
 
-        // More than four options: the fifth one shows. This retries while the popover renders.
-        await expect(popover(page).getByRole('checkbox').nth(4)).toBeVisible();
+        await test.step('Check four statuses', async () => {
+            // More than four options: the fifth one shows. This retries while the popover renders.
+            await expect(popover(page).getByRole('checkbox').nth(4)).toBeVisible();
 
-        const fourNotTrash = popover(page)
-            .locator('.givewp-options-filter-control__option')
-            .filter({hasNotText: /^Trash$/});
+            const fourNotTrash = popover(page)
+                .locator('.givewp-options-filter-control__option')
+                .filter({hasNotText: /^Trash$/});
 
-        for (let index = 0; index < 4; index++) {
-            const sent = nextListRequest(page, DONATIONS_REQUEST);
-            await fourNotTrash.nth(index).getByRole('checkbox').check();
-            await sent;
-        }
+            for (let index = 0; index < 4; index++) {
+                const sent = nextListRequest(page, DONATIONS_REQUEST);
+                await fourNotTrash.nth(index).getByRole('checkbox').check();
+                await sent;
+            }
+        });
 
-        await page.keyboard.press('Escape');
+        await test.step('The chip says 4 selected', async () => {
+            await page.keyboard.press('Escape');
 
-        await expect(chip(page, 'Status')).toHaveText('Status: 4 selected');
-        await expect(page).toHaveURL(/give-status=[a-z_-]+(,[a-z_-]+){3}(&|$)/);
+            await expect(chip(page, 'Status')).toHaveText('Status: 4 selected');
+            await expect(page).toHaveURL(/give-status=[a-z_-]+(,[a-z_-]+){3}(&|$)/);
+        });
     });
 
     test('Trash cannot be combined with another status', async ({page, admin}) => {
-        await visitList(page, admin, DONATIONS_LIST);
-        await chip(page, 'Status').click();
+        await test.step('Open the Status filter', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await chip(page, 'Status').click();
+        });
 
-        const first = popover(page)
-            .locator('.givewp-options-filter-control__option')
-            .filter({hasNotText: /^Trash$/})
-            .first()
-            .getByRole('checkbox');
-        await first.check();
+        const first = await test.step('Check a status, then Trash', async () => {
+            const first = popover(page)
+                .locator('.givewp-options-filter-control__option')
+                .filter({hasNotText: /^Trash$/})
+                .first()
+                .getByRole('checkbox');
+            await first.check();
 
-        const trashOnly = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.get('status') === 'trash');
-        await popover(page).getByRole('checkbox', {name: 'Trash', exact: true}).check();
-        await trashOnly;
+            const trashOnly = nextListRequest(
+                page,
+                DONATIONS_REQUEST,
+                (url) => url.searchParams.get('status') === 'trash'
+            );
+            await popover(page).getByRole('checkbox', {name: 'Trash', exact: true}).check();
+            await trashOnly;
 
-        await expect(first).not.toBeChecked();
-        await expect(popover(page).getByRole('checkbox', {checked: true})).toHaveCount(1);
+            return first;
+        });
+
+        await test.step('Only Trash stays checked', async () => {
+            await expect(first).not.toBeChecked();
+            await expect(popover(page).getByRole('checkbox', {checked: true})).toHaveCount(1);
+        });
     });
 
     test('"No campaign" cannot be combined with a campaign', async ({page, admin, requestUtils}) => {
         const {title} = await createCampaignWithForm(requestUtils);
 
-        await visitList(page, admin, DONATIONS_LIST);
-        await chip(page, 'Campaign').click();
-        await popover(page).getByRole('searchbox').fill(title);
+        await test.step('Open the Campaign filter and search for the campaign', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await chip(page, 'Campaign').click();
+            await searchFilterOptions(page, title);
+        });
 
-        const campaign = popover(page).getByRole('checkbox', {name: title, exact: true});
-        await campaign.check();
+        const campaign = await test.step('Check the campaign, then No campaign', async () => {
+            const campaign = popover(page).getByRole('checkbox', {name: title, exact: true});
+            await campaign.check();
 
-        const none = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.get('campaignId') === 'none');
-        await popover(page).getByRole('checkbox', {name: 'No campaign', exact: true}).check();
-        await none;
+            const none = nextListRequest(
+                page,
+                DONATIONS_REQUEST,
+                (url) => url.searchParams.get('campaignId') === 'none'
+            );
+            await popover(page).getByRole('checkbox', {name: 'No campaign', exact: true}).check();
+            await none;
 
-        await expect(campaign).not.toBeChecked();
-        await expect(popover(page).getByRole('checkbox', {checked: true})).toHaveCount(1);
+            return campaign;
+        });
+
+        await test.step('Only No campaign stays checked', async () => {
+            await expect(campaign).not.toBeChecked();
+            await expect(popover(page).getByRole('checkbox', {checked: true})).toHaveCount(1);
+        });
     });
 
     test('Donor is added from "Add filter" and found by name, with no email anywhere', async ({
@@ -638,29 +787,39 @@ test.describe('Donations list filters', () => {
             }
         });
 
-        await visitList(page, admin, DONATIONS_LIST);
-        await addFilter(page, 'Donor');
+        await test.step('Open the Donations list and add the Donor filter', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await addFilter(page, 'Donor');
+        });
 
-        const term = SEEDED_FIRST_NAME;
-        const searched = page.waitForResponse(
-            (response) => OPTIONS_REQUEST.test(response.url()) && response.url().includes('search=')
-        );
-        await popover(page).getByRole('searchbox').or(popover(page).getByRole('textbox')).first().fill(term);
-        const options = (await (await searched).json()) as {options: Array<{value: string; label: string}>};
+        await test.step('Search donors by first name', async () => {
+            const term = SEEDED_FIRST_NAME;
+            const searched = page.waitForResponse(
+                (response) => OPTIONS_REQUEST.test(response.url()) && response.url().includes('search=')
+            );
+            await popover(page).getByRole('searchbox').or(popover(page).getByRole('textbox')).first().fill(term);
+            const options = (await (await searched).json()) as {options: Array<{value: string; label: string}>};
 
-        expect(options.options.every((option) => !option.label.includes('@'))).toBe(true);
+            expect(options.options.every((option) => !option.label.includes('@'))).toBe(true);
+        });
 
-        const filtered = nextListRequest(page, DONATIONS_REQUEST, (url) =>
-            /^\d+$/.test(url.searchParams.get('donor') ?? '')
-        );
-        await popover(page).getByRole('radio').first().check();
-        const donorId = new URL((await filtered).url()).searchParams.get('donor');
+        const donorId = await test.step('Pick the first donor', async () => {
+            const filtered = nextListRequest(page, DONATIONS_REQUEST, (url) =>
+                /^\d+$/.test(url.searchParams.get('donor') ?? '')
+            );
+            await popover(page).getByRole('radio').first().check();
+            const donorId = new URL((await filtered).url()).searchParams.get('donor');
 
-        await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
 
-        await expect(page).toHaveURL(new RegExp(`give-donor=${donorId}(&|$)`));
-        await expect(chip(page, 'Donor:')).toBeVisible();
-        expect(urls.filter((url) => decodeURIComponent(url).includes('@'))).toEqual([]);
+            return donorId;
+        });
+
+        await test.step('The donor filter is applied and no email was sent', async () => {
+            await expect(page).toHaveURL(new RegExp(`give-donor=${donorId}(&|$)`));
+            await expect(chip(page, 'Donor:')).toBeVisible();
+            expect(urls.filter((url) => decodeURIComponent(url).includes('@'))).toEqual([]);
+        });
     });
 
     test('a date range from the 1st to the 15th of last month shows every donation of those days', async ({
@@ -676,63 +835,85 @@ test.describe('Donations list filters', () => {
         createDonation(formId, {mode: 'live', createdAt: `${dayOfLastMonth(5)} 12:00:00`});
         createDonation(formId, {mode: 'live', createdAt: `${dayOfLastMonth(16)} 00:30:00`});
 
-        const live = await allRecords<V3Donation>(requestUtils, '/givewp/v3/donations', {
-            mode: 'live',
-            status: 'any',
-            anonymousDonations: 'include',
+        const expected = await test.step('Count the expected donations over the REST API', async () => {
+            const live = await allRecords<V3Donation>(requestUtils, '/givewp/v3/donations', {
+                mode: 'live',
+                status: 'any',
+                anonymousDonations: 'include',
+            });
+            // The list leaves trashed donations out unless Trash is chosen. `createdAt` is the site's
+            // local time, as is `post_date`, which the list compares with the chosen days; both sides use
+            // the same day strings, so the browser's time zone does not change the result.
+            const expected = live.filter(
+                (donation) =>
+                    donation.status !== 'trash' &&
+                    donation.createdAt.slice(0, 10) >= start &&
+                    donation.createdAt.slice(0, 10) <= end
+            ).length;
+
+            return expected;
         });
-        // The list leaves trashed donations out unless Trash is chosen. `createdAt` is the site's
-        // local time, as is `post_date`, which the list compares with the chosen days; both sides use
-        // the same day strings, so the browser's time zone does not change the result.
-        const expected = live.filter(
-            (donation) =>
-                donation.status !== 'trash' &&
-                donation.createdAt.slice(0, 10) >= start &&
-                donation.createdAt.slice(0, 10) <= end
-        ).length;
 
-        await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=0`);
-        await setTestMode(page, false);
-        await addFilter(page, 'Donation date');
+        await test.step('Open the Donations list and enter the date range', async () => {
+            await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=0`);
+            await setTestMode(page, false);
+            await addFilter(page, 'Donation date');
 
-        await popover(page).getByLabel('Start date').fill(start);
-        await popover(page).getByLabel('End date').fill(end);
+            await popover(page).getByLabel('Start date').fill(start);
+            await popover(page).getByLabel('End date').fill(end);
+        });
 
-        const ranged = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.has('start'));
-        // The rows come first and the total from its own request.
-        const counted = nextListRequest(page, DONATIONS_COUNT_REQUEST, (url) => url.searchParams.has('start'));
-        await popover(page).getByRole('button', {name: 'Apply'}).click();
-        const response = await ranged;
-        const url = new URL(response.url());
+        await test.step('Apply the range and the count matches', async () => {
+            const ranged = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.has('start'));
+            // The rows come first and the total from its own request.
+            const counted = nextListRequest(page, DONATIONS_COUNT_REQUEST, (url) => url.searchParams.has('start'));
+            await popover(page).getByRole('button', {name: 'Apply'}).click();
+            const response = await ranged;
+            const url = new URL(response.url());
 
-        expect(url.searchParams.get('start')).toBe(`${start}T00:00:00`);
-        expect(url.searchParams.get('end')).toBe(`${end}T23:59:59`);
-        expect(expected).toBeGreaterThanOrEqual(1);
-        expect(Number(((await (await counted).json()) as {totalItems: number | string}).totalItems)).toBe(expected);
-        await expect(page).toHaveURL(new RegExp(`give-date=${start}_${end}(&|$)`));
+            expect(url.searchParams.get('start')).toBe(`${start}T00:00:00`);
+            expect(url.searchParams.get('end')).toBe(`${end}T23:59:59`);
+            expect(expected).toBeGreaterThanOrEqual(1);
+            expect(Number(((await (await counted).json()) as {totalItems: number | string}).totalItems)).toBe(expected);
+            await expect(page).toHaveURL(new RegExp(`give-date=${start}_${end}(&|$)`));
+        });
     });
 
     test('"Last 30 days" shows as the date chip', async ({page, admin}) => {
-        await visitList(page, admin, DONATIONS_LIST);
-        await addFilter(page, 'Donation date');
+        await test.step('Add the Donation date filter', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await addFilter(page, 'Donation date');
+        });
 
-        const sent = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.has('start'));
-        await popover(page).getByRole('button', {name: 'Last 30 days'}).click();
-        await sent;
+        await test.step('Choose Last 30 days', async () => {
+            const sent = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.has('start'));
+            await popover(page).getByRole('button', {name: 'Last 30 days'}).click();
+            await sent;
+        });
 
-        await expect(chip(page, 'Donation date')).toHaveText('Donation date: Last 30 days');
-        await expect(page).toHaveURL(/give-date=30(&|$)/);
+        await test.step('The chip says Last 30 days', async () => {
+            await expect(chip(page, 'Donation date')).toHaveText('Donation date: Last 30 days');
+            await expect(page).toHaveURL(/give-date=30(&|$)/);
+        });
     });
 
     test('an end date before the start date is explained and cannot be applied', async ({page, admin}) => {
-        await visitList(page, admin, DONATIONS_LIST);
-        await addFilter(page, 'Donation date');
+        await test.step('Add the Donation date filter', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
+            await addFilter(page, 'Donation date');
+        });
 
-        await popover(page).getByLabel('Start date').fill(dayOfLastMonth(15));
-        await popover(page).getByLabel('End date').fill(dayOfLastMonth(1));
+        await test.step('Enter an end date before the start date', async () => {
+            await popover(page).getByLabel('Start date').fill(dayOfLastMonth(15));
+            await popover(page).getByLabel('End date').fill(dayOfLastMonth(1));
+        });
 
-        await expect(popover(page).getByRole('alert')).toHaveText('The end date must be on or after the start date.');
-        await expect(popover(page).getByRole('button', {name: 'Apply'})).toBeDisabled();
+        await test.step('An error explains it and Apply is disabled', async () => {
+            await expect(popover(page).getByRole('alert')).toHaveText(
+                'The end date must be on or after the start date.'
+            );
+            await expect(popover(page).getByRole('button', {name: 'Apply'})).toBeDisabled();
+        });
     });
 
     test('search matches a name from its start, not from its middle', async ({page, admin, requestUtils}) => {
@@ -740,24 +921,44 @@ test.describe('Donations list filters', () => {
         const donation = createDonation((await createCampaignWithForm(requestUtils)).formId);
         const last = SEEDED_LAST_NAME;
 
-        await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
-        await setTestMode(page, true);
+        await test.step('Open the Donations list in test mode', async () => {
+            await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
+            await setTestMode(page, true);
+        });
 
-        const search = page.getByLabel('Search donations');
-        const prefix = last.slice(0, 3);
-        const byPrefix = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.get('search') === prefix);
-        await search.fill(prefix);
-        await byPrefix;
-        await expect(rowById(page, donation)).toBeVisible();
+        const search = await test.step('Searching the start of the last name finds the donation', async () => {
+            const search = page.getByLabel('Search donations');
+            const prefix = last.slice(0, 3);
+            const byPrefix = nextListRequest(
+                page,
+                DONATIONS_REQUEST,
+                (url) => url.searchParams.get('search') === prefix
+            );
+            await search.fill(prefix);
+            await byPrefix;
+            await expect(rowById(page, donation)).toBeVisible();
 
-        const middle = last.slice(1, 4);
-        const byMiddle = nextListRequest(page, DONATIONS_REQUEST, (url) => url.searchParams.get('search') === middle);
-        await search.fill(middle);
-        await byMiddle;
-        await expect(rowById(page, donation)).toHaveCount(0);
+            return search;
+        });
 
-        // The search term is in the address as give-search.
-        await expect(page).toHaveURL(new RegExp(`[?&]give-search=${middle}(&|$)`));
+        const middle = await test.step('Searching the middle of the name finds nothing', async () => {
+            const middle = last.slice(1, 4);
+            const byMiddle = nextListRequest(
+                page,
+                DONATIONS_REQUEST,
+                (url) => url.searchParams.get('search') === middle
+            );
+            await search.fill(middle);
+            await byMiddle;
+            await expect(rowById(page, donation)).toHaveCount(0);
+
+            return middle;
+        });
+
+        await test.step('The address holds the search', async () => {
+            // The search term is in the address as give-search.
+            await expect(page).toHaveURL(new RegExp(`[?&]give-search=${middle}(&|$)`));
+        });
     });
 });
 
@@ -773,14 +974,18 @@ test.describe('Donations list money and dates', () => {
 
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        // The list request carries the browser's language, which the server formats money with.
-        const request = page.waitForRequest(DONATIONS_REQUEST);
-        await visitList(page, admin, DONATIONS_LIST);
-        expect(new URL((await request).url()).searchParams.get('locale')).toBe('pt-BR');
+        await test.step('Open the Donations list', async () => {
+            // The list request carries the browser's language, which the server formats money with.
+            const request = page.waitForRequest(DONATIONS_REQUEST);
+            await visitList(page, admin, DONATIONS_LIST);
+            expect(new URL((await request).url()).searchParams.get('locale')).toBe('pt-BR');
+        });
 
-        const donation = rowById(page, donationId);
-        await expectCell(donation, 'Amount', MONEY_PT_BR);
-        await expectCell(donation, 'Date', DATE_TIME);
+        await test.step('Amount and Date use the browser and site formats', async () => {
+            const donation = rowById(page, donationId);
+            await expectCell(donation, 'Amount', MONEY_PT_BR);
+            await expectCell(donation, 'Date', DATE_TIME);
+        });
     });
 });
 
@@ -793,19 +998,23 @@ test.describe('Donations list row links', () => {
 
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        // The seeded donation is a test one, so ask for test mode whatever the site's mode is.
-        await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
+        await test.step('Open the Donations list in test mode', async () => {
+            // The seeded donation is a test one, so ask for test mode whatever the site's mode is.
+            await visitList(page, admin, `${DONATIONS_LIST}&give-test-mode=1`);
+        });
 
-        const donation = rowById(page, donationId);
-        await expectCell(donation, 'Amount', MONEY);
-        // The first cell after the checkbox is the amount.
-        await expect(donation.locator('td').nth(1).getByRole('link')).toHaveAttribute(
-            'href',
-            new RegExp(`page=give-payment-history&id=${donationId}$`)
-        );
-        await expect(
-            donation.getByRole('link', {name: `${SEEDED_FIRST_NAME} ${SEEDED_LAST_NAME}`})
-        ).toHaveAttribute('href', /page=give-donors&view=overview&id=\d+$/);
+        await test.step('The amount opens the donation and the donor name opens the donor', async () => {
+            const donation = rowById(page, donationId);
+            await expectCell(donation, 'Amount', MONEY);
+            // The first cell after the checkbox is the amount.
+            await expect(donation.locator('td').nth(1).getByRole('link')).toHaveAttribute(
+                'href',
+                new RegExp(`page=give-payment-history&id=${donationId}$`)
+            );
+            await expect(
+                donation.getByRole('link', {name: `${SEEDED_FIRST_NAME} ${SEEDED_LAST_NAME}`})
+            ).toHaveAttribute('href', /page=give-donors&view=overview&id=\d+$/);
+        });
     });
 });
 
@@ -843,22 +1052,26 @@ test.describe('Donations list notices', () => {
 
         const texts: string[] = [];
 
-        for (let load = 0; load < 5; load++) {
-            await visitList(page, admin, DONATIONS_LIST);
+        await test.step('Load the list five times and check the tip each time', async () => {
+            for (let load = 0; load < 5; load++) {
+                await visitList(page, admin, DONATIONS_LIST);
 
-            const tip = page.getByRole('group', {name: 'Pro tip'});
-            await expect(tip).toBeVisible();
-            texts.push(await tip.innerText());
+                const tip = page.getByRole('group', {name: 'Pro tip'});
+                await expect(tip).toBeVisible();
+                texts.push(await tip.innerText());
 
-            // Above the table, never a row of it.
-            const tipBox = await tip.boundingBox();
-            expect(tipBox!.y + tipBox!.height).toBeLessThanOrEqual(await topOf(listRows(page).first()));
-            await expect(listTable(page).locator('.dataviews-view-table tbody').getByRole('group')).toHaveCount(0);
-            await expect(listRows(page).first().locator('.idBadge')).toHaveCount(1);
-        }
+                // Above the table, never a row of it.
+                const tipBox = await tip.boundingBox();
+                expect(tipBox!.y + tipBox!.height).toBeLessThanOrEqual(await topOf(listRows(page).first()));
+                await expect(listTable(page).locator('.dataviews-view-table tbody').getByRole('group')).toHaveCount(0);
+                await expect(listRows(page).first().locator('.idBadge')).toHaveCount(1);
+            }
+        });
 
-        // One tip a day: every load shows the same one.
-        expect(new Set(texts).size).toBe(1);
+        await test.step('Every load shows the same tip', async () => {
+            // One tip a day: every load shows the same one.
+            expect(new Set(texts).size).toBe(1);
+        });
     });
 });
 
@@ -872,23 +1085,29 @@ test.describe('Donations list stat tiles', () => {
     test('tiles stay mounted, filter and show their pressed state', async ({page, admin, requestUtils}) => {
         const donationId = createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        await visitList(page, admin, DONATIONS_LIST);
+        const {tiles, firstTile} = await test.step('Open the Donations list', async () => {
+            await visitList(page, admin, DONATIONS_LIST);
 
-        const tiles = page.getByRole('region', {name: 'Donations statistics'});
-        await expect(tiles.locator('.givewp-stat-tile__value').first()).toBeVisible();
-        const firstTile = await tiles.locator('.givewp-stat-tile').first().elementHandle();
+            const tiles = page.getByRole('region', {name: 'Donations statistics'});
+            await expect(tiles.locator('.givewp-stat-tile__value').first()).toBeVisible();
+            const firstTile = await tiles.locator('.givewp-stat-tile').first().elementHandle();
 
-        // A bulk action reloads the list and the numbers; the tiles must not unmount meanwhile.
-        await rowById(page, donationId).getByRole('checkbox').check();
-        await selectionBar(page).getByRole('button', {name: 'Set status'}).click();
-        const dialog = page.getByRole('dialog', {name: 'Set status'});
-        await dialog.getByLabel('Status').selectOption({label: 'Pending'});
-        const reloaded = page.waitForResponse(/give-api\/v2\/admin\/donations\/stats/);
-        await dialog.getByRole('button', {name: 'Set status'}).click();
-        await reloaded;
+            return {tiles, firstTile};
+        });
 
-        expect(await firstTile!.evaluate((element) => element.isConnected)).toBe(true);
-        await expect(tiles.locator('.givewp-skeleton')).toHaveCount(0);
+        await test.step('Set the donation to Pending and the tiles stay mounted', async () => {
+            // A bulk action reloads the list and the numbers; the tiles must not unmount meanwhile.
+            await rowById(page, donationId).getByRole('checkbox').check();
+            await selectionBar(page).getByRole('button', {name: 'Set status'}).click();
+            const dialog = page.getByRole('dialog', {name: 'Set status'});
+            await dialog.getByLabel('Status').selectOption({label: 'Pending'});
+            const reloaded = page.waitForResponse(/give-api\/v2\/admin\/donations\/stats/);
+            await dialog.getByRole('button', {name: 'Set status'}).click();
+            await reloaded;
+
+            expect(await firstTile!.evaluate((element) => element.isConnected)).toBe(true);
+            await expect(tiles.locator('.givewp-skeleton')).toHaveCount(0);
+        });
 
         const recurring = await page.evaluate(() =>
             Boolean(
@@ -910,12 +1129,14 @@ test.describe('Donations list stat tiles', () => {
             return;
         }
 
-        const oneTime = tiles.getByRole('button', {name: /One-Time Donations/});
-        await expect(oneTime).toHaveAttribute('aria-pressed', 'false');
-        await oneTime.click();
+        await test.step('The One-Time tile filters the list and shows as pressed', async () => {
+            const oneTime = tiles.getByRole('button', {name: /One-Time Donations/});
+            await expect(oneTime).toHaveAttribute('aria-pressed', 'false');
+            await oneTime.click();
 
-        await expect(oneTime).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.getByRole('group', {name: 'Filters'})).toContainText('Donation type: One-time');
+            await expect(oneTime).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.getByRole('group', {name: 'Filters'})).toContainText('Donation type: One-time');
+        });
     });
 });
 
@@ -929,37 +1150,43 @@ test.describe('Donations list on narrow screens', () => {
     }) => {
         createDonation((await createCampaignWithForm(requestUtils)).formId);
 
-        await expectStacksOnNarrowScreens(page, admin, requestUtils, {
-            query: DONATIONS_LIST,
-            key: 'donations',
-            hasRecords: true,
+        await test.step('The list stacks as cards at 782 px and 375 px', async () => {
+            await expectStacksOnNarrowScreens(page, admin, requestUtils, {
+                query: DONATIONS_LIST,
+                key: 'donations',
+                hasRecords: true,
+            });
         });
 
-        // The stacking order, on the screen that has every part: title, test-mode switch, tiles,
-        // notices, toolbar, then the cards.
-        await page.setViewportSize({width: 782, height: 900});
-        await admin.visitAdminPage('edit.php', DONATIONS_LIST);
-        await expect(listTable(page).locator('.dataviews-view-grid')).toBeVisible({timeout: 20_000});
+        await test.step('Open the Donations list at 782 px', async () => {
+            // The stacking order, on the screen that has every part: title, test-mode switch, tiles,
+            // notices, toolbar, then the cards.
+            await page.setViewportSize({width: 782, height: 900});
+            await admin.visitAdminPage('edit.php', DONATIONS_LIST);
+            await expect(listTable(page).locator('.dataviews-view-grid')).toBeVisible({timeout: 20_000});
+        });
 
-        const parts = [
-            page.getByRole('heading', {level: 1, name: 'Donations'}),
-            page.getByRole('switch'),
-            page.getByRole('region', {name: 'Donations statistics'}),
-            page.locator('.givewp-list-table-notice-area'),
-            page.getByRole('group', {name: 'Filters'}),
-            listTable(page).locator('.dataviews-view-grid'),
-        ];
-        const tops: number[] = [];
+        await test.step('The parts stack in order', async () => {
+            const parts = [
+                page.getByRole('heading', {level: 1, name: 'Donations'}),
+                page.getByRole('switch'),
+                page.getByRole('region', {name: 'Donations statistics'}),
+                page.locator('.givewp-list-table-notice-area'),
+                page.getByRole('group', {name: 'Filters'}),
+                listTable(page).locator('.dataviews-view-grid'),
+            ];
+            const tops: number[] = [];
 
-        for (const part of parts) {
-            // The notice area is always in the page and is hidden while it has nothing to show, for
-            // example when every recommendation is dismissed because its add-on is active.
-            if (await part.first().isVisible()) {
-                tops.push(await topOf(part.first()));
+            for (const part of parts) {
+                // The notice area is always in the page and is hidden while it has nothing to show, for
+                // example when every recommendation is dismissed because its add-on is active.
+                if (await part.first().isVisible()) {
+                    tops.push(await topOf(part.first()));
+                }
             }
-        }
 
-        expect(tops).toEqual([...tops].sort((a, b) => a - b));
+            expect(tops).toEqual([...tops].sort((a, b) => a - b));
+        });
     });
 });
 
@@ -971,20 +1198,26 @@ test.describe('Donations list legacy view', () => {
     });
 
     test('Switch to Legacy View lives in the view menu', async ({page, admin, requestUtils}) => {
-        await resetLayout(requestUtils, 'donations');
-        await visitList(page, admin, DONATIONS_LIST);
+        await test.step('Open the Donations list', async () => {
+            await resetLayout(requestUtils, 'donations');
+            await visitList(page, admin, DONATIONS_LIST);
+        });
 
-        // Not in the page header any more.
-        await expect(
-            page.locator('.wrap header, [class*="pageHeader"]').getByText('Switch to Legacy View')
-        ).toHaveCount(0);
+        await test.step('The page header has no Switch to Legacy View', async () => {
+            // Not in the page header any more.
+            await expect(
+                page.locator('.wrap header, [class*="pageHeader"]').getByText('Switch to Legacy View')
+            ).toHaveCount(0);
+        });
 
-        await listTable(page).getByRole('button', {name: 'More view options'}).click();
-        const item = page.getByRole('menuitem', {name: 'Switch to the legacy donations table view'});
-        await expect(item).toBeVisible();
+        await test.step('Switch to the legacy view from the view menu', async () => {
+            await listTable(page).getByRole('button', {name: 'More view options'}).click();
+            const item = page.getByRole('menuitem', {name: 'Switch to the legacy donations table view'});
+            await expect(item).toBeVisible();
 
-        await Promise.all([page.waitForEvent('load'), item.click()]);
-        await expect(listTable(page)).toHaveCount(0);
+            await Promise.all([page.waitForEvent('load'), item.click()]);
+            await expect(listTable(page)).toHaveCount(0);
+        });
     });
 });
 
@@ -992,22 +1225,26 @@ test.describe('Donations list legacy view', () => {
  * Opens the list and waits for its rows, so the filters are mounted by the time a test uses them.
  */
 async function visitDonations(page: Page, admin?): Promise<void> {
-    if (admin) {
-        await admin.visitAdminPage('edit.php', DONATIONS_LIST);
-    } else {
-        await page.goto(`/wp-admin/edit.php?${DONATIONS_LIST}`);
-    }
-    await expect(page.getByRole('heading', {level: 1, name: 'Donations'})).toBeVisible({timeout: 15_000});
-    await expect(listRows(page).first()).toBeVisible({timeout: 15_000});
+    await test.step('Open the Donations list', async () => {
+        if (admin) {
+            await admin.visitAdminPage('edit.php', DONATIONS_LIST);
+        } else {
+            await page.goto(`/wp-admin/edit.php?${DONATIONS_LIST}`);
+        }
+        await expect(page.getByRole('heading', {level: 1, name: 'Donations'})).toBeVisible({timeout: 15_000});
+        await expect(listRows(page).first()).toBeVisible({timeout: 15_000});
+    });
 }
 
 /**
  * Sorts by a column through its header menu.
  */
 async function sortBy(page: Page, column: string, direction: 'Sort ascending' | 'Sort descending'): Promise<void> {
-    await page.locator('.dataviews-view-table thead th', {hasText: column}).getByRole('button').first().click();
-    await page.getByRole('menuitemradio', {name: direction}).click();
-    await page.keyboard.press('Escape');
+    await test.step(`Sort by ${column}, ${direction === 'Sort ascending' ? 'ascending' : 'descending'}`, async () => {
+        await page.locator('.dataviews-view-table thead th', {hasText: column}).getByRole('button').first().click();
+        await page.getByRole('menuitemradio', {name: direction}).click();
+        await page.keyboard.press('Escape');
+    });
 }
 
 /**
@@ -1018,15 +1255,19 @@ function giveParameters(page: Page): string[] {
 }
 
 async function search(page: Page, term: string): Promise<void> {
-    const searched = page.waitForRequest(
-        (request) => LIST_REQUEST.test(request.url()) && request.url().includes(`search=${term}`)
-    );
-    await listTable(page).getByRole('searchbox').fill(term);
-    await searched;
+    await test.step(`Search for ${term}`, async () => {
+        const searched = page.waitForRequest(
+            (request) => LIST_REQUEST.test(request.url()) && request.url().includes(`search=${term}`)
+        );
+        await listTable(page).getByRole('searchbox').fill(term);
+        await searched;
+    });
 }
 
 async function choosePageSize(page: Page, size: string): Promise<void> {
-    await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
-    await page.getByRole('radio', {name: size, exact: true}).click();
-    await page.keyboard.press('Escape');
+    await test.step(`Show ${size} rows per page`, async () => {
+        await listTable(page).getByRole('button', {name: 'View options', exact: true}).click();
+        await page.getByRole('radio', {name: size, exact: true}).click();
+        await page.keyboard.press('Escape');
+    });
 }

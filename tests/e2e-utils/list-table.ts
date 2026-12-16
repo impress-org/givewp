@@ -78,6 +78,24 @@ export async function addFilter(page: Page, label: string): Promise<void> {
 }
 
 /**
+ * Types `search` into the open popover's search box and waits for the server's options for it.
+ *
+ * The popover lists the first page of options while the search waits out its debounce, then
+ * replaces them with the answer. An option picked from the first list would lose focus when that
+ * happens, and Escape would then no longer reach the popover.
+ */
+export async function searchFilterOptions(page: Page, search: string): Promise<void> {
+    const searched = page.waitForResponse(
+        (response) =>
+            /list-table-filter-options/.test(response.url()) &&
+            new URL(response.url()).searchParams.get('search') === search
+    );
+
+    await popover(page).getByRole('searchbox').fill(search);
+    await searched;
+}
+
+/**
  * Applies a filter through the filter bar: opens its chip (or adds it from "Add filter"), types
  * `search` into the popover's search box when it has one (campaign, form and donor options are
  * searched on the server), and picks the option reading `label`.
@@ -88,26 +106,29 @@ export async function applyFilter(
     search: string,
     label: string | RegExp = search
 ): Promise<void> {
-    const filterChip = chip(page, filter);
+    return test.step(`Filter by ${filter}: ${typeof label === 'string' ? label : search}`, async () => {
+        const filterChip = chip(page, filter);
 
-    if (await filterChip.isVisible()) {
-        await filterChip.click();
-        await expect(popover(page)).toBeVisible();
-    } else {
-        await addFilter(page, filter);
-    }
+        if (await filterChip.isVisible()) {
+            await filterChip.click();
+            await expect(popover(page)).toBeVisible();
+        } else {
+            await addFilter(page, filter);
+        }
 
-    const searchBox = popover(page).getByRole('searchbox');
+        if (await popover(page).getByRole('searchbox').isVisible()) {
+            await searchFilterOptions(page, search);
+        }
 
-    if (await searchBox.isVisible()) {
-        await searchBox.fill(search);
-    }
+        const name = typeof label === 'string' ? {name: label, exact: true} : {name: label};
+        const option = popover(page).getByRole('checkbox', name).or(popover(page).getByRole('radio', name));
 
-    const name = typeof label === 'string' ? {name: label, exact: true} : {name: label};
-    const option = popover(page).getByRole('checkbox', name).or(popover(page).getByRole('radio', name));
+        await option.first().check();
+        await page.keyboard.press('Escape');
 
-    await option.first().check();
-    await page.keyboard.press('Escape');
+        // The popover stays mounted while it animates closed, so opening the next chip at once would find two.
+        await expect(popover(page)).toHaveCount(0);
+    });
 }
 
 /**
@@ -123,17 +144,19 @@ export function selectionBar(page: Page): Locator {
  * the check fails on that alert.
  */
 export async function expectListMounts(page: Page, admin: Admin, query: string, heading: string): Promise<void> {
-    const pageErrors: string[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
+    return test.step(`The ${heading} list loads`, async () => {
+        const pageErrors: string[] = [];
+        page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await admin.visitAdminPage('edit.php', query);
+        await admin.visitAdminPage('edit.php', query);
 
-    await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible({timeout: 15_000});
-    await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
-        timeout: 15_000,
+        await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible({timeout: 15_000});
+        await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
+            timeout: 15_000,
+        });
+        await expect(listTable(page).getByRole('alert')).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
     });
-    await expect(listTable(page).getByRole('alert')).toHaveCount(0);
-    expect(pageErrors).toEqual([]);
 }
 
 /**
@@ -158,13 +181,20 @@ export function expectNoBrowserDialogs(): void {
 }
 
 /**
- * Opens a list screen and waits for its table or its empty state.
+ * Opens a list screen and waits for its table or its empty state, and for the count request the
+ * list sends beside its rows, so a check that follows sees everything the screen asked the server for.
  */
 export async function visitList(page: Page, admin: Admin, query: string): Promise<void> {
+    // The route's path, or the same path in an encoded rest_route parameter.
+    const count = page.waitForResponse((response) => /(?:\/|%2F)count(?:[?&]|$)/i.test(response.url()), {
+        timeout: 20_000,
+    });
+
     await admin.visitAdminPage('edit.php', query);
     await expect(listTable(page).locator('.dataviews-view-table, .dataviews-no-results').first()).toBeVisible({
         timeout: 20_000,
     });
+    await count;
 }
 
 /**
