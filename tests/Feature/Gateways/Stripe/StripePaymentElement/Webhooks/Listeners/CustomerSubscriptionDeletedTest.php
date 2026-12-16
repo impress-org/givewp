@@ -78,6 +78,20 @@ class CustomerSubscriptionDeletedTest extends TestCase
      *
      * @throws Exception
      */
+    public function testShouldCancelPendingSubscriptionWhoseOnlyPaymentFailed()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::PENDING(), 1);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCancelled());
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
     public function testShouldKeepCancelledSubscriptionCancelled()
     {
         $subscription = $this->createSubscription(SubscriptionStatus::CANCELLED(), 1);

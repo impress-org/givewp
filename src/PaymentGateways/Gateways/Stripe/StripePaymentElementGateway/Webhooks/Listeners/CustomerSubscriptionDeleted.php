@@ -64,9 +64,10 @@ class CustomerSubscriptionDeleted
         /*
          * Give cancels the Stripe subscription itself once the last installment is paid, so a
          * subscription with every installment paid is completed. Any other subscription was ended
-         * in Stripe, from the dashboard or after its payment retries failed.
+         * in Stripe, from the dashboard or after its payment retries failed. A pending subscription
+         * has no successful payment yet, so its unpaid first donation does not count as one.
          */
-        if ($subscription->shouldEndSubscription()) {
+        if (!$subscription->status->isPending() && $subscription->shouldEndSubscription()) {
             (new UpdateSubscriptionStatus())($subscription, SubscriptionStatus::COMPLETED());
         } else {
             (new UpdateSubscriptionStatus())(
