@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where confirmation dialogs on the subscription, donation,
+  donor and campaign details screens opened twice, one on top of the other
+timestamp: 2026-12-16T18:46:00.000Z
