@@ -2,9 +2,10 @@ import {expect, test} from '@wordpress/e2e-test-utils-playwright';
 import {wp} from './wp-cli';
 
 /**
- * Reads the emails the site sent, which `mail-catcher.php` keeps in an option instead of sending.
+ * Reads the emails the site sent, which `mu-plugins/givewp-e2e-mail-catcher.php` keeps in an option
+ * instead of sending.
  *
- * `.wp-env.json` maps that file into the E2E site's mu-plugins. A site without it has nowhere to
+ * `.wp-env.json` maps that folder over the E2E site's mu-plugins. A site without it has nowhere to
  * read email from, so the tests that need it skip rather than fail.
  */
 
@@ -16,7 +17,7 @@ export type Mail = {to: string[]; subject: string; message: string};
 export function skipUnlessMailIsCaught(): void {
     test.skip(
         wp('eval', "echo (int) defined('GIVEWP_E2E_MAIL_CATCHER');") !== '1',
-        'This site does not catch email: tests/e2e-utils/mail-catcher.php is not in its mu-plugins.'
+        'This site does not catch email: tests/e2e-utils/mu-plugins/givewp-e2e-mail-catcher.php is not in its mu-plugins.'
     );
 }
 
