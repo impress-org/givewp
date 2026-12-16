@@ -7,7 +7,7 @@ import {execFileSync} from 'child_process';
  * Some fixtures have no REST route: a legacy (v2) donation form is a post with protected meta, and
  * Give's settings are one option nobody exposes. WP-CLI is what wp-env offers for those, and it
  * talks to the environment `npm run env:start` created here - not to whatever `WP_BASE_URL` points
- * at. `WP_ENV_CONFIG` names another wp-env config, such as the `.wp-env.json` give-qa writes for a
+ * at. `WP_ENV_CONFIG` names another wp-env config, such as the `.wp-env.json` give-qe writes for a
  * stack, for a run against a site this checkout did not start.
  *
  * @since 4.21.1 Read WP_ENV_CONFIG to reach a wp-env site started from another config.
