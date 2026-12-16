@@ -4,7 +4,7 @@
  * Description: Keeps every email WordPress sends in an option instead of sending it, so Playwright can read it back.
  *
  * wp-env has no mail server, so wp_mail() would fail and the email would be lost. `.wp-env.json` maps
- * this file into mu-plugins for the E2E site only; it is never part of the plugin.
+ * this folder over mu-plugins for the E2E site only; it is never part of the plugin.
  *
  * @since TBD
  */
