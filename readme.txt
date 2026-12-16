@@ -283,6 +283,8 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix - Resolved an issue where sites with older Give payment gateway add-ons, such as Moneris, logged a translation loading notice on every page
 * Fix - Resolved an issue where a Stripe subscription cancelled in Stripe, or ended by Stripe after its payments failed, showed as Completed instead of Cancelled
 * Fix - Resolved an issue where donors and admins got a subscription cancelled email when a Stripe subscription on a visual builder form finished its set number of payments
+* Fix - Resolved an issue where campaign blocks, such as the campaign goal and campaign grid, showed twice on pages that also use their shortcodes
+* Fix - Resolved an issue where confirmation dialogs on the subscription, donation, donor and campaign details screens opened twice, one on top of the other
 
 = [4.21.0.2] 2026-12-15 =
 

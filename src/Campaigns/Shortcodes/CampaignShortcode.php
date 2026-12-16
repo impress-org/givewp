@@ -33,7 +33,7 @@ class CampaignShortcode
     }
 
     /**
-     * @since TBD Enqueue the block's own script and style handles, so the files load once.
+     * @since 4.21.1 Enqueue the block's own script and style handles, so the files load once.
      * @since 4.3.0 Use info from asset.php file and set script translations
      * @since 4.2.0
      */
