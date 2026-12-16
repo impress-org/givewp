@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Resolved an issue where offline donations sent no instructions email to
+  the donor and no notice to the admin on sites that had never saved Give's
+  settings.
+timestamp: 2026-12-16T21:10:00.000Z
