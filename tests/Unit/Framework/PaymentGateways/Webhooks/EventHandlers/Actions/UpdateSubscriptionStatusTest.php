@@ -40,6 +40,29 @@ class UpdateSubscriptionStatusTest extends TestCase
     }
 
     /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldAddNoteWhenInitialDonationWasDeleted()
+    {
+        /** @var Subscription $subscription */
+        $subscription = Subscription::factory()->createWithDonation([
+            'status' => SubscriptionStatus::ACTIVE(),
+            'gatewaySubscriptionId' => 'gateway-subscription-id',
+        ]);
+
+        $subscription->initialDonation()->delete();
+
+        (new UpdateSubscriptionStatus())($subscription, SubscriptionStatus::CANCELLED(), 'Cancelled in the gateway.');
+
+        $subscription = Subscription::find($subscription->id);
+
+        $this->assertTrue($subscription->status->isCancelled());
+        $this->assertStringContainsString('Cancelled in the gateway.', $subscription->notes()->get()->content);
+    }
+
+    /**
      * @since 3.6.0
      */
     public function subscriptionStatus(): array
