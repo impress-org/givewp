@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where campaign and campaign grid blocks showed twice on
+  pages that also use their shortcodes
+timestamp: 2026-12-16T16:11:53.000Z
