@@ -11,6 +11,7 @@ import {
     waitForForm,
 } from '@givewp/e2e-utils/donation-form';
 import {skipUnlessMailIsCaught, waitForMail} from '@givewp/e2e-utils/mail';
+import {setGiveOption} from '@givewp/e2e-utils/wp-cli';
 import {uniquePerson} from '@givewp/e2e-utils/donor';
 
 /**
@@ -855,30 +856,39 @@ test.describe('V3 donation forms', () => {
         });
 
         test('an offline donation emails the donor how to pay and the admin a notice', async ({page, requestUtils}) => {
-            test.fixme(
-                true,
-                'Both offline emails default to disabled: their status is read on init -1, before the gateway list is set up on init 10'
-            );
+            /*
+             * A site that has never saved its gateway settings starts both offline emails disabled:
+             * their default is read on init -1, before the gateway list is set up on init 10. Turning
+             * them on keeps the sending checked on every build, with or without that default.
+             */
+            const restoreEmails = [
+                setGiveOption('new-offline-donation_notification', 'enabled'),
+                setGiveOption('offline-donation-instruction_notification', 'enabled'),
+            ];
 
-            const {formId, title} = await createCampaignWithForm(requestUtils);
-            // The admin's notice names the donor but not the form, so the donor gets a name of their own.
-            const {email, lastName} = uniquePerson('Offline');
+            try {
+                const {formId, title} = await createCampaignWithForm(requestUtils);
+                // The admin's notice names the donor but not the form, so the donor gets a name of their own.
+                const {email, lastName} = uniquePerson('Offline');
 
-            await donate(page, formId, email, 'Donate with Offline Donation', lastName);
-            await test.step('The receipt shows the donation as pending', async () => {
-                await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
-                    timeout: 30_000,
+                await donate(page, formId, email, 'Donate with Offline Donation', lastName);
+                await test.step('The receipt shows the donation as pending', async () => {
+                    await expect(donationForm(page).locator('.details-row--payment-status')).toContainText('Pending', {
+                        timeout: 30_000,
+                    });
                 });
-            });
 
-            await test.step('The donor gets an email on how to pay', async () => {
-                const instructions = await waitForMail(/Offline Donation Instructions$/, email);
-                expect(instructions.subject).toContain(title);
-            });
+                await test.step('The donor gets an email on how to pay', async () => {
+                    const instructions = await waitForMail(/Offline Donation Instructions$/, email);
+                    expect(instructions.subject).toContain(title);
+                });
 
-            await test.step('The admin gets a new pending donation email', async () => {
-                await waitForMail(/^New Pending Donation$/, lastName);
-            });
+                await test.step('The admin gets a new pending donation email', async () => {
+                    await waitForMail(/^New Pending Donation$/, lastName);
+                });
+            } finally {
+                restoreEmails.reverse().forEach((restore) => restore());
+            }
         });
     });
 });

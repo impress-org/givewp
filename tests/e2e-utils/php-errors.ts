@@ -54,9 +54,12 @@ export function debugLogEnd(): number {
  *
  * With no add-ons active every new line counts. With add-ons (`E2E_ADDONS`) only Give's lines do:
  * those from its own files or with its own messages, so an add-on's notice stays a finding for that
- * add-on. Database errors count either way.
+ * add-on. Database errors count either way. A line matching `known`, a known issue the caller names,
+ * is left out and noted on the test.
+ *
+ * @since TBD Leave out the log lines of a known issue the caller names.
  */
-export async function expectNoGivewpErrors(admin: Admin, logEnd: number): Promise<void> {
+export async function expectNoGivewpErrors(admin: Admin, logEnd: number, known?: RegExp): Promise<void> {
     expect(await admin.getPageError(), 'The page should show no PHP error').toBeNull();
     await expect(admin.page.locator('body')).not.toContainText('WordPress database error');
 
@@ -84,12 +87,22 @@ export async function expectNoGivewpErrors(admin: Admin, logEnd: number): Promis
 
     const hasAddons = (process.env.E2E_ADDONS ?? '').trim() !== '';
     const lines = text.split('\n').filter((line) => line.trim() !== '' && !WORDPRESS_CRON_RACE.test(line));
+    const knownLines = known ? lines.filter((line) => known.test(line)) : [];
+
+    if (knownLines.length) {
+        test.info().annotations.push({
+            type: 'known issue logged',
+            description: `${knownLines.length} line(s) matching ${known}`,
+        });
+    }
+
+    const unknown = lines.filter((line) => !knownLines.includes(line));
     const counted = hasAddons
-        ? lines.filter(
+        ? unknown.filter(
               (line) =>
                   line.includes(givewpDir) || GIVEWP_MESSAGE.test(line) || line.includes('WordPress database error')
           )
-        : lines;
+        : unknown;
 
     expect(counted, 'Nothing should be logged while the page renders').toEqual([]);
 }

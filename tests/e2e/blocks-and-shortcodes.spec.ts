@@ -20,7 +20,8 @@ type Case = {
     shows: string[];
     // The REST route a block that renders in the browser fetches its records from.
     rest?: string;
-    fixme?: string;
+    // A debug.log line from a known issue, left out of the check that nothing is logged.
+    knownLog?: RegExp;
     skip?: () => string | false;
 };
 
@@ -63,8 +64,14 @@ test.describe('Blocks and shortcodes', () => {
             name: '[give_form_grid]',
             content: () => '[give_form_grid]',
             shows: ['.give-grid .give-card'],
-            // The grid loads each v3 form for its modal, and every load logs that notice.
-            fixme: 'DonationFormViewController calls ob_clean() with no buffer open and logs a PHP notice',
+            /*
+             * The grid loads each v3 form for its modal, and every load of the form view logs two
+             * known lines: ob_clean() with no output buffer open, on a server that opens none, and
+             * the print_emoji_styles() deprecation, since the view prints styles without
+             * wp_enqueue_scripts having run.
+             */
+            knownLog:
+                /ob_clean\(\): Failed to delete buffer\. No buffer to delete in \S+\/DonationFormViewController\.php|Function print_emoji_styles is <strong>deprecated<\/strong>/,
         },
         {
             name: '[give_totals]',
@@ -94,10 +101,8 @@ test.describe('Blocks and shortcodes', () => {
         },
     ];
 
-    for (const {name, content, shows, rest, fixme, skip} of cases) {
+    for (const {name, content, shows, rest, knownLog, skip} of cases) {
         test(`${name} renders`, async ({page, admin, requestUtils}) => {
-            test.fixme(Boolean(fixme), fixme);
-
             const skipReason = skip?.();
             test.skip(Boolean(skipReason), skipReason || undefined);
 
@@ -122,7 +127,7 @@ test.describe('Blocks and shortcodes', () => {
             });
 
             await test.step('No Give errors are logged', async () => {
-                await expectNoGivewpErrors(admin, logEnd);
+                await expectNoGivewpErrors(admin, logEnd, knownLog);
             });
         });
     }
