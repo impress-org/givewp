@@ -239,7 +239,7 @@ The variables:
 - `GIVE_E2E_PAYPAL_BUYER_EMAIL` and `GIVE_E2E_PAYPAL_BUYER_PASSWORD`: a PayPal sandbox personal
   account, which the PayPal button test logs in with at PayPal.
 
-Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qa
+Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qe
 site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
 
 1. Copy `.env.e2e.example` to `.env.e2e` at the repository root and fill it in. It is gitignored,
@@ -247,11 +247,11 @@ site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside
    wins over the file.
 2. Export them in your shell. Keys typed on a command line stay in your shell history, so prefer an
    env file your shell loads, such as `set -a; . ~/give-e2e.env; set +a`, kept out of the repository.
-3. On the Give team, the values live in the 1Password vault `Give QA sandboxes`, and give-qa's
+3. On the Give team, the values live in the 1Password vault `Give QA sandboxes`, and give-qe's
    `sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in:
 
    ```bash
-   op run --env-file <give-qa>/sandbox.env.tpl -- npm run test:e2e:stripe
+   op run --env-file <give-qe>/sandbox.env.tpl -- npm run test:e2e:stripe
    ```
 
 The helpers refuse live keys, and refuse to send a secret key to a processor with
@@ -517,7 +517,7 @@ any error, with no baseline.
 
 ### Using the helpers outside this suite
 
-`@givewp/e2e-utils` is a package so add-on repositories and give-qa can drive a Give site with
+`@givewp/e2e-utils` is a package so add-on repositories and give-qe can drive a Give site with
 the same fixtures and steps core uses, instead of copying them. It is not published to npm yet.
 Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks out Give, copies the
 add-on's specs into its `tests/e2e/`, and runs them with core's Playwright config, so they import
@@ -533,13 +533,13 @@ proxy. A caller that needs plain HTTP sets the workflow's `https` input to `fals
 
 Three environment variables point the helpers at a site other than the one core's `.wp-env.json`
 starts: `WP_BASE_URL` for the browser and REST calls, `WP_ENV_CONFIG` for the wp-env config WP-CLI
-fixtures run through (give-qa writes one per stack, in `.sites/<stack>/.wp-env.json`; its port is
+fixtures run through (give-qe writes one per stack, in `.sites/<stack>/.wp-env.json`; its port is
 used when `WP_BASE_URL` is not set), and `STORAGE_STATE_PATH` for the saved login.
 
 ## Add-on smoke tests in CI
 
 `.github/workflows/tests-e2e.yml` installs the latest GitHub release of add-ons from the catalog in
-the private `impress-org/give-qa` repository next to core before starting wp-env, so the whole
+the private `impress-org/give-qe` repository next to core before starting wp-env, so the whole
 Playwright suite runs with them active. Pull requests and pushes install the add-ons the catalog
 marks `tier: pr`. A nightly run on develop installs every add-on CI can install, in one job per kind
 (feature, gateway, integration), so a red job names a smaller set to look through. Legacy add-ons
@@ -601,7 +601,7 @@ wrapped in one directory, so it unzips straight into `addons/`. That skips the p
 actually run.
 
 The asset and the directory are usually the repository name, but not always:
-`give-authorize-gateway` ships `give-authorize-net.zip`. give-qa's `fetch` command reads the asset
+`give-authorize-gateway` ships `give-authorize-net.zip`. give-qe's `fetch` command reads the asset
 name from the catalog, also installs any wordpress.org plugin the add-on needs (WooCommerce for the
 upsells add-on), and prints the directory each zip unpacked to. The workflow uses that output
 rather than assuming names.
@@ -610,21 +610,21 @@ rather than assuming names.
 core plus each unpacked add-on. Core goes in through a symlink named `give`, because an add-on that
 declares `Requires Plugins: give` will not activate next to a folder named anything else. wp-env
 activates every plugin it names but exits 0 when one fails, so the job activates them again after
-it starts and fails naming the plugin. The override maps give-qa's mu-plugins, which keep
+it starts and fails naming the plugin. The override maps give-qe's mu-plugins, which keep
 WooCommerce's setup wizard redirect from swallowing the next WP-CLI command, and raises
 `WP_MEMORY_LIMIT` to 256M, what most hosts give a site, since a dozen add-ons with WooCommerce run
 out of wp-env's 128M. The override also turns `WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation
 notice printed into a REST response breaks its JSON and with it every spec, which is a finding for
 the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 
-`addons/` is gitignored too, so reproducing a CI failure locally takes a give-qa checkout:
+`addons/` is gitignored too, so reproducing a CI failure locally takes a give-qe checkout:
 
 ```sh
-GIVE_QA=../give-qa   # a clone of impress-org/give-qa, after npm install
-ADDONS=$(node $GIVE_QA/bin/give-qa.ts addons --tier pr)   # or --kind gateway, or a slug
+GIVE_QE=../give-qe   # a clone of impress-org/give-qe, after npm install
+ADDONS=$(node $GIVE_QE/bin/give-qe.ts addons --tier pr)   # or --kind gateway, or a slug
 TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require Give look for a folder named give
-node $GIVE_QA/bin/give-qa.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
-jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$(cd $GIVE_QA && pwd)/mu-plugins" \
+node $GIVE_QE/bin/give-qe.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
+jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$(cd $GIVE_QE && pwd)/mu-plugins" \
     '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' \
     > .wp-env.override.json
 npm run env:start
@@ -644,7 +644,7 @@ App rather than a personal token because it belongs to the organization, not to 
 and each run's token expires in an hour.
 
 The installation is organization-wide on purpose, so adding an add-on never needs an org owner.
-The workflow mints two tokens: one narrowed to `give-qa` to read the catalog, then one narrowed to
+The workflow mints two tokens: one narrowed to `give-qe` to read the catalog, then one narrowed to
 the add-on repositories the catalog named, so the wide installation does not widen what a run can
 read.
 
@@ -655,7 +655,7 @@ a deleted secret cannot quietly turn the suite into a core-only run.
 
 ### Adding an add-on
 
-Every add-on in give-qa's `catalog.yml` already runs nightly. To run one on every pull request:
+Every add-on in give-qe's `catalog.yml` already runs nightly. To run one on every pull request:
 
 1. Run the suite locally with it (commands above, `fetch` with its slug). Every core spec now runs
    with the add-on active, and whatever breaks is a finding for the add-on or for core, so sort it
@@ -664,7 +664,7 @@ Every add-on in give-qa's `catalog.yml` already runs nightly. To run one on ever
    the admin page test at the add-on's own screen. Two assertions is the target: it is active, and
    its admin screen mounts. Add-on features get their own tests only when a core change has to be
    checked against them. Merge it: the spec skips itself until the add-on is installed.
-3. Set `tier: pr` on its entry in give-qa's `catalog.yml`. It takes effect on the next run of
+3. Set `tier: pr` on its entry in give-qe's `catalog.yml`. It takes effect on the next run of
    every branch, which is why the spec lands first. The "Install the latest add-on releases" step
    log shows the override each run wrote.
 
