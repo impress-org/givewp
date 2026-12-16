@@ -18,7 +18,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     use RefreshDatabase, HasMockStripeAccounts;
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -32,7 +32,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -46,7 +46,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -60,7 +60,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -74,7 +74,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -88,7 +88,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -102,7 +102,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -127,7 +127,7 @@ class CustomerSubscriptionDeletedTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
