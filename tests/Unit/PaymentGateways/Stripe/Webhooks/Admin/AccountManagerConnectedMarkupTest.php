@@ -9,12 +9,12 @@ use ReflectionMethod;
 use WP_Post;
 
 /**
- * @since TBD
+ * @since 4.21.1
  */
 final class AccountManagerConnectedMarkupTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function tearDown(): void
     {
@@ -25,7 +25,7 @@ final class AccountManagerConnectedMarkupTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function testConnectRedirectCarriesTheSlugOfTheNewAccount(): void
     {
@@ -43,7 +43,7 @@ final class AccountManagerConnectedMarkupTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function testConnectedElementNamesTheNewAccount(): void
     {
@@ -55,7 +55,7 @@ final class AccountManagerConnectedMarkupTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function testConnectedElementHasNoAccountWhenTheRedirectNamesNone(): void
     {
@@ -65,7 +65,7 @@ final class AccountManagerConnectedMarkupTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     private function renderConnectedElement(): string
     {

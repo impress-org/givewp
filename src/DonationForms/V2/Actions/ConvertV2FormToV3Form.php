@@ -87,7 +87,7 @@ class ConvertV2FormToV3Form
     }
 
     /**
-     * @since TBD Use the TRASH enum constant instead of the undefined TRASHED.
+     * @since 4.21.1 Use the TRASH enum constant instead of the undefined TRASHED.
      * @since 4.2.0
      */
     public function convertStatus(): V3DonationFormStatus

@@ -205,7 +205,7 @@ if ( ! class_exists('Give_License') ) :
          *
          * @access public
          *
-         * @since TBD read only the legacy license, so add-ons constructing this on plugins_loaded no longer load translations before init.
+         * @since 4.21.1 read only the legacy license, so add-ons constructing this on plugins_loaded no longer load translations before init.
          * @since 3.17.2 removed unused auto_updater_obj property assignment
          * @since  1.0
          *
@@ -580,7 +580,7 @@ if ( ! class_exists('Give_License') ) :
 		 *
 		 * @return array
 		 *
-		 * @since TBD move the legacy license lookup to get_legacy_license_by_plugin_dirname()
+		 * @since 4.21.1 move the legacy license lookup to get_legacy_license_by_plugin_dirname()
 		 * @since 4.19.0 look up Harbor features by catalog slug instead of plugin dirname, and prefer Harbor over an expired or inactive legacy license
          * @since 4.15.0 add support for Harbor unified licenses
 		 * @since  2.5.0
@@ -603,7 +603,7 @@ if ( ! class_exists('Give_License') ) :
 		 * Add-ons construct Give_License on plugins_loaded. Resolving Harbor features that early
 		 * loads translations before init, so the constructor reads only the stored license.
 		 *
-		 * @since TBD
+		 * @since 4.21.1
 		 *
 		 * @param string $plugin_dirname
 		 *

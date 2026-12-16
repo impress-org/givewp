@@ -11,8 +11,8 @@ const WHERE_TO_POINT_IT = 'Start wp-env, or point the run at the right environme
  * Logs in once as the wp-env admin and writes the session to disk. Every spec reuses that state
  * through `storageState` in playwright.config.ts, so no test pays for a login round trip.
  *
- * @since TBD Put back the gateway settings an interrupted Stripe or PayPal run left on the site.
- * @since TBD Put back the settings an interrupted run left in its save helpers' backups.
+ * @since 4.21.1 Put back the gateway settings an interrupted Stripe or PayPal run left on the site.
+ * @since 4.21.1 Put back the settings an interrupted run left in its save helpers' backups.
  */
 async function globalSetup(): Promise<void> {
     const requestUtils = await RequestUtils.setup({

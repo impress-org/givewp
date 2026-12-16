@@ -6,7 +6,7 @@ import {wp} from './wp-cli';
  *
  * The unique part of the name is letters, because v2 forms refuse a name with digits in it.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function uniquePerson(firstName = 'E2E'): {firstName: string; lastName: string; email: string} {
     const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;

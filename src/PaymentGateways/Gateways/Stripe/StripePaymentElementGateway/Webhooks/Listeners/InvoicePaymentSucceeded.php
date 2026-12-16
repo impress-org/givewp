@@ -151,7 +151,7 @@ class InvoicePaymentSucceeded
      * Stops the subscription in Stripe without marking it cancelled in Give, so a subscription that
      * finished its installments is only completed and sends no cancellation emails.
      *
-     * @since TBD Cancel the subscription in Stripe only, instead of cancelling it in Give.
+     * @since 4.21.1 Cancel the subscription in Stripe only, instead of cancelling it in Give.
      * @since 3.0.0
      * @throws Exception
      */

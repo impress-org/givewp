@@ -119,7 +119,7 @@ final class WebhookSetupNoticeTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function testItMentionsAddedEventsOnlyWhenEventsWereAdded(): void
     {
@@ -135,7 +135,7 @@ final class WebhookSetupNoticeTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function testItSeparatesTheAccountNameFromItsMessageAndSaysTheSetupCoversOneMode(): void
     {
