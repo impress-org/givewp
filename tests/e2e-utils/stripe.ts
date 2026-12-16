@@ -72,7 +72,7 @@ function sandboxAccount(): {publishableKey: string; secretKey: string; accountId
  * A GET unless `method` says otherwise; `params` go in the form-encoded body Stripe takes, with nested
  * names written out (`items[0][price]`).
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function stripeApi<T = any>(
     path: string,
@@ -133,7 +133,7 @@ export const STRIPE_WEBHOOKS_SKIP_REASON =
  * Stripe Checkout opens as a modal on the form, and the card fields are separate number, expiry and
  * CVC fields, which are the defaults a site gets and what `fillStripeCardElement()` fills.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function connectStripeSandbox(): () => void {
     const {publishableKey, secretKey, accountId} = sandboxAccount();
@@ -194,7 +194,7 @@ export function connectStripeSandbox(): () => void {
  * stored, keys already encrypted, so that write keeps them exactly as saved: the filter that encrypts
  * keys on save would swap a key it cannot decrypt for the readable sandbox key stored at the same slug.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export function restoreStripeSettings(): void {
     wp(
@@ -231,7 +231,7 @@ export const STRIPE_DECLINED_CARD = '4000 0000 0000 0002';
  * Pays with Stripe's 4242 test card in the Payment Element, which renders in an iframe of Stripe's
  * own inside the form's iframe.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
     return test.step('Enter the Stripe test card', async () => {
@@ -273,7 +273,7 @@ export async function fillStripeTestCard(form: FrameLocator): Promise<void> {
  * Fills the card fields of a v2 form, the separate number, expiry and CVC fields Stripe.js mounts in
  * an iframe each. `scope` is the form, or the Stripe Checkout modal that holds the same fields.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function fillStripeCardElement(
     scope: FrameLocator | Page | Locator,
@@ -315,7 +315,7 @@ export async function fillStripeCardElement(
  * Stripe.js sends the donor on to the return URL from inside the form's iframe, so where the receipt
  * renders depends on how it follows that URL. Look in every frame rather than assume one.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function receiptFrame(page: Page): Promise<Frame> {
     let receipt: Frame | undefined;
@@ -349,7 +349,7 @@ export async function receiptFrame(page: Page): Promise<Frame> {
  * key the site stored can be read back. Stripe records the event a moment after the payment, so it
  * is looked up until it shows.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function deliverPaymentSucceededEvent(request: APIRequestContext, paymentIntentId: string): Promise<void> {
     let event: {id: string} | undefined;
@@ -379,7 +379,7 @@ export async function deliverPaymentSucceededEvent(request: APIRequestContext, p
  * `payment_intent.succeeded` does not. Looked up and posted the same way as
  * `deliverPaymentSucceededEvent()`.
  *
- * @since TBD
+ * @since 4.21.1
  */
 export async function deliverInvoicePaidEvent(request: APIRequestContext, subscriptionId: string): Promise<void> {
     type InvoiceEvent = {

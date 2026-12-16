@@ -31,7 +31,7 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
-     * @since TBD Pass the slug of the added account to the redirect.
+     * @since 4.21.1 Pass the slug of the added account to the redirect.
      * @since 4.21.0.2 Require the single-use connect state of the current user before reading the returned account, and
      *            show a notice when a Stripe return fails that check.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
@@ -218,7 +218,7 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @param int    $formId      Donation form the account was added from, or 0 for the global settings page
      * @param string $accountSlug Slug of the account that was just added

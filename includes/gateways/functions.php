@@ -111,7 +111,7 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
  * Give's offline donation emails ask it on `init` at priority -1 for their default status.
  *
  * @since TBD Answer from the saved gateway settings until the gateways are registered on init, not only before init.
- * @since TBD Answer from the saved gateway settings before init, so no gateway label is translated too early.
+ * @since 4.21.1 Answer from the saved gateway settings before init, so no gateway label is translated too early.
  * @since 3.0.2 add $version param
  * @since 1.0
  *

@@ -404,7 +404,7 @@ class InvoicePaymentSucceededTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -429,7 +429,7 @@ class InvoicePaymentSucceededTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     public function stripeCancelFailureProvider(): array
     {
@@ -440,7 +440,7 @@ class InvoicePaymentSucceededTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      *
      * @dataProvider stripeCancelFailureProvider
      *
@@ -468,7 +468,7 @@ class InvoicePaymentSucceededTest extends TestCase
     /**
      * A subscription whose single installment is already paid.
      *
-     * @since TBD
+     * @since 4.21.1
      *
      * @throws Exception
      */
@@ -492,7 +492,7 @@ class InvoicePaymentSucceededTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1
      */
     private function finalPaymentEvent(): Event
     {
