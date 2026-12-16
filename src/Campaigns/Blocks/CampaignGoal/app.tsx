@@ -13,31 +13,15 @@ export const CampaignGoalBlockApp = ({campaignId}: { campaignId: number }) => {
 }
 
 /**
- * Mounts the app in each goal container that does not have one yet. A page can load this script
- * twice, once as the block's view script and once from the shortcode, and the second copy must
- * leave the first copy's roots alone.
- *
- * @since TBD Mount each container once.
  * @since 4.0.0
  */
-function mountCampaignGoalBlocks() {
-    document.querySelectorAll<HTMLElement>('[data-givewp-campaign-goal]').forEach((container) => {
-        if (container.dataset.givewpMounted) {
-            return;
-        }
+const nodeList = document.querySelectorAll('[data-givewp-campaign-goal]');
 
-        container.dataset.givewpMounted = 'true';
-        createRoot(container).render(<CampaignGoalBlockApp campaignId={Number(container.dataset.id)} />);
+if (nodeList) {
+    const containers = Array.from(nodeList);
+
+    containers.map((container: any) => {
+        const root = createRoot(container);
+        return root.render(<CampaignGoalBlockApp campaignId={container.dataset?.id} />);
     });
-}
-
-/*
- * A copy printed in the footer without defer runs before the deferred script that registers the
- * campaign entity, and core data resolves an unregistered entity to nothing. Waiting for the DOM
- * runs it after every deferred script.
- */
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountCampaignGoalBlocks);
-} else {
-    mountCampaignGoalBlocks();
 }

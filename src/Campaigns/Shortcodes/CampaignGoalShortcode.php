@@ -3,7 +3,6 @@
 namespace Give\Campaigns\Shortcodes;
 
 use Give\Campaigns\Actions\LoadCampaignPublicOptions;
-use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
 
 /**
@@ -33,31 +32,23 @@ class CampaignGoalShortcode
     }
 
     /**
+     * The block registers the same script and stylesheet from its block.json, and WordPress loads a
+     * file once only when it has one handle, so the shortcode enqueues the block's own handles.
+     *
+     * @since TBD Enqueue the Campaign Goal block's script and style handles.
      * @since 4.7.0
      */
     public function loadAssets(): void
     {
         give(LoadCampaignPublicOptions::class)();
 
-        $handleName = 'givewp-campaign-goal-block-app';
-        $asset = ScriptAsset::get(GIVE_PLUGIN_DIR . 'build/campaignGoalBlockApp.asset.php');
+        $handleName = generate_block_asset_handle('givewp/campaign-goal', 'viewScript');
 
-        wp_enqueue_script(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGoalBlockApp.js',
-            $asset['dependencies'],
-            $asset['version'],
-            true
-        );
+        wp_enqueue_script($handleName);
 
         Language::setScriptTranslations($handleName);
 
-        wp_enqueue_style(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGoalBlockApp.css',
-            [],
-            $asset['version']
-        );
+        wp_enqueue_style(generate_block_asset_handle('givewp/campaign-goal', 'style'));
 
         wp_enqueue_style('givewp-design-system-foundation');
     }

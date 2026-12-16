@@ -107,7 +107,6 @@ class SetupElementorCampaignTemplate
     /**
      * Get Elementor template data structure
      *
-     * @since TBD Label the donate button "Donate", as the block layout does.
      * @since 4.7.0
      * @return array
      */
@@ -235,8 +234,7 @@ class SetupElementorCampaignTemplate
                                 'widgetType' => give(ElementorDonationFormWidget::class)->get_name(),
                                 'settings' => [
                                     'form_id' => $campaignDefaultFormId,
-                                    'display_style' => 'modal',
-                                    'donate_button_text' => __('Donate', 'give'),
+                                    'display_style' => 'modal'
                                 ]
                             ]
                         ]

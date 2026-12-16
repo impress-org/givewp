@@ -1,6 +1,6 @@
 significance: patch
 type: fix
-entry: Resolved an issue where campaign pages built with Elementor could show
-  the campaign goal twice or not at all, and labeled the donate button "Continue
-  to Donate" instead of "Donate"
+entry: Resolved an issue where the campaign goal showed twice on pages that use
+  both the Campaign Goal block and its shortcode, including campaign pages built
+  with Elementor
 timestamp: 2026-12-15T12:47:38.455Z
