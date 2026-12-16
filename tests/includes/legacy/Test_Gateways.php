@@ -1,5 +1,7 @@
 <?php
 
+use Give\Framework\PaymentGateways\PaymentGatewayRegister;
+
 /**
  * Class Test_Gateways
  */
@@ -77,8 +79,6 @@ class Test_Gateways extends Give_Unit_Test_Case {
      */
     public function test_is_gateway_active_before_init_skips_gateway_list()
     {
-        global $wp_actions;
-
         $listBuilt = false;
         $spy = static function ($gateways) use (&$listBuilt) {
             $listBuilt = true;
@@ -87,13 +87,10 @@ class Test_Gateways extends Give_Unit_Test_Case {
         };
         add_filter('give_payment_gateways', $spy);
 
-        $initCount = $wp_actions['init'];
-        unset($wp_actions['init']);
+        [$manualActive, $paypalActive] = $this->beforeInit(static function () {
+            return [give_is_gateway_active('manual'), give_is_gateway_active('paypal')];
+        });
 
-        $manualActive = give_is_gateway_active('manual');
-        $paypalActive = give_is_gateway_active('paypal');
-
-        $wp_actions['init'] = $initCount;
         remove_filter('give_payment_gateways', $spy);
 
         $this->assertTrue($manualActive);
@@ -195,6 +192,55 @@ class Test_Gateways extends Give_Unit_Test_Case {
     }
 
     /**
+     * Early on init, before the gateways are registered, give_is_gateway_active() answers from the
+     * saved settings, where the gateway list would still be empty. The offline donation emails set
+     * their default status then, on init -1.
+     *
+     * @since TBD
+     */
+    public function test_is_gateway_active_on_init_before_gateways_are_registered()
+    {
+        $settings = give_get_settings();
+        $settings['gateways']['offline'] = 1;
+        update_option('give_settings', $settings);
+
+        $offlineActive = $this->beforeGatewaysAreRegistered(static function () {
+            return give_is_gateway_active('offline');
+        });
+
+        $this->assertTrue($offlineActive);
+        $this->assertTrue(give_is_gateway_active('offline'));
+    }
+
+    /**
+     * The offline donation emails read their default status on init -1, before the gateways are
+     * registered, and start enabled while the Offline Donations gateway is turned on.
+     *
+     * @since TBD
+     */
+    public function test_offline_emails_default_to_enabled_before_gateways_are_registered()
+    {
+        $settings = give_get_settings();
+        $settings['gateways']['offline'] = 1;
+        update_option('give_settings', $settings);
+
+        $emails = [
+            Give_New_Offline_Donation_Email::get_instance(),
+            Give_Offline_Donation_Instruction_Email::get_instance(),
+        ];
+
+        $this->beforeGatewaysAreRegistered(static function () use ($emails) {
+            foreach ($emails as $email) {
+                $email->init();
+            }
+        });
+
+        foreach ($emails as $email) {
+            $this->assertSame('enabled', $email->config['notification_status'], $email->config['id']);
+        }
+    }
+
+    /**
      * Runs the callback as if init had not fired yet.
      *
      * @since TBD
@@ -209,9 +255,38 @@ class Test_Gateways extends Give_Unit_Test_Case {
         unset($wp_actions['init']);
 
         try {
-            return $callback();
+            return $this->beforeGatewaysAreRegistered($callback);
         } finally {
             $wp_actions['init'] = $initCount;
+        }
+    }
+
+    /**
+     * Runs the callback as if give_register_gateway had not run yet: the gateway registry is empty, so
+     * the gateway list would be too.
+     *
+     * @since TBD
+     *
+     * @return mixed
+     */
+    private function beforeGatewaysAreRegistered(callable $callback)
+    {
+        global $wp_filters;
+
+        $registerCount = $wp_filters['give_register_gateway'] ?? null;
+        unset($wp_filters['give_register_gateway']);
+
+        $registry = give(PaymentGatewayRegister::class);
+        give()->instance(PaymentGatewayRegister::class, new PaymentGatewayRegister());
+
+        try {
+            return $callback();
+        } finally {
+            give()->instance(PaymentGatewayRegister::class, $registry);
+
+            if ($registerCount !== null) {
+                $wp_filters['give_register_gateway'] = $registerCount;
+            }
         }
     }
 

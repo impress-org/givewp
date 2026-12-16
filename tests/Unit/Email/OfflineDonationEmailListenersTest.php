@@ -54,35 +54,4 @@ class OfflineDonationEmailListenersTest extends TestCase
 
         $this->assertSame(2, $attempts);
     }
-
-    /**
-     * Both offline emails set up their default status on init -1, when give_is_gateway_active()
-     * still reports every gateway as inactive, and default to enabled when the Offline Donations
-     * gateway is turned on.
-     *
-     * @since TBD
-     */
-    public function testOfflineEmailsDefaultToEnabledBeforeTheGatewayListIsSetUp()
-    {
-        $settings = give_get_settings();
-        $settings['gateways']['offline'] = 1;
-        update_option('give_settings', $settings);
-
-        add_filter('give_is_gateway_active', '__return_false');
-
-        $emails = [
-            Give_New_Offline_Donation_Email::get_instance(),
-            Give_Offline_Donation_Instruction_Email::get_instance(),
-        ];
-
-        foreach ($emails as $email) {
-            $email->init();
-        }
-
-        remove_filter('give_is_gateway_active', '__return_false');
-
-        foreach ($emails as $email) {
-            $this->assertSame('enabled', $email->config['notification_status'], $email->config['id']);
-        }
-    }
 }

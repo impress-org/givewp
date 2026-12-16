@@ -31,11 +31,7 @@ if ( ! class_exists( 'Give_Offline_Donation_Instruction_Email' ) ) :
 		/**
 		 * Create a class instance.
 		 *
-		 * The default status reads the saved gateway settings: this runs on init -1, before the
-		 * gateway list give_is_gateway_active() checks is set up on init 10.
-		 *
 		 * @access  public
-		 * @since   TBD Default to enabled when the Offline Donations gateway is turned on.
 		 * @since   2.0
 		 */
 		public function init() {
@@ -47,7 +43,7 @@ if ( ! class_exists( 'Give_Offline_Donation_Instruction_Email' ) ) :
 					'id'                           => 'offline-donation-instruction',
 					'label'                        => __( 'Offline Donation Instructions', 'give' ),
 					'description'                  => __( 'Sent to the donor when they submit an offline donation.', 'give' ),
-					'notification_status'          => isset( give_get_settings()['gateways']['offline'] ) ? 'enabled' : 'disabled',
+					'notification_status'          => give_is_gateway_active( 'offline' ) ? 'enabled' : 'disabled',
 					'form_metabox_setting'         => true,
 					'notification_status_editable' => false,
 					'preview_email_tag_values'     => array(
