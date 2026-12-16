@@ -30,10 +30,11 @@ test.use({storageState: {cookies: [], origins: []}});
 // Ports Ghost Inspector: "Check Campaign Grid Block Page", "Check Campaign Grid Page", "Check Campaign Grid Shortcode Page", "Check Campaigns frontend for errors", "Check Donor Wall Block", "Check Form Grid", "Check Form Grid Shortcode", "Check Legacy Give Totals Shortcode", "Check Legacy Goal Shortcode", "Check Login Shortcode", "Check Multi-form Goal Shortcode", "AAA Check for Notices"
 test.describe('Blocks and shortcodes', () => {
     let formId: number;
+    let campaign: {campaignId: number; formId: number};
 
     test.beforeAll(async ({requestUtils}) => {
-        // A campaign for the campaign grid, and a v2 form with a goal and a donation for the rest.
-        await createCampaignWithForm(requestUtils);
+        // A campaign for the campaign blocks, and a v2 form with a goal and a donation for the rest.
+        campaign = await createCampaignWithForm(requestUtils);
         ({formId} = createLegacyForm({template: 'legacy', ...LEVELS_GOAL_AND_COMMENTS}));
         createDonation(formId);
     });
@@ -123,6 +124,128 @@ test.describe('Blocks and shortcodes', () => {
             await test.step('No Give errors are logged', async () => {
                 await expectNoGivewpErrors(admin, logEnd);
             });
+        });
+    }
+
+    /*
+     * Each campaign block has a shortcode that renders the same markup and needs the same built script.
+     * A page with both must load that script once, since each copy of a script that draws in the
+     * browser mounts every container it finds.
+     */
+    const campaignBlocks: {
+        name: string;
+        block: () => string;
+        shortcode: () => string;
+        script: string;
+        shows: string;
+        // A container the script mounts into, and what it draws there once per mount.
+        mount?: {container: string; draws: string};
+        fixme?: string;
+    }[] = [
+        {
+            name: 'campaign goal',
+            block: () => `<!-- wp:givewp/campaign-goal {"campaignId":${campaign.campaignId}} /-->`,
+            shortcode: () => `[givewp_campaign_goal campaign_id="${campaign.campaignId}"]`,
+            script: 'campaignGoalBlockApp.js',
+            shows: '.givewp-campaign-goal',
+            mount: {container: '[data-givewp-campaign-goal]', draws: '.givewp-campaign-goal'},
+            fixme: 'The goal shortcode loads its script under a second handle until the goal block fix merges',
+        },
+        {
+            name: 'campaign',
+            block: () => `<!-- wp:givewp/campaign-block {"campaignId":${campaign.campaignId}} /-->`,
+            shortcode: () => `[givewp_campaign campaign_id="${campaign.campaignId}"]`,
+            script: 'campaignBlockApp.js',
+            shows: '.give-campaigns-component-campaign',
+            mount: {container: '[data-givewp-campaign-block]', draws: '.give-campaigns-component-campaign'},
+        },
+        {
+            name: 'campaign grid',
+            block: () => '<!-- wp:givewp/campaign-grid /-->',
+            shortcode: () => '[givewp_campaign_grid]',
+            script: 'campaignGridApp.js',
+            shows: '.givewp-campaign-grid',
+            mount: {container: '[data-givewp-campaign-grid]', draws: '.givewp-campaign-grid'},
+        },
+        {
+            name: 'campaign comments',
+            block: () => `<!-- wp:givewp/campaign-comments-block {"campaignId":${campaign.campaignId}} /-->`,
+            shortcode: () => `[givewp_campaign_comments campaign_id="${campaign.campaignId}"]`,
+            script: 'campaignCommentsBlockApp.js',
+            shows: '[data-givewp-campaign-comments] > *',
+            mount: {container: '[data-givewp-campaign-comments]', draws: ':scope > *'},
+        },
+        {
+            name: 'campaign stats',
+            block: () => `<!-- wp:givewp/campaign-stats-block {"campaignId":${campaign.campaignId}} /-->`,
+            shortcode: () => `[givewp_campaign_stats campaign_id="${campaign.campaignId}"]`,
+            script: 'campaignStatsBlockApp.js',
+            shows: '.givewp-campaign-stats-block',
+        },
+        {
+            name: 'campaign form',
+            block: () =>
+                `<!-- wp:givewp/campaign-form {"campaignId":${campaign.campaignId},"id":${campaign.formId}} /-->`,
+            shortcode: () => `[givewp_campaign_form campaign_id="${campaign.campaignId}"]`,
+            script: 'campaignFormBlockApp.js',
+            shows: '.root-data-givewp-embed',
+        },
+    ];
+
+    for (const {name, block, shortcode, script, shows, mount, fixme} of campaignBlocks) {
+        test(`the ${name} block and shortcode load their script once`, async ({page, requestUtils}) => {
+            test.fixme(Boolean(fixme), fixme);
+
+            const scriptTags = page.locator(`script[src*="/${script}"]`);
+            const doubleMounts: string[] = [];
+            page.on('console', (message) => {
+                if (message.text().includes('createRoot() on a container that has already been passed')) {
+                    doubleMounts.push(message.text());
+                }
+            });
+
+            const [shortcodeOnly, both] =
+                await test.step('Publish a page with the shortcode, and one with the block and the shortcode', async () => {
+                    return Promise.all([
+                        requestUtils.createPost({title: `${name} shortcode`, content: shortcode(), status: 'publish'}),
+                        requestUtils.createPost({
+                            title: `${name} block and shortcode`,
+                            content: block() + shortcode(),
+                            status: 'publish',
+                        }),
+                    ]);
+                });
+
+            try {
+                await test.step('The shortcode alone loads the script and shows', async () => {
+                    await page.goto(shortcodeOnly.link);
+                    await expect(page.locator(shows).first()).toBeVisible();
+                    await expect(scriptTags).toHaveCount(1);
+                });
+
+                await test.step('The block and the shortcode together load the script once and each show once', async () => {
+                    await page.goto(both.link);
+                    // Every copy of the script mounts every container, so let them all settle first.
+                    await page.waitForLoadState('networkidle');
+
+                    await expect.soft(scriptTags, 'The script loads once').toHaveCount(1);
+                    await expect.soft(page.locator(shows), 'The block and the shortcode each show once').toHaveCount(2);
+
+                    if (mount) {
+                        for (const container of await page.locator(mount.container).all()) {
+                            await expect
+                                .soft(container.locator(mount.draws), 'Each container is drawn once')
+                                .toHaveCount(1);
+                        }
+                    }
+
+                    expect.soft(doubleMounts, 'No container is mounted twice').toEqual([]);
+                });
+            } finally {
+                for (const {id} of [shortcodeOnly, both]) {
+                    await requestUtils.rest({method: 'DELETE', path: `/wp/v2/posts/${id}`, params: {force: true}});
+                }
+            }
         });
     }
 
