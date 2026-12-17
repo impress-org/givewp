@@ -97,6 +97,7 @@ if ( ! class_exists( 'Give_New_Donation_Email' ) ) :
 		/**
 		 * Get email attachment.
 		 *
+		 * @since  4.21.0 Fall back to the unfiltered default message so the default message filter runs once.
 		 * @since  2.0
 		 * @access public
 		 *
@@ -109,7 +110,7 @@ if ( ! class_exists( 'Give_New_Donation_Email' ) ) :
 				$this,
 				Give_Email_Setting_Field::get_prefix( $this, $form_id ) . 'email_message',
 				$form_id,
-				$this->config['default_email_message']
+				$this->unfiltered_default_email_message
 			);
 
 			/**

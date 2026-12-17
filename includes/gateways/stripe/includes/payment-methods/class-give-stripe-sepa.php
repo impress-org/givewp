@@ -64,7 +64,7 @@ if ( ! class_exists( 'Give_Stripe_Sepa' ) ) {
 		 *
 		 * @access public
 		 * @return string $form
-		 * @since TBD Pass the form ID to the mandate acceptance text.
+		 * @since 4.21.0 Pass the form ID to the mandate acceptance text.
 		 * @since 4.19.1 Escape output.
 		 * @since  2.6.1
 		 */

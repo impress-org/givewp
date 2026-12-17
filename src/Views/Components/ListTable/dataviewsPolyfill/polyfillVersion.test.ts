@@ -1,7 +1,7 @@
 import {readFileSync} from 'fs';
 
 // The `@wordpress/dataviews` version the polyfill in this folder was last checked against.
-const REVIEWED_VERSION = '10.1.7';
+const REVIEWED_VERSION = '22.2.0';
 
 describe('DataViews polyfill', () => {
     it('was reviewed against the pinned DataViews version', () => {

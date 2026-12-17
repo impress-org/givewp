@@ -6,7 +6,7 @@ import Skeleton from '../Skeleton';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface EntityFilterControlProps {
     /** Names the control and the option list for assistive technology. */
@@ -36,8 +36,8 @@ export interface EntityFilterControlProps {
  * options, and the loading, failure and "load more" states. It never fetches; the parent passes
  * the options and reacts to the callbacks.
  *
- * @since TBD Show skeleton lines while loading, not a spinner.
- * @since TBD
+ * @since 4.21.0 Show skeleton lines while loading, not a spinner.
+ * @since 4.21.0
  */
 export default function EntityFilterControl({
     label,

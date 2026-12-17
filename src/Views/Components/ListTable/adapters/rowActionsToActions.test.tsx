@@ -32,20 +32,14 @@ describe('rowActionsToActions', () => {
     });
 
     it('navigates for an href action', () => {
-        const assign = jest.fn();
-        const location = window.location;
-
-        // jsdom does not navigate; watch the call instead.
-        Object.defineProperty(window, 'location', {value: {...location, assign}, configurable: true});
-
+        // jsdom only follows `#` addresses, and it does not let a test replace `window.location`.
         const [action] = rowActionsToActions(
-            [{id: 'edit', label: 'Edit', href: (item) => `edit?id=${item.id}`}],
+            [{id: 'edit', label: 'Edit', href: (item) => `#edit-${item.id}`}],
             context()
         );
         'callback' in action && action.callback([{id: 9}], {registry: null});
 
-        expect(assign).toHaveBeenCalledWith('edit?id=9');
-        Object.defineProperty(window, 'location', {value: location, configurable: true});
+        expect(window.location.hash).toBe('#edit-9');
     });
 
     it('runs an action without confirm at once, then reports, clears the selection and refreshes', async () => {

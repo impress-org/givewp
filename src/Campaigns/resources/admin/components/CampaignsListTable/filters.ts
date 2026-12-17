@@ -7,7 +7,7 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  * search hint follows `GetCampaignsListTable`: digits match the campaign ID exactly, other text
  * matches the title or short description anywhere.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const campaignFilters: FilterDeclaration[] = [
     {

@@ -363,7 +363,7 @@ class IframeView
      * Note: if you want to overwrite this function then do not forget to add action hook in footer and header.
      * We use these hooks to manipulated donation form related actions.
      *
-     * @since TBD return an empty string when the form template is not registered
+     * @since 4.21.0 return an empty string when the form template is not registered
      * @since 4.19.1 Escape output.
      * @since 2.7.0
      */

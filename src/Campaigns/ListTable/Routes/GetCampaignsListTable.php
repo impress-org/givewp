@@ -40,7 +40,7 @@ class GetCampaignsListTable implements RestRoute
     protected $listTable;
 
     /**
-     * @since TBD Add the statuses, start and end parameters, deprecate status, and add the withCount parameter and the count route.
+     * @since 4.21.0 Add the statuses, start and end parameters, deprecate status, and add the withCount parameter and the count route.
      * @since 4.0.0
      */
     public function registerRoute(): void
@@ -135,7 +135,7 @@ class GetCampaignsListTable implements RestRoute
     }
 
     /**
-     * @since TBD Skip the total when the request sends withCount=false.
+     * @since 4.21.0 Skip the total when the request sends withCount=false.
      * @since 4.12.0 add support for sorting by revenue column
      * @since 4.0.0
      */
@@ -194,7 +194,7 @@ class GetCampaignsListTable implements RestRoute
     /**
      * The total and page count, or only whether another page follows when the request skips the total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaging(?int $total, bool $hasNextPage): array
     {
@@ -209,7 +209,7 @@ class GetCampaignsListTable implements RestRoute
      * The total for the same filters as the list, without its rows. It reads the total the same
      * way the list does, so the two cannot disagree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function handleCountRequest(WP_REST_Request $request): WP_REST_Response
     {
@@ -219,7 +219,7 @@ class GetCampaignsListTable implements RestRoute
     }
 
     /**
-     * @since TBD Read one more row when the request skips the total.
+     * @since 4.21.0 Read one more row when the request skips the total.
      * @since 4.12.0 remove revenue column from sort
      * @since 4.0.0
      */
@@ -265,7 +265,7 @@ class GetCampaignsListTable implements RestRoute
     }
 
     /**
-     * @since TBD Add statuses and created date range filters, and group the search LIKEs so other filters apply to them
+     * @since 4.21.0 Add statuses and created date range filters, and group the search LIKEs so other filters apply to them
      * @since 4.0.0
      */
     private function getWhereConditions(QueryBuilder $query): QueryBuilder

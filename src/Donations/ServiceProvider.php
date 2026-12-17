@@ -41,7 +41,7 @@ use WP_CLI;
 class ServiceProvider implements ServiceProviderInterface
 {
     /**
-     * @since TBD Register the donation counters listener as a singleton.
+     * @since 4.21.0 Register the donation counters listener as a singleton.
      * @inheritDoc
      */
     public function register()
@@ -58,7 +58,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD Boot the donation counters.
+     * @since 4.21.0 Boot the donation counters.
      * @inheritDoc
      */
     public function boot()
@@ -164,7 +164,7 @@ class ServiceProvider implements ServiceProviderInterface
      * Not registered on table storage: the counters read wp_posts and give_donationmeta directly,
      * and counts from give_donations replace them there.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function bootDonationCounters()
     {

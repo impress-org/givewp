@@ -31,7 +31,7 @@ const ListTableBlankSlate = (
 );
 
 /**
- * @since TBD Pass the donation actions as data, the screen config and the subscription as the scope.
+ * @since 4.21.0 Pass the donation actions as data, the screen config and the subscription as the scope.
  * @since 4.8.0
  */
 export default function SubscriptionDetailsPageDonationsTab() {

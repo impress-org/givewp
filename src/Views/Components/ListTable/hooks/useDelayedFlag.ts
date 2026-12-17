@@ -4,7 +4,7 @@ import {useEffect, useState} from 'react';
  * Turns on `delayMs` after `active` became true, and off at once when it becomes false. A short
  * wait never turns it on, so a fast request shows nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useDelayedFlag(active: boolean, delayMs: number): boolean {
     const [on, setOn] = useState(false);

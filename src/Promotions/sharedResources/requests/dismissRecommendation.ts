@@ -3,7 +3,7 @@
  * false when the request failed or the server answered with an error. It never rejects, so callers
  * that ignore the result do not get an unhandled error.
  *
- * @since TBD Return whether the dismissal was saved, and resolve to false on failure.
+ * @since 4.21.0 Return whether the dismissal was saved, and resolve to false on failure.
  * @since 2.27.1
  */
 export default async function dismissRecommendation(option: string, nonce: string): Promise<boolean> {

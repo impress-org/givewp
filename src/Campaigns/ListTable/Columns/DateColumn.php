@@ -31,7 +31,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared date formatter.
+     * @since 4.21.0 Format with the shared date formatter.
      * @since 4.13.0 updated date format
      * @since 4.0.0
      *
@@ -43,7 +43,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -53,7 +53,7 @@ class DateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

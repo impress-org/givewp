@@ -1,19 +1,19 @@
 /**
  * A choice in a fixed option list or an option loaded from the server.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterOption = {value: string; label: string};
 
 /**
  * One entry of the server's status vocabulary (`apiSettings.table.statuses`).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type StatusVocabularyEntry = {value: string; label: string; filterable: boolean};
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterEntitySource = 'campaign' | 'form' | 'donor';
 
@@ -31,7 +31,7 @@ interface FilterDeclarationBase {
 /**
  * A fixed list: the status set, or a short list such as "Donation type".
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface OptionsFilterDeclaration extends FilterDeclarationBase {
     kind: 'options';
@@ -49,7 +49,7 @@ export interface OptionsFilterDeclaration extends FilterDeclarationBase {
 /**
  * Options searched on the server: campaign, form, donor. Values are ids.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface EntityFilterDeclaration extends FilterDeclarationBase {
     kind: 'entity';
@@ -61,7 +61,7 @@ export interface EntityFilterDeclaration extends FilterDeclarationBase {
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface DateFilterDeclaration extends FilterDeclarationBase {
     kind: 'date';
@@ -72,7 +72,7 @@ export interface DateFilterDeclaration extends FilterDeclarationBase {
 /**
  * The search box. Always visible, never in "Add filter".
  *
- * @since TBD
+ * @since 4.21.0
  */
 export interface SearchFilterDeclaration {
     kind: 'search';
@@ -84,7 +84,7 @@ export interface SearchFilterDeclaration {
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterDeclaration =
     | OptionsFilterDeclaration
@@ -95,35 +95,35 @@ export type FilterDeclaration =
 /**
  * Every kind except search: the filters the bar renders.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type BarFilterDeclaration = Exclude<FilterDeclaration, SearchFilterDeclaration>;
 
 /**
  * What a bar filter holds in the view. Always plain text, so it can go in the URL.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterValue = string | string[];
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type DatePreset = '7' | '30' | '90' | 'this-month' | 'last-month' | 'this-year';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export const DATE_PRESETS: readonly DatePreset[] = ['7', '30', '90', 'this-month', 'last-month', 'this-year'];
 
 /**
  * The meaning of a date token. Dates are `YYYY-MM-DD` in the site's calendar.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type DateRangeValue = {preset: DatePreset} | {start?: string; end?: string};
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ParsedFilterValue = {value?: FilterValue; corrected: boolean};

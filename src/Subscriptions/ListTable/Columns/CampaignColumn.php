@@ -37,7 +37,7 @@ class CampaignColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Escape the title, and drop the aria-label so the link is named by its visible text.
+     * @since 4.21.0 Escape the title, and drop the aria-label so the link is named by its visible text.
      * @since 4.19.1 Add translators comments.
      * @since 4.12.0
      *

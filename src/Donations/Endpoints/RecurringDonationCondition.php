@@ -16,14 +16,14 @@ use Give\Framework\QueryBuilder\QueryBuilder;
  * writer stores: one that starts with "0" and goes on ("05"), and one that sorts before "0" (a
  * minus sign, a leading space).
  *
- * @since TBD
+ * @since 4.21.0
  */
 class RecurringDonationCondition
 {
     /**
      * Adds the condition on a donation meta table.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string $prefix table alias with a trailing dot, or an empty string
      */

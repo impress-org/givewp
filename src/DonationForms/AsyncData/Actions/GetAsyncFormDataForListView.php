@@ -15,7 +15,7 @@ use Give\Framework\ListTable\Formatting\MoneyFormatter;
 class GetAsyncFormDataForListView
 {
     /**
-     * @since TBD Format the revenue with the shared money formatter.
+     * @since 4.21.0 Format the revenue with the shared money formatter.
      * @since 3.20.0 Check if form goal is enabled
      * @since 3.16.0
      */

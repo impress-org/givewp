@@ -25,7 +25,7 @@ use WP_REST_Response;
  * and a `/count` route. These tests prove the three answers agree for the same filters, and that the
  * rows are the same rows with or without the total.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class TestListCountRoutes extends TestCase
 {
@@ -40,7 +40,7 @@ class TestListCountRoutes extends TestCase
     private const EVENTS = '/give-api/v2/events-tickets/events/list-table';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -62,7 +62,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -72,7 +72,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function deleteDonationTotals(): void
     {
@@ -85,7 +85,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function get(string $route, array $params = []): WP_REST_Response
     {
@@ -99,7 +99,7 @@ class TestListCountRoutes extends TestCase
      * Asks for every page of the list, with and without the total, and for the count, and checks
      * that the three agree.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertCountMatchesList(string $route, array $params, int $expectedTotal): void
     {
@@ -146,7 +146,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsCountMatchesList(): void
     {
@@ -177,7 +177,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsCountMatchesListForCampaignAndDates(): void
     {
@@ -195,7 +195,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsRowsAreNeverBlockedByAnOutdatedTotal(): void
     {
@@ -229,7 +229,7 @@ class TestListCountRoutes extends TestCase
     /**
      * A deep page is read from the other end, which needs the total, so the rows response carries it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsDeepPageWithoutTotalStillHasTheRightRows(): void
     {
@@ -251,7 +251,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonorsCountMatchesList(): void
     {
@@ -268,7 +268,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSubscriptionsCountMatchesList(): void
     {
@@ -281,7 +281,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormsCountMatchesList(): void
     {
@@ -296,7 +296,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignsCountMatchesList(): void
     {
@@ -310,7 +310,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testEventsCountMatchesList(): void
     {
@@ -324,7 +324,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWithCountDefaultsToTrueAndIsOptional(): void
     {
@@ -341,7 +341,7 @@ class TestListCountRoutes extends TestCase
     /**
      * @dataProvider countRoutes
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountRouteChecksPermissions(string $route): void
     {
@@ -355,7 +355,7 @@ class TestListCountRoutes extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, array{0: string}>
      */

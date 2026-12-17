@@ -6,7 +6,7 @@ use Give\Donations\Counters\DonationTotals;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class TestDonationTotals extends TestCase
 {
@@ -16,7 +16,7 @@ class TestDonationTotals extends TestCase
     private $filters = [];
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -26,7 +26,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -41,7 +41,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testACountedValueIsReturnedWithoutComputing(): void
     {
@@ -52,7 +52,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAStoredTotalIsReturnedWithoutComputing(): void
     {
@@ -64,7 +64,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAMissComputesOnceAndStoresTheTotal(): void
     {
@@ -77,7 +77,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testATtlOfZeroComputesEveryTimeAndStoresNothing(): void
     {
@@ -90,7 +90,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testALiveTotalIsComputedEveryTimeAndRefreshesTheTransient(): void
     {
@@ -104,7 +104,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheTtlFilterSetsHowLongTheTotalIsKept(): void
     {
@@ -120,7 +120,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function addTestFilter(string $hook, callable $callback): void
     {
@@ -129,7 +129,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function counter(&$computed): callable
     {
@@ -141,7 +141,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function transientName(string $key): string
     {
@@ -149,7 +149,7 @@ class TestDonationTotals extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function deleteTotalTransients(): void
     {

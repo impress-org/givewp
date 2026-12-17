@@ -5,7 +5,7 @@ import type {FilterDeclaration} from '@givewp/components/ListTable/filters/types
  * The Event Tickets list filters: the search box only. The hint follows `GetEventsListTable`:
  * digits match the event ID exactly, other text matches the title or description anywhere.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const eventTicketFilters: FilterDeclaration[] = [
     {

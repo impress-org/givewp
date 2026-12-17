@@ -9,12 +9,12 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class StatusVocabulariesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignOffersActiveAndArchivedInThatOrder(): void
     {
@@ -26,7 +26,7 @@ class StatusVocabulariesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignShowsTheOtherStatusesAsBadgesOnly(): void
     {
@@ -37,7 +37,7 @@ class StatusVocabulariesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testEveryCampaignStatusHasALabel(): void
     {
@@ -47,7 +47,7 @@ class StatusVocabulariesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationFormOffersTodaysStatuses(): void
     {
@@ -58,7 +58,7 @@ class StatusVocabulariesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationAndSubscriptionOfferEveryLabel(): void
     {

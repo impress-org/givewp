@@ -19,4 +19,7 @@ concurrency:
 
 jobs:
     build:
+        # A push runs these checks only in givewp itself. A fork or other copy of the repository
+        # still runs them on its pull requests, but a push there repeats checks givewp already ran.
+        if: ${{ github.event_name != 'push' || github.repository == 'impress-org/givewp' }}
         uses: impress-org/givewp-github-actions/.github/workflows/php-compatibility.yml@master

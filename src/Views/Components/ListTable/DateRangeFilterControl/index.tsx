@@ -7,7 +7,7 @@ import type {DateRangeValue} from '../filters/types';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface DateRangeFilterControlProps {
     /** Names the group for assistive technology. */
@@ -31,8 +31,8 @@ const customDays = (value?: DateRangeValue) => {
  * The popover content of a date filter: six preset buttons, and a start and an end day with Apply.
  * An end before the start is announced and cannot be applied.
  *
- * @since TBD Mark both days invalid and link them to the message while the end is before the start.
- * @since TBD
+ * @since 4.21.0 Mark both days invalid and link them to the message while the end is before the start.
+ * @since 4.21.0
  */
 export default function DateRangeFilterControl({label, value, formatDate, onChange}: DateRangeFilterControlProps) {
     const days = customDays(value);

@@ -20,7 +20,7 @@ class GetEventsListTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -30,7 +30,7 @@ class GetEventsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -40,7 +40,7 @@ class GetEventsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchMatchesTheTitleOrTheDescription(): void
     {
@@ -119,7 +119,7 @@ class GetEventsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @throws Exception
      */
@@ -135,7 +135,7 @@ class GetEventsListTableTest extends TestCase
     /**
      * More events on the page must not add queries, because the sales are loaded once for the page.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @throws Exception
      */
@@ -163,7 +163,7 @@ class GetEventsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPageRequest(): WP_REST_Request
     {
@@ -180,7 +180,7 @@ class GetEventsListTableTest extends TestCase
     /**
      * An event with one ticket type of 5 seats and 2 tickets sold at $15.00.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function createEventWithSales(): Event
     {
@@ -207,7 +207,7 @@ class GetEventsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD Add the raw column values to the expected items.
+     * @since 4.21.0 Add the raw column values to the expected items.
      * @since 3.6.0
      */
     public function getMockColumns(array $events, string $sortDirection = 'desc'): array

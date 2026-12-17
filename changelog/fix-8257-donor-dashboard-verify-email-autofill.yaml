@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where the Donor Dashboard Verify Email and Reset Password buttons did nothing when the browser autofilled the email address.
-timestamp: 2026-07-18T00:00:00.000Z

@@ -205,6 +205,7 @@ if ( ! class_exists('Give_License') ) :
          *
          * @access public
          *
+         * @since 4.21.1 read only the legacy license, so add-ons constructing this on plugins_loaded no longer load translations before init.
          * @since 3.17.2 removed unused auto_updater_obj property assignment
          * @since  1.0
          *
@@ -246,7 +247,7 @@ if ( ! class_exists('Give_License') ) :
             $this->plugin_basename = plugin_basename($this->file);
 			$this->plugin_dirname   = dirname( plugin_basename( $this->file ) );
 			$this->item_shortname   = self::get_short_name( $this->item_name );
-			$this->license_data     = self::get_license_by_plugin_dirname( $this->plugin_dirname );
+			$this->license_data     = self::get_legacy_license_by_plugin_dirname( $this->plugin_dirname );
 			$this->version          = $_version;
 			$this->license          = ! empty( $this->license_data['license_key'] ) ? $this->license_data['license_key'] : '';
             $this->bundled_license = self::get_bundled_license($this->file);
@@ -509,6 +510,7 @@ if ( ! class_exists('Give_License') ) :
         /**
          * Get license information.
          *
+         * @since 4.21.0.2 Verify the TLS certificate of the license server.
          * @since  1.8.9
          * @since 2.18.0 log failed license api request information
          *
@@ -542,7 +544,6 @@ if ( ! class_exists('Give_License') ) :
                     'give_request_license_api_args',
                     [
                         'timeout'   => 15,
-                        'sslverify' => false,
                         'body'      => $api_params,
                     ]
                 )
@@ -579,12 +580,36 @@ if ( ! class_exists('Give_License') ) :
 		 *
 		 * @return array
 		 *
+		 * @since 4.21.1 move the legacy license lookup to get_legacy_license_by_plugin_dirname()
 		 * @since 4.19.0 look up Harbor features by catalog slug instead of plugin dirname, and prefer Harbor over an expired or inactive legacy license
          * @since 4.15.0 add support for Harbor unified licenses
 		 * @since  2.5.0
 		 * @access public
 		 */
 		public static function get_license_by_plugin_dirname( $plugin_dirname ) {
+			$license = self::get_legacy_license_by_plugin_dirname( $plugin_dirname );
+
+			// Fall back to Harbor feature availability when no valid legacy license is found.
+			if ( ( empty( $license ) || 'valid' !== $license['license'] ) && lw_harbor_is_feature_available( give( GetFeatureSlugByPluginDirname::class )( $plugin_dirname ) ) ) {
+				$license = [ 'license' => 'valid' ];
+			}
+
+			return $license;
+		}
+
+		/**
+		 * Get the legacy license stored for a plugin dirname, without the Harbor fallback.
+		 *
+		 * Add-ons construct Give_License on plugins_loaded. Resolving Harbor features that early
+		 * loads translations before init, so the constructor reads only the stored license.
+		 *
+		 * @since 4.21.1
+		 *
+		 * @param string $plugin_dirname
+		 *
+		 * @return array
+		 */
+		private static function get_legacy_license_by_plugin_dirname( $plugin_dirname ) {
 			$license       = [];
 			$give_licenses = get_option( 'give_licenses', [] );
 
@@ -606,11 +631,6 @@ if ( ! class_exists('Give_License') ) :
 						}
 					}
 				}
-			}
-
-			// Fall back to Harbor feature availability when no valid legacy license is found.
-			if ( ( empty( $license ) || 'valid' !== $license['license'] ) && lw_harbor_is_feature_available( give( GetFeatureSlugByPluginDirname::class )( $plugin_dirname ) ) ) {
-				$license = [ 'license' => 'valid' ];
 			}
 
 			return $license;
@@ -1112,6 +1132,7 @@ if ( ! class_exists('Give_License') ) :
 		 * @param array $plugin
 		 *
 		 * @return string
+		 * @since 4.21.0.2 Only link the Download button to the license server.
 		 * @since 4.19.1 Escape output.
 		 * @since 2.5.0
 		 */
@@ -1120,6 +1141,8 @@ if ( ! class_exists('Give_License') ) :
 			if ( ! $plugin ) {
 				return '';
 			}
+
+			$download_url = give_is_license_server_url( $plugin['DownloadURL'] ) ? $plugin['DownloadURL'] : '';
 
 			$is_license         = $plugin['License'] && ! empty( $plugin['License']['license_key'] );
 			$expires_timestamp  = $is_license ? strtotime( $plugin['License']['expires'] ) : '';
@@ -1165,10 +1188,10 @@ if ( ! class_exists('Give_License') ) :
 
 					printf(
 						'<%3$s class="give-button button button-secondary button-small" href="%1$s"%4$s><span class="dashicons dashicons-download"></span>%2$s</%3$s>',
-						esc_url( $plugin['DownloadURL'] ),
+						esc_url( $download_url ),
 						esc_html__( 'Download', 'give' ),
-						$is_license_expired || ! $plugin['DownloadURL'] ? 'button' : 'a',
-						$is_license_expired || ! $plugin['DownloadURL'] ? ' disabled' : ''
+						$is_license_expired || ! $download_url ? 'button' : 'a',
+						$is_license_expired || ! $download_url ? ' disabled' : ''
 					);
 					?>
 				</div>

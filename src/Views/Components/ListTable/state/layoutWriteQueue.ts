@@ -3,14 +3,14 @@ import {__} from '@wordpress/i18n';
 /**
  * One layout request (a save or a clear), started when the queue gets to it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LayoutWrite = () => Promise<unknown>;
 
 /**
  * The notice shown when a layout write fails.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type LayoutErrorNotice = {id: string; type: 'error'; isDismissible: boolean; content: string};
 
@@ -29,7 +29,7 @@ let hasNotified = false;
 /**
  * Starts the write after the writes before it have finished.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function enqueueLayoutWrite(write: LayoutWrite): void {
     writes = writes.then(write);
@@ -39,7 +39,7 @@ export function enqueueLayoutWrite(write: LayoutWrite): void {
  * Starts the write at once, without waiting for the queue. Used when the page is closing, because the
  * queue may never get to it. Later writes wait for this one.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function sendLayoutNow(write: LayoutWrite): void {
     writes = write();
@@ -48,7 +48,7 @@ export function sendLayoutNow(write: LayoutWrite): void {
 /**
  * Shows the failed-write notice, once per page view.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function notifyLayoutErrorOnce(addNotice: (notice: LayoutErrorNotice) => void): void {
     if (hasNotified) {
@@ -67,7 +67,7 @@ export function notifyLayoutErrorOnce(addNotice: (notice: LayoutErrorNotice) => 
 /**
  * Starts a new page view: an empty queue and no notice shown yet. For tests.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function resetLayoutWriteQueue(): void {
     writes = Promise.resolve();

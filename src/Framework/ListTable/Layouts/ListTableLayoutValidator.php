@@ -10,7 +10,7 @@ use WP_Error;
  * A layout holds only column ids, a density word and a page size, never a search term or a record
  * value. Anything outside the rules is rejected as a whole, so nothing partial is ever stored.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableLayoutValidator
 {
@@ -26,7 +26,7 @@ class ListTableLayoutValidator
     /**
      * Returns the normalized layout (keys in a fixed order, empty parts left out) or an error.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $layout
      *
@@ -62,7 +62,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $visibility
      */
@@ -86,7 +86,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $order
      */
@@ -106,7 +106,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param mixed $perPage
      */
@@ -116,7 +116,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function isValidId(string $id): bool
     {
@@ -124,7 +124,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function isList(array $values): bool
     {
@@ -132,7 +132,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function normalize(array $layout): array
     {
@@ -158,7 +158,7 @@ class ListTableLayoutValidator
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function error(): WP_Error
     {

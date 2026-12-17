@@ -31,7 +31,7 @@ const actionIdOf = (event: {target: EventTarget}) =>
  * The "Actions" column for a row-actions function written before the list engine change, with the
  * arguments that function always received. `null` when the screen has no such function.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useLegacyRowActionsField(
     render: LegacyRowActionsRender | null,

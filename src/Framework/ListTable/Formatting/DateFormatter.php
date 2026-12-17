@@ -8,7 +8,7 @@ use Give\Framework\ListTable\Views\Placeholder;
 /**
  * The one way list tables write dates. It uses the date and time formats and the timezone of the site.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class DateFormatter
 {
@@ -16,7 +16,7 @@ final class DateFormatter
      * Writes the date and the time with a translatable word between them, so the text is in one
      * language on every site. In English it reads "October 29, 2026 at 10:35 pm".
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function dateTime(?DateTimeInterface $date): string
     {
@@ -36,7 +36,7 @@ final class DateFormatter
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public static function date(?DateTimeInterface $date): string
     {
@@ -51,7 +51,7 @@ final class DateFormatter
      * A missing date, the zero date ("0000-00-00") and the exact epoch (what an empty value turns into) count
      * as no date. A real date before 1970, such as an imported or backdated donation, is still written out.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private static function isMissing(?DateTimeInterface $date): bool
     {
@@ -67,7 +67,7 @@ final class DateFormatter
     /**
      * The unformatted date for a row's "rawValues" key: an ISO 8601 string in UTC, or null when there is no date.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function iso(?DateTimeInterface $date): ?string
     {

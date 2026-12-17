@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param int $form_id Form Id.
  *
+ * @since 4.21.0.1 Return an empty string when the stored key cannot be decrypted.
  * @since 2.5.0
  *
  * @return string
@@ -42,6 +43,10 @@ function give_stripe_get_secret_key( $form_id = 0 ) {
 	// Update secret key, if test mode is enabled.
 	if ( give_is_test_mode() ) {
 		$secret_key = ! empty( $default_account['test_secret_key'] ) ? trim( $default_account['test_secret_key'] ) : '';
+	}
+
+	if ( \Give\Framework\Support\Encryption::isEncrypted( $secret_key ) ) {
+		return '';
 	}
 
 	return $secret_key;
@@ -1240,7 +1245,7 @@ function give_stripe_get_default_mandate_acceptance_text( $method = 'sepa' ) {
 /**
  * This function is used to get mandate acceptance text which is saved in admin.
  *
- * @since TBD Pass the payment method and form ID to the give_stripe_get_mandate_acceptance_text filter.
+ * @since 4.21.0 Pass the payment method and form ID to the give_stripe_get_mandate_acceptance_text filter.
  * @since 2.6.1
  *
  * @param string $method  Type of Direct Debit method.
@@ -1261,7 +1266,7 @@ function give_stripe_get_mandate_acceptance_text( $method = 'sepa', $form_id = 0
 	/**
 	 * Filters the mandate acceptance text shown under the SEPA and BECS fields.
 	 *
-	 * @since TBD Added the $method and $form_id parameters.
+	 * @since 4.21.0 Added the $method and $form_id parameters.
 	 * @since 2.6.1
 	 *
 	 * @param string $text    Mandate acceptance text.

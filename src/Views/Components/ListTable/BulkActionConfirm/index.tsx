@@ -6,7 +6,7 @@ import {IdBadge} from '../TableCell';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface BulkActionConfirmProps {
     message: ReactNode;
@@ -24,7 +24,7 @@ export interface BulkActionConfirmProps {
  * The body of an action's confirm modal: what will happen, the records it affects, and Cancel /
  * Confirm. Nothing changes until the admin confirms.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function BulkActionConfirm({
     message,

@@ -10,14 +10,14 @@ use Give\Tests\TestTraits\RefreshDatabase;
 /**
  * The donors count follows every where clause of the query, also chained ones.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class TestDonorsQuery extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testChainedWhereClausesReachTheCountQuery(): void
     {
@@ -34,7 +34,7 @@ class TestDonorsQuery extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAMethodTheCountQueryDoesNotRepeatMakesTheModelQueryCount(): void
     {

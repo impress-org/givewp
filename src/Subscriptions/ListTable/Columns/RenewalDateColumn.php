@@ -40,7 +40,7 @@ class RenewalDateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Format with the shared date formatter; $locale is kept for add-on filters and no longer used.
+     * @since 4.21.0 Format with the shared date formatter; $locale is kept for add-on filters and no longer used.
      * @since 4.13.0 updated the date format
      * @since 2.24.0
      *
@@ -54,7 +54,7 @@ class RenewalDateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      */
@@ -64,7 +64,7 @@ class RenewalDateColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @inheritDoc
      *

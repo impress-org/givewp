@@ -9,7 +9,7 @@ import {onlyEligible} from './onlyEligible';
 /**
  * What a row action needs from the page it runs on.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type RowActionContext = ListActionContext & {
     openDialog: (rowAction: ListTableRowAction, items: ListTableItem[]) => void;
@@ -62,7 +62,7 @@ function RowActionModal({rowAction, items, closeModal, context}: RowActionModalP
  * - `RenderModal`: a modal body DataViews shows in its own modal.
  * - `Dialog`: a screen dialog with its own modal, opened by the page outside DataViews.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function rowActionsToActions(
     rowActions: ListTableRowAction[],

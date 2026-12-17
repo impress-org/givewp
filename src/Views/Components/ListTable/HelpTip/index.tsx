@@ -4,7 +4,7 @@ import {help} from '@wordpress/icons';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface HelpTipProps {
     /** Names the button, since it is only an icon. */
@@ -21,7 +21,7 @@ const CLOSE_DELAY_MS = 150;
  * stays open while the pointer or the focus is on the button, or the pointer is over the text, and closes on Esc
  * (WCAG 1.4.13: dismissible, hoverable, persistent).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function HelpTip({label, text}: HelpTipProps) {
     const tipId = useId();

@@ -13,7 +13,7 @@ const WRITE_DELAY = 1000;
  * The stored layout of the screen applied to its defaults, or undefined without a screen config. Read
  * once, before the first render.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function readInitialLayout(
     screen: ListTableScreen | undefined,
@@ -23,7 +23,7 @@ export function readInitialLayout(
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type LayoutPreferencesOptions = {
     /** Without a screen config nothing is stored. */
@@ -37,7 +37,7 @@ export type LayoutPreferencesOptions = {
 };
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type LayoutPreferences = {
     /** Puts the columns, density and page size back to the screen defaults and clears the stored record. */
@@ -62,7 +62,7 @@ const layoutKeyOf = ({fields, layout, perPage}: ListTableView) => JSON.stringify
  * left. A failed write keeps the change on screen and shows one notice per page view; the next write
  * sends the whole record again. A layout equal to the defaults removes the record.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableLayoutPreferences({
     screen,

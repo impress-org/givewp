@@ -6,7 +6,7 @@ import './styles.scss';
 /**
  * Renders all SSR data from backend.
  *
- * @since TBD Show the labeled dash for an empty value.
+ * @since 4.21.0 Show the labeled dash for an empty value.
  * @since 2.24.0
  */
 const InterweaveSSR = ({column, item}) => {

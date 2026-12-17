@@ -5,6 +5,7 @@ namespace Give\PaymentGateways\Stripe\Controllers;
 use Give\PaymentGateways\Stripe\DataTransferObjects\NewStripeAccountOnBoardingDto;
 use Give\PaymentGateways\Stripe\Models\AccountDetail as AccountDetailModel;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
+use Give\PaymentGateways\Stripe\StripeConnectState;
 use Give_Admin_Settings;
 use Stripe\Stripe;
 
@@ -30,6 +31,9 @@ class NewStripeAccountOnBoardingController
     }
 
     /**
+     * @since 4.21.1 Pass the slug of the added account to the redirect.
+     * @since 4.21.0.2 Require the single-use connect state of the current user before reading the returned account, and
+     *            show a notice when a Stripe return fails that check.
      * @since 4.19.1 Use a safe redirect, and unslash and sanitize the request URI.
      * @since 3.4.0 Handle Stripe connect account on-boarding redirect on specific pages.
      *
@@ -47,7 +51,32 @@ class NewStripeAccountOnBoardingController
             return;
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Stripe Connect return for an admin with manage_give_settings; it only connects an account when Stripe sends valid tokens, and Stripe cannot send a WordPress nonce.
+        /*
+         * The connect state works in place of a nonce. It belongs to the current user and is deleted when it is
+         * used, so a return URL cannot be used a second time.
+         */
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified by StripeConnectState::consume() below.
+        $state = isset($_GET[StripeConnectState::QUERY_ARG]) ? sanitize_text_field(wp_unslash($_GET[StripeConnectState::QUERY_ARG])) : '';
+
+        if (! StripeConnectState::consume($state)) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only checks that Stripe values are present, to tell the admin to try again.
+            if (isset($_GET['stripe_user_id'])) {
+                give()->notices->register_notice(
+                    [
+                        'id' => 'give-stripe-connect-state-error',
+                        'type' => 'error',
+                        'description' => esc_html__(
+                            'We couldn\'t confirm this Stripe connection. Please click Connect with Stripe again.',
+                            'give'
+                        ),
+                    ]
+                );
+            }
+
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified by the connect state above.
         $requestedData = NewStripeAccountOnBoardingDto::fromArray(give_clean($_GET));
 
         if (! $requestedData->hasValidateData()) {
@@ -125,20 +154,7 @@ class NewStripeAccountOnBoardingController
                 );
             }
 
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg(
-                        ['stripe_account' => 'connected'],
-                        $requestedData->formId ?
-                            admin_url(
-                                "post.php?post=$requestedData->formId&action=edit&give_tab=stripe_form_account_options"
-                            ) :
-                            admin_url(
-                                'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
-                            )
-                    )
-                )
-            );
+            wp_safe_redirect($this->getRedirectUrl($requestedData->formId, $accountDetailModel->accountSlug));
             exit();
         } catch (\Exception $e) {
             Give_Admin_Settings::add_error(
@@ -199,5 +215,23 @@ class NewStripeAccountOnBoardingController
                          && $queryParams['section'] === 'stripe-settings';
 
         return $isDonationFormPage || $isSettingPage;
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @param int    $formId      Donation form the account was added from, or 0 for the global settings page
+     * @param string $accountSlug Slug of the account that was just added
+     */
+    private function getRedirectUrl(int $formId, string $accountSlug): string
+    {
+        return esc_url_raw(
+            add_query_arg(
+                ['stripe_account' => 'connected', 'stripe_account_slug' => $accountSlug],
+                $formId ?
+                    admin_url("post.php?post=$formId&action=edit&give_tab=stripe_form_account_options") :
+                    admin_url('edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings')
+            )
+        );
     }
 }

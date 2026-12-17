@@ -15,12 +15,12 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableStatusesTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTablesWithoutAStatusSendOnlyIdAndColumns(): void
     {
@@ -30,7 +30,7 @@ class ListTableStatusesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStatusTablesSendTheVocabularyOfTheirEnum(): void
     {
@@ -41,7 +41,7 @@ class ListTableStatusesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testIdAndColumnsComeFirst(): void
     {

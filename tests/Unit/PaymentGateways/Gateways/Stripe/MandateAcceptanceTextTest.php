@@ -10,7 +10,7 @@ use Give\Tests\TestCase;
 /**
  * @covers ::give_stripe_get_mandate_acceptance_text
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class MandateAcceptanceTextTest extends TestCase
 {
@@ -24,7 +24,7 @@ final class MandateAcceptanceTextTest extends TestCase
     /**
      * The SEPA and BECS fields, mandate text included, only render with a Stripe account.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -36,7 +36,7 @@ final class MandateAcceptanceTextTest extends TestCase
     /**
      * Remove the filter, and the accounts before the rollback so the settings cache reloads without them.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -53,7 +53,7 @@ final class MandateAcceptanceTextTest extends TestCase
     /**
      * Calls written before the form ID was added still work.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testReturnsTheSavedTextWithoutArguments(): void
     {
@@ -61,7 +61,7 @@ final class MandateAcceptanceTextTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSepaFormShowsTheTextFilteredForItsForm(): void
     {
@@ -75,7 +75,7 @@ final class MandateAcceptanceTextTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testBecsFormShowsTheTextFilteredForItsForm(): void
     {
@@ -87,7 +87,7 @@ final class MandateAcceptanceTextTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function filterTextForForm(int $formId, string $method, string $text): void
     {

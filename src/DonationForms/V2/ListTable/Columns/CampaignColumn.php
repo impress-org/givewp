@@ -43,8 +43,8 @@ class CampaignColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Clamp long campaign names to one line.
-     * @since TBD Drop the aria-label so the link is named by its visible text.
+     * @since 4.21.0 Clamp long campaign names to one line.
+     * @since 4.21.0 Drop the aria-label so the link is named by its visible text.
      * @since 4.19.0
      *
      * @inheritDoc

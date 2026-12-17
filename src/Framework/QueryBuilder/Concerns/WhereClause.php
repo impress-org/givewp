@@ -440,7 +440,7 @@ trait WhereClause
     }
 
     /**
-     * @since TBD Handle empty IN/NOT IN arrays without emitting invalid SQL.
+     * @since 4.21.0 Handle empty IN/NOT IN arrays without emitting invalid SQL.
      *
      * @param  Where  $where
      *

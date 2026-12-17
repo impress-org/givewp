@@ -6,7 +6,7 @@ namespace Give\Framework\ListTable\FilterOptions;
  * A searchable list of options for one list table filter. An option holds a record id and a plain
  * text label, and nothing else.
  *
- * @since TBD
+ * @since 4.21.0
  */
 interface FilterOptionSource
 {
@@ -15,7 +15,7 @@ interface FilterOptionSource
     /**
      * Options whose label starts with the search term, or has a word that does, ordered by label then id.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{options: list<array{value: string, label: string}>, hasMore: bool}
      */
@@ -24,7 +24,7 @@ interface FilterOptionSource
     /**
      * The labels of these ids only. Ids that do not exist are left out.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int[] $ids
      *
@@ -33,7 +33,7 @@ interface FilterOptionSource
     public function labels(array $ids): array;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function currentUserCanView(): bool;
 }

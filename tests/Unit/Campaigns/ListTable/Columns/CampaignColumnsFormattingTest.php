@@ -19,14 +19,14 @@ use Give\Tests\TestCase;
 use Give\Tests\TestTraits\SwitchesNumberSeparators;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class CampaignColumnsFormattingTest extends TestCase
 {
     use SwitchesNumberSeparators;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -50,7 +50,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -66,7 +66,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRevenueUsesTheSharedMoneyFormatAndHasARawValue(): void
     {
@@ -79,7 +79,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRevenueRawValueRunsNoQuery(): void
     {
@@ -94,7 +94,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCreatedDateFollowsTheSiteSettings(): void
     {
@@ -107,7 +107,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStartDateIsDateOnlyInTheSiteFormat(): void
     {
@@ -121,7 +121,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testEndDateIsDateOnlyInTheSiteFormat(): void
     {
@@ -133,7 +133,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignWithoutAnEndDateShowsTheDash(): void
     {
@@ -145,7 +145,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountAndStatusKinds(): void
     {
@@ -159,7 +159,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAmountGoalTextUsesTheSharedMoneyFormat(): void
     {
@@ -176,7 +176,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignWithoutAGoalShowsTheLabeledDash(): void
     {
@@ -193,7 +193,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountGoalIsNotFormattedAsMoney(): void
     {
@@ -210,7 +210,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountGoalFollowsTheLocaleInTheListTableOnly(): void
     {
@@ -232,7 +232,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationsCountFollowsTheLocaleAndKeepsTheRawNumber(): void
     {
@@ -250,7 +250,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function callGoalData(CampaignsDataRepository $repository, Campaign $campaign): array
     {
@@ -258,7 +258,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function dataStub(float $revenue, int $donations = 0): CampaignsDataRepository
     {
@@ -272,7 +272,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @template T of \Give\Framework\ListTable\ModelColumn
      *
@@ -288,7 +288,7 @@ class CampaignColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTitleCellEscapesTheTitle(): void
     {

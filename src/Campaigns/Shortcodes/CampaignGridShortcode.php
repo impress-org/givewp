@@ -3,7 +3,6 @@
 namespace Give\Campaigns\Shortcodes;
 
 use Give\Campaigns\Actions\LoadCampaignPublicOptions;
-use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
 
 /**
@@ -34,6 +33,7 @@ class CampaignGridShortcode
     }
 
     /**
+     * @since 4.21.1 Enqueue the block's own script and style handles, so the files load once.
      * @since 4.3.0 Use info from asset.php file and set script translations
      * @since 4.2.0
      */
@@ -41,25 +41,13 @@ class CampaignGridShortcode
     {
         give(LoadCampaignPublicOptions::class)();
 
-        $handleName = 'givewp-campaign-grid-app';
-        $asset = ScriptAsset::get(GIVE_PLUGIN_DIR . 'build/campaignGridApp.asset.php');
+        $handleName = generate_block_asset_handle('givewp/campaign-grid', 'viewScript');
 
-        wp_enqueue_script(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGridApp.js',
-            $asset['dependencies'],
-            $asset['version'],
-            true
-        );
+        wp_enqueue_script($handleName);
 
         Language::setScriptTranslations($handleName);
 
-        wp_enqueue_style(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGridApp.css',
-            [],
-            $asset['version']
-        );
+        wp_enqueue_style(generate_block_asset_handle('givewp/campaign-grid', 'viewStyle'));
 
         wp_enqueue_style('givewp-design-system-foundation');
     }

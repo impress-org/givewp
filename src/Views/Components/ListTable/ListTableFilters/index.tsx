@@ -23,8 +23,8 @@ import EntityFilter from './EntityFilter';
 import './styles.scss';
 
 /**
- * @since TBD Add `containerRef`.
- * @since TBD
+ * @since 4.21.0 Add `containerRef`.
+ * @since 4.21.0
  */
 export interface ListTableFiltersProps {
     /** The entity's bar filters, in declaration order. */
@@ -85,8 +85,8 @@ const isMultiple = (declaration: BarFilterDeclaration) => declaration.kind !== '
  * reads the entity's declaration and keeps every value in the view's filters (`filter-<id>`), so
  * the URL, reset and the empty state work from the same place. It has no screen-specific branches.
  *
- * @since TBD Let the page focus the bar itself (`containerRef`, `tabIndex={-1}`).
- * @since TBD
+ * @since 4.21.0 Let the page focus the bar itself (`containerRef`, `tabIndex={-1}`).
+ * @since 4.21.0
  */
 export default function ListTableFilters({
     declarations,

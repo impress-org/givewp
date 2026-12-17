@@ -13,7 +13,7 @@ use WP_REST_Server;
  *
  * An option is a record id and a plain text label. Donor options show the name only.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableFilterOptionsController
 {
@@ -24,7 +24,7 @@ class ListTableFilterOptionsController
     /**
      * The highest page asked for. A larger one would overflow the offset and give page one back.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const MAX_PAGE = 10000;
 
@@ -39,7 +39,7 @@ class ListTableFilterOptionsController
     private $sources;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __construct(ListTableScreens $screens, FilterOptionSources $sources)
     {
@@ -50,7 +50,7 @@ class ListTableFilterOptionsController
     /**
      * The route path the client calls, without a source.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function path(): string
     {
@@ -58,8 +58,8 @@ class ListTableFilterOptionsController
     }
 
     /**
-     * @since TBD Limit `page` to MAX_PAGE.
-     * @since TBD
+     * @since 4.21.0 Limit `page` to MAX_PAGE.
+     * @since 4.21.0
      */
     public function registerRoutes(): void
     {
@@ -103,7 +103,7 @@ class ListTableFilterOptionsController
     /**
      * Signed in (401), then the screen if one is given (404, 400, 403), then the source's own permission (403).
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return true|WP_Error
      */
@@ -150,7 +150,7 @@ class ListTableFilterOptionsController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function getItems(WP_REST_Request $request): WP_REST_Response
     {
@@ -167,7 +167,7 @@ class ListTableFilterOptionsController
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function forbidden(): WP_Error
     {

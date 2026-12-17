@@ -12,7 +12,7 @@ const VIEW_BOX = {x: 6.57, y: 8.21, width: 34.5, height: 30.39};
 /**
  * The Give "G" mark. Decorative: the page title already names the page.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function GiveMark({size = 28}: GiveMarkProps) {
     return (

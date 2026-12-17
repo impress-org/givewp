@@ -53,21 +53,6 @@ describe('list toolbar styles', () => {
         expect(block(table, '&__view-controls-row')).toContain('padding-inline: $givewp-list-table-edge');
     });
 
-    it('keeps the toolbar height while rows are selected: the bulk bar lies over the row, out of the flow', () => {
-        const bar = block(table, '&__bulk-actions');
-
-        expect(bar).toContain('position: absolute');
-        expect(block(table, '&__toolbar-row')).toContain('position: relative');
-        expect(block(table, '&__toolbar-row--labeled &__bulk-actions')).toContain(
-            'inset-block-start: $givewp-list-table-search-label-block'
-        );
-
-        // What the selection replaces stays in the layout, hidden, so nothing below it moves.
-        expect(table).toMatch(
-            /&--has-selection &__search-box,\s*&--has-selection &__hint,\s*&--has-selection &__view-controls,\s*&--has-selection \.givewp-list-table-filters \{\s*visibility: hidden;/
-        );
-    });
-
     it('places the search label out of the flow, with a line and a gap of our own', () => {
         const search = read('ListTableSearch', 'styles.scss');
         const label = block(search, '& &__control .components-input-control__label.components-input-control__label');

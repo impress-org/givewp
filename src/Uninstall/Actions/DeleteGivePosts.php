@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 
 namespace Give\Uninstall\Actions;
@@ -11,14 +11,14 @@ use Give\Campaigns\Actions\PreventDeleteDefaultForm;
 /**
  * Permanently deletes every post of the given post types, when the data is removed on uninstall.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class DeleteGivePosts
 {
     /**
      * Deletes the posts of each type, including a campaign's default form.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param string[] $postTypes The post types to delete.
      */

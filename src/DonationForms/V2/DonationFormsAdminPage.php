@@ -82,7 +82,7 @@ class DonationFormsAdminPage
     /**
      * Load scripts
      *
-     * @since TBD Move the localized data to getScriptData() so the campaign details page can share it.
+     * @since 4.21.0 Move the localized data to getScriptData() so the campaign details page can share it.
      * @since 4.19.0 Localize newFormUrl here instead of relying on the form builder to attach it to this script.
      * @since 3.22.0 Add locale support
      */
@@ -101,7 +101,7 @@ class DonationFormsAdminPage
      * Gives the campaign details page the data its "Forms" tab needs. The tab is part of that page's own
      * script, so the forms list script is not loaded there: a second copy of the list engine would run.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function localizeScriptData(string $handle)
     {
@@ -113,7 +113,7 @@ class DonationFormsAdminPage
     /**
      * The `GiveDonationForms` data. Rows are not included: the list loads them from the REST API.
      *
-     * @since TBD Leave out the preloaded rows and the SWR options; the list engine fetches its own rows.
+     * @since 4.21.0 Leave out the preloaded rows and the SWR options; the list engine fetches its own rows.
      */
     private function getScriptData(): array
     {
@@ -138,7 +138,7 @@ class DonationFormsAdminPage
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function enqueueStyles()
     {

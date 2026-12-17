@@ -898,6 +898,7 @@ if ( ! class_exists( 'Give_Import_Donations' ) ) {
 		 *
 		 * Print the html of the file upload from which CSV will be uploaded.
 		 *
+		 * @since 4.21.0 Say which date format donation dates are read in.
 		 * @since 4.19.1 Escape translated output.
 		 * @since 1.8.14
 		 * @return void
@@ -952,9 +953,14 @@ if ( ! class_exists( 'Give_Import_Donations' ) ) {
 			);
 
 			$csv_description = sprintf(
-				'%1$s %2$s',
+				'%1$s %2$s %3$s',
 				__( 'The file must be a Comma Seperated Version (CSV) file type only.', 'give' ),
-				$sample_file_text
+				$sample_file_text,
+				sprintf(
+					/* translators: %s: today's date in the site's date format */
+					__( 'Donation dates are read in this site\'s date format, for example %s.', 'give' ),
+					( new DateTime( 'now', wp_timezone() ) )->format( give_date_format() )
+				)
 			);
 
 			$settings = array(

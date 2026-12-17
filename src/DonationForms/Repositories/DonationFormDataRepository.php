@@ -154,7 +154,7 @@ class DonationFormDataRepository
     }
 
     /**
-     * @since TBD Read the stats through the campaigns stats cache, as the campaigns list does.
+     * @since 4.21.0 Read the stats through the campaigns stats cache, as the campaigns list does.
      * @since 4.3.0
      */
     public function setFormsCampaignGoals(array $ids): void
@@ -263,7 +263,7 @@ class DonationFormDataRepository
 
 
     /**
-     * @since TBD Format the amounts with the shared money formatter. The list table passes these strings to the
+     * @since 4.21.0 Format the amounts with the shared money formatter. The list table passes these strings to the
      *             give_goal_progress_stats filter, so an add-on on that filter now gets this text instead of the
      *             older give_currency_filter() text.
      * @since 4.3.0

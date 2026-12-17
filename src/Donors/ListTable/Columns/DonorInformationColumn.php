@@ -40,7 +40,7 @@ class DonorInformationColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Escape the name and email.
+     * @since 4.21.0 Escape the name and email.
      * @since 4.12.0 Remove gravatar from donor information column
      * @since 3.20.0 Use email to get avatar URL
      * @since 2.24.0

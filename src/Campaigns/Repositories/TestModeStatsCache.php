@@ -9,7 +9,7 @@ namespace Give\Campaigns\Repositories;
  * the old figures again, also when a request that is still counting writes them afterwards. Some changes fire no hook (raw SQL tools), so the
  * cache also expires.
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
@@ -25,7 +25,7 @@ final class TestModeStatsCache
     private $key;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function __construct(string $token)
     {
@@ -36,7 +36,7 @@ final class TestModeStatsCache
      * Opens the cache before the stats are counted, so a change made while counting clears what this
      * request writes.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function open(): self
     {
@@ -51,7 +51,7 @@ final class TestModeStatsCache
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{expires: int, donations: array, subscriptions: array}
      */
@@ -69,7 +69,7 @@ final class TestModeStatsCache
     /**
      * Keeps the expiry the figures got when first stored, so adding a campaign does not renew them all.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function write(array $stored): void
     {
@@ -79,7 +79,7 @@ final class TestModeStatsCache
     /**
      * Drops the cached figures. With nothing cached, as on a live site, it writes nothing.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public static function clear(): void
     {

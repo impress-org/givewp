@@ -15,7 +15,7 @@ import type {ViewChangeOrigin} from './useListTableView';
 /**
  * The view parts a standalone screen reads on load: the parsed address.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type UrlState = ParseResult;
 
@@ -44,7 +44,7 @@ function readLegacyUrlState(context: ViewQueryContext): UrlState {
  * standalone table without a screen config reads only the legacy filters, and an embedded table reads
  * nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function readInitialUrlState(
     screen: ListTableScreen | undefined,
@@ -62,7 +62,7 @@ export function readInitialUrlState(
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export type ListTableUrlStateOptions = {
     screen?: ListTableScreen;
@@ -87,7 +87,7 @@ const sameParameters = (a: Record<string, string>, b: Record<string, string>) =>
  * change adds an entry, a correction replaces it, and back or forward re-assembles the view with the
  * current columns and density and writes nothing.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableUrlState({
     screen,

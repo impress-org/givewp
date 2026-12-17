@@ -42,6 +42,17 @@ if (!defined('GIVE_UNIT_TESTS')) {
 
 // load GiveWP
 TestHooks::addFilter('muplugins_loaded', static function () {
+    /*
+     * Parallel test processes share one uploads folder. On older WordPress, wp_mkdir_p() returns
+     * false when another process creates the month's folder first, and wp_upload_dir() then
+     * caches that error for the rest of the process, so every later upload in it fails. Create
+     * the folder here, before anything uploads, and accept one another process made.
+     */
+    $uploadPath = wp_upload_dir(null, false)['path'];
+    if (!is_dir($uploadPath) && !@mkdir($uploadPath, 0777, true) && !is_dir($uploadPath)) {
+        throw new RuntimeException("Could not create the uploads folder {$uploadPath}");
+    }
+
     require_once __DIR__ . '/../give.php';
 });
 

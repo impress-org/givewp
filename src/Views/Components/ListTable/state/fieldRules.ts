@@ -6,7 +6,7 @@ import type {ScreenDefaults} from './types';
  * Marks the screen's locked fields (the identifying column and the row actions) as not hideable, so
  * neither the view options nor the column header menu offer to hide them.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function lockFields<Item>(fields: Field<Item>[], defaults: ScreenDefaults): Field<Item>[] {
     return fields.map((field) => (defaults.lockedFields.includes(field.id) ? {...field, enableHiding: false} : field));
@@ -15,7 +15,7 @@ export function lockFields<Item>(fields: Field<Item>[], defaults: ScreenDefaults
 /**
  * Keeps the pinned field (the legacy row actions) last after a column is moved.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function keepPinnedLast<V extends View>(view: V, defaults: ScreenDefaults): V {
     const fields = view.fields ?? [];
@@ -29,7 +29,7 @@ export function keepPinnedLast<V extends View>(view: V, defaults: ScreenDefaults
  * view options add it at the end. Columns that stay shown keep the order the admin gave them, so hiding
  * a column and showing it again leaves the layout as it was.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function placeShownFields<V extends View>(next: V, previous: View, defaults: ScreenDefaults): V {
     const before = previous.fields ?? [];

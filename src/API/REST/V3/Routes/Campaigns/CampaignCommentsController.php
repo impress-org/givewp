@@ -9,6 +9,7 @@ use Give\Campaigns\CampaignDonationQuery;
 use Give\Campaigns\Models\Campaign;
 use Give\Donations\ValueObjects\DonationMetaKeys;
 use Give\Framework\Permissions\Facades\UserPermissions;
+use Give\Framework\QueryBuilder\WhereQueryBuilder;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Response;
@@ -55,6 +56,7 @@ class CampaignCommentsController extends WP_REST_Controller
                             'type' => 'boolean',
                             'required' => false,
                             'default'  => true,
+                            'description' => 'Accepted for backward compatibility; anonymous donations are always excluded.',
                         ],
                     ],
                 ],
@@ -64,6 +66,7 @@ class CampaignCommentsController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.20.0.2 Always exclude anonymous donations from this public route.
      * @since 4.19.1 Add the give text domain to the Anonymous string.
      * @since 4.14.6 check campaign status to block comments on inactive campaigns for non-admins
      * @since 4.0.0
@@ -76,7 +79,6 @@ class CampaignCommentsController extends WP_REST_Controller
     {
         $campaignId = $request->get_param('id');
         $perPage = $request->get_param('perPage');
-        $anonymous = $request->get_param('anonymous');
 
         $campaign = Campaign::find($campaignId);
 
@@ -104,9 +106,11 @@ class CampaignCommentsController extends WP_REST_Controller
             ->joinDonationMeta(DonationMetaKeys::ANONYMOUS, 'anonymousMeta')
             ->leftJoin('give_donors', 'donorIdMeta.meta_value', 'donors.id', 'donors');
 
-        if (!$anonymous) {
-            $query->where('anonymousMeta.meta_value', '1', '!=');
-        }
+        $query->where(static function (WhereQueryBuilder $builder) {
+            $builder
+                ->where('anonymousMeta.meta_value', '1', '!=')
+                ->orWhereIsNull('anonymousMeta.meta_value');
+        });
 
         $query->where('commentMeta.meta_value', '', '!=');
         $query->whereIsNotNull('commentMeta.meta_value');
