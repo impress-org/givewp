@@ -187,6 +187,12 @@ test.describe('Legacy donation form custom amount', () => {
     test.use({storageState: {cookies: [], origins: []}});
 
     test('takes a custom amount on the Classic template through to the receipt', async ({page}) => {
+        // See docs/testing.md: a site with Test Donation turned off skips donation specs.
+        test.skip(
+            wp('eval', "echo (int) give_is_gateway_active('manual');") !== '1',
+            'The Test Donation gateway is not enabled on this site.'
+        );
+
         const {formId} = createLegacyForm({template: 'classic', meta: {_give_custom_amount: 'enabled'}});
         const form = await startLegacyDonation(page, 'classic', formId, 'manual');
 
