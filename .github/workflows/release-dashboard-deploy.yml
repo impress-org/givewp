@@ -55,8 +55,9 @@ name: Deploy to WordPress.org from the release dashboard
 # message gives the two ways to go on: finish the release by hand at the merge commit, or release
 # another version.
 #
-# The dashboard dispatches this file on the release branch, sending `branch` and `version`. Run it
-# by hand on that branch too (the first step refuses a run started elsewhere):
+# The dashboard dispatches this file on the release branch, sending `branch` and `version`, and
+# `request_id`, which this file declares and puts in `run-name`. Run it by hand on that branch too
+# (the first step refuses a run started elsewhere):
 #   gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f branch=release/M26.jigglypuff -f version=4.19.0
 
 on:
@@ -70,6 +71,16 @@ on:
                 description: 'Version being released, e.g. 4.19.0. Becomes the tag and the title of the GitHub release'
                 required: true
                 type: string
+            # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
+            # return the run id. The input is optional. A run started by hand leaves it empty and keeps
+            # the plain name.
+            request_id:
+                description: 'Set by the release dashboard to find this run'
+                required: false
+                type: string
+                default: ''
+
+run-name: ${{ inputs.request_id && format('Release {0} · {1}', inputs.version, inputs.request_id) || format('Release {0}', inputs.version) }}
 
 # One deploy at a time, shared with release.yml: both write to the same WordPress.org SVN, and two
 # releases prepared with the same version would otherwise merge side by side. Run one after the other,
