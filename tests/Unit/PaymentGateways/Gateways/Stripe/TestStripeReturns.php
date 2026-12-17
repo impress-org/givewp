@@ -105,13 +105,29 @@ class TestStripeReturns extends TestCase
     }
 
     /**
+     * Stripe documents only the PaymentIntent parameters for this return.
+     *
      * @since TBD
      */
-    public function testShouldIgnoreAReturnWithoutASourceType()
+    public function testShouldFindACardAuthenticationReturnWithoutASourceType()
     {
-        $this->createStripeDonation(CreditCardGateway::id());
+        $donation = $this->createStripeDonation(CreditCardGateway::id());
 
-        $this->assertNull((new FindStripeAuthenticationReturnedDonation())(['payment_intent' => self::INTENT_ID]));
+        $found = (new FindStripeAuthenticationReturnedDonation())(['payment_intent' => self::INTENT_ID]);
+
+        $this->assertSame($donation->id, $found->id);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldIgnoreACardAuthenticationReturnWithoutAPaymentIntent()
+    {
+        $action = new FindStripeAuthenticationReturnedDonation();
+
+        $this->assertNull($action([]));
+        $this->assertNull($action(['payment_intent' => '']));
+        $this->assertNull($action(['payment_intent' => [self::INTENT_ID]]));
     }
 
     /**

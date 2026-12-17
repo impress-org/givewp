@@ -16,8 +16,7 @@ class FindStripeAuthenticationReturnedDonation
     {
         $paymentIntentId = $queryParams['payment_intent'] ?? '';
 
-        // Stripe adds "source_type" to this kind of return; checking it first avoids a query.
-        if (!isset($queryParams['source_type']) || !is_string($paymentIntentId) || $paymentIntentId === '') {
+        if (!is_string($paymentIntentId) || $paymentIntentId === '') {
             return null;
         }
 
