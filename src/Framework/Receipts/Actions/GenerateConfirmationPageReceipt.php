@@ -301,29 +301,38 @@ class GenerateConfirmationPageReceipt
     }
 
     /**
+     * @since TBD Replace the success texts when the donation did not go through.
      * @since 3.0.0
      */
     private function fillSettings(DonationReceipt $receipt)
     {
-        $donationForm = $this->getDonationForm($receipt->donation->formId);
+        $unsuccessfulContent = (new GetUnsuccessfulReceiptContent())($receipt->donation->status);
+        $content = $unsuccessfulContent ?? $this->getSuccessfulContent($receipt);
 
-        $receipt->settings->addSetting(
-            'heading',
-            nl2br($this->getHeading($receipt, $donationForm))
-        );
-
-        $receipt->settings->addSetting(
-            'description',
-            nl2br($this->getDescription($receipt, $donationForm))
-        );
-
+        $receipt->settings->addSetting('heading', $content['heading']);
+        $receipt->settings->addSetting('description', $content['description']);
         $receipt->settings->addSetting('currency', $receipt->donation->amount->getCurrency()->getCode());
         $receipt->settings->addSetting('donorDashboardUrl', get_permalink(give_get_option('donor_dashboard_page')));
+        $receipt->settings->addSetting('pdfReceiptLink', $content['pdfReceiptLink'] ?? '');
 
-        $receipt->settings->addSetting(
-            'pdfReceiptLink',
-            apply_filters('givewp_confirmation_page_receipt_settings_pdfReceiptLink', '', $receipt)
-        );
+        if ($unsuccessfulContent) {
+            $receipt->settings->addSetting('outcome', $unsuccessfulContent['outcome']);
+            $receipt->settings->addSetting('badge', $unsuccessfulContent['badge']);
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getSuccessfulContent(DonationReceipt $receipt): array
+    {
+        $donationForm = $this->getDonationForm($receipt->donation->formId);
+
+        return [
+            'heading' => nl2br($this->getHeading($receipt, $donationForm)),
+            'description' => nl2br($this->getDescription($receipt, $donationForm)),
+            'pdfReceiptLink' => apply_filters('givewp_confirmation_page_receipt_settings_pdfReceiptLink', '', $receipt),
+        ];
     }
 
     /**

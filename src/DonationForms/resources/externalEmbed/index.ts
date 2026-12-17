@@ -375,13 +375,33 @@ class GiveWPDonationForm extends HTMLElement {
     /**
      * The iframe src for the receipt of a donation that just returned from an
      * offsite gateway; the receipt id comes from the return params.
+     *
+     * @since TBD Forward the payment result.
      */
     getReceiptViewUrl(): string {
         const params = new URLSearchParams(window.location.search);
         const url = new URL(DATA.receiptViewUrl);
         url.searchParams.set('receipt-id', params.get(DATA.receiptReturn.receiptIdParam));
+        this.forwardPaymentResult(params, url);
 
         return url.toString();
+    }
+
+    /**
+     * Only the WordPress site can check a failed offsite payment. The client secret is left out on
+     * purpose.
+     *
+     * @since TBD
+     */
+    forwardPaymentResult(params: URLSearchParams, url: URL) {
+        if (!params.has('payment_intent')) {
+            return;
+        }
+
+        ['payment_intent', 'redirect_status']
+            .filter((name) => params.has(name))
+            .forEach((name) => url.searchParams.set(name, params.get(name)));
+        url.searchParams.set('givewp-external-embed', '1');
     }
 
     /**

@@ -54,4 +54,48 @@ class PaymentIntentFailedTest extends TestCase
 
         $this->assertTrue($donation->status->isFailed());
     }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldNotFailACompletedDonation(): void
+    {
+        $donation = Donation::factory()->create([
+            'type' => DonationType::SINGLE(),
+            'status' => DonationStatus::COMPLETE(),
+            'gatewayId' => CreditCardGateway::id(),
+            'gatewayTransactionId' => 'stripe-payment-intent-id',
+        ]);
+
+        (new PaymentIntentPaymentFailed())->processEvent(Event::constructFrom([
+            'data' => ['object' => PaymentIntent::constructFrom(['id' => $donation->gatewayTransactionId])],
+        ]));
+
+        $this->assertTrue(Donation::find($donation->id)->status->isComplete());
+    }
+
+    /**
+     * A donation can outlive its gateway, for example after a Stripe add-on is deactivated.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldFailADonationOfAnUnregisteredGateway(): void
+    {
+        $donation = Donation::factory()->create([
+            'type' => DonationType::SINGLE(),
+            'status' => DonationStatus::PROCESSING(),
+            'gatewayId' => 'deactivated_stripe_gateway',
+            'gatewayTransactionId' => 'stripe-payment-intent-id',
+        ]);
+
+        (new PaymentIntentPaymentFailed())->processEvent(Event::constructFrom([
+            'data' => ['object' => PaymentIntent::constructFrom(['id' => $donation->gatewayTransactionId])],
+        ]));
+
+        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
+    }
 }

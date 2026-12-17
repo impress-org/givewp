@@ -6,6 +6,7 @@ use Give\Donations\Models\Donation;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\RedirectOffsite;
+use Give\Framework\PaymentGateways\Contracts\PaymentGatewayReturnVerifiable;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
@@ -16,14 +17,16 @@ use Give\PaymentGateways\Gateways\Stripe\Exceptions\CheckoutTypeException;
 use Give\PaymentGateways\Gateways\Stripe\ValueObjects\PaymentMethod;
 
 /**
+ * @since TBD Verify donors returning from card authentication.
  * @since 2.19.0
  */
-class CheckoutGateway extends PaymentGateway
+class CheckoutGateway extends PaymentGateway implements PaymentGatewayReturnVerifiable
 {
     use Traits\CheckoutInstructions;
     use Traits\CheckoutModal;
     use Traits\CheckoutRedirect;
     use Traits\HandlePaymentIntentStatus;
+    use Traits\VerifiesStripeAuthenticationReturn;
 
     /**
      * @inheritDoc

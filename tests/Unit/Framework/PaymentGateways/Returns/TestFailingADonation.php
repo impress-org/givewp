@@ -1,0 +1,116 @@
+<?php
+
+namespace Give\Tests\Unit\Framework\PaymentGateways\Returns;
+
+use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
+use Give\Framework\PaymentGateways\Actions\FailPaymentAttempt;
+use Give\Framework\PaymentGateways\Actions\FailUnpaidDonation;
+use Give\Framework\PaymentGateways\Actions\HoldSubscriptionOfFailedFirstPayment;
+use Give\Subscriptions\Models\Subscription;
+use Give\Subscriptions\ValueObjects\SubscriptionStatus;
+use Give\Tests\TestCase;
+use Give\Tests\TestTraits\RefreshDatabase;
+
+/**
+ * @since TBD
+ */
+class TestFailingADonation extends TestCase
+{
+    use HasReturnedDonations;
+    use RefreshDatabase;
+
+    /**
+     * @since TBD
+     */
+    public function testShouldFailAnUnpaidDonation()
+    {
+        foreach ([DonationStatus::PENDING(), DonationStatus::PROCESSING()] as $status) {
+            $donation = $this->createDonation($status);
+
+            (new FailUnpaidDonation())($donation);
+
+            $this->assertTrue(Donation::find($donation->id)->status->isFailed());
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldLeaveOtherDonationsAlone()
+    {
+        foreach ([DonationStatus::COMPLETE(), DonationStatus::REFUNDED(), DonationStatus::FAILED()] as $status) {
+            $donation = $this->createDonation($status);
+            $noteCount = $donation->notes()->count();
+
+            (new FailUnpaidDonation())($donation);
+
+            $this->assertSame($status->getValue(), Donation::find($donation->id)->status->getValue());
+            $this->assertSame($noteCount, $donation->notes()->count());
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldHandTheStoredDonationToTheChange()
+    {
+        $staleDonation = $this->createDonation(DonationStatus::PROCESSING());
+        $storedDonation = Donation::find($staleDonation->id);
+        $storedDonation->status = DonationStatus::COMPLETE();
+        $storedDonation->save();
+
+        (new ChangeDonationExclusively())($staleDonation->id, new FailUnpaidDonation());
+
+        $this->assertTrue(Donation::find($staleDonation->id)->status->isComplete());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldNotRunTheChangeForAMissingDonation()
+    {
+        $wasRun = false;
+
+        (new ChangeDonationExclusively())(999999, static function () use (&$wasRun) {
+            $wasRun = true;
+        });
+
+        $this->assertFalse($wasRun);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldFailTheFirstPaymentAndMoveItsSubscriptionToPending()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), DonationStatus::PROCESSING());
+
+        (new FailPaymentAttempt())($subscription->initialDonation()->id);
+
+        $subscription = Subscription::find($subscription->id);
+        $this->assertTrue($subscription->initialDonation()->status->isFailed());
+        $this->assertTrue($subscription->status->isPending());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldKeepTheSubscriptionOfAPaidDonation()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), DonationStatus::COMPLETE());
+
+        (new HoldSubscriptionOfFailedFirstPayment())($subscription->initialDonation());
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isActive());
+    }
+
+    /**
+     * @since TBD
+     */
+    private function createSubscription(SubscriptionStatus $status, DonationStatus $donationStatus): Subscription
+    {
+        return Subscription::factory()->createWithDonation(['status' => $status], ['status' => $donationStatus]);
+    }
+}

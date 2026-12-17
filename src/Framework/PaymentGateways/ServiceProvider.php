@@ -3,6 +3,7 @@
 namespace Give\Framework\PaymentGateways;
 
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Actions\HandleUnsuccessfulReturn;
 use Give\Framework\PaymentGateways\Webhooks\EventHandlers\Actions\GetEventHandlerClassByDonationStatus;
 use Give\Framework\PaymentGateways\Webhooks\EventHandlers\Actions\GetEventHandlerClassBySubscriptionStatus;
 use Give\Framework\PaymentGateways\Webhooks\EventHandlers\SubscriptionFirstDonationCompleted;
@@ -25,11 +26,23 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since TBD Handle donors returning from a failed offsite payment.
      * @since 4.5.0
      */
     public function boot()
     {
         $this->registerWebhookEventHandlers();
+        $this->registerUnsuccessfulReturnHandler();
+    }
+
+    /**
+     * Runs before the receipt view route, which renders and exits on the same action at priority 10.
+     *
+     * @since TBD
+     */
+    private function registerUnsuccessfulReturnHandler()
+    {
+        Hooks::addAction('template_redirect', HandleUnsuccessfulReturn::class, '__invoke', 1);
     }
 
     /**
