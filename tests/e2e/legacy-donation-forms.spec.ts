@@ -6,6 +6,7 @@ import {
     openLegacyForm,
     TEMPLATES,
 } from '@givewp/e2e-utils/legacy-form';
+import {latestDonationToForm, startLegacyDonation} from '@givewp/e2e-utils/legacy-donation';
 import {
     captureOffsiteRedirect,
     enableTestOffsiteGateway,
@@ -173,6 +174,54 @@ test.describe('Legacy donation form editor', () => {
             await expect(page.locator('input[name="_give_donation_levels[1][_give_amount]"]')).toHaveValue('25.00');
             await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toHaveValue('5.00');
             await expect(page.locator('input[name="_give_custom_amount_range[minimum]"]')).toBeVisible();
+        });
+    });
+});
+
+/*
+ * A donor types their own amount over a v2 form's set $10, on the Classic template, and pays with the
+ * Test Donation gateway, so it runs without gateway sandbox keys.
+ */
+// Ports Ghost Inspector: "Verify Custom Amount on Classic Template"
+test.describe('Legacy donation form custom amount', () => {
+    test.use({storageState: {cookies: [], origins: []}});
+
+    test('takes a custom amount on the Classic template through to the receipt', async ({page}) => {
+        // See docs/testing.md: a site with Test Donation turned off skips donation specs.
+        test.skip(
+            wp('eval', "echo (int) give_is_gateway_active('manual');") !== '1',
+            'The Test Donation gateway is not enabled on this site.'
+        );
+
+        const {formId} = createLegacyForm({template: 'classic', meta: {_give_custom_amount: 'enabled'}});
+        const form = await startLegacyDonation(page, 'classic', formId, 'manual');
+
+        await test.step('Type $11 over the set $10 and donate', async () => {
+            const amount = form.locator('#give-amount');
+            await expect(amount).toHaveValue('10.00');
+            // Without custom amounts the field is hidden and the set amount shows as text.
+            await expect(amount).toBeVisible();
+
+            await amount.fill('11');
+            // The form formats the amount when the field loses focus.
+            await amount.blur();
+            await expect(amount).toHaveValue('11.00');
+
+            await form.locator('#give-purchase-button').click();
+        });
+
+        await test.step('The receipt shows $11.00 for the amount and the total', async () => {
+            await expect(form.locator('.give-receipt-classic')).toBeVisible({timeout: 30_000});
+            await expect(form.locator('.details-row--amount dd')).toHaveText('$11.00');
+            await expect(form.locator('.details-row--totalAmount dd')).toHaveText('$11.00');
+        });
+
+        await test.step('The donation is stored as $11.00', async () => {
+            const donation = latestDonationToForm(formId);
+            expect(donation).toMatchObject({status: 'publish', gatewayId: 'manual'});
+            expect(wp('eval', `echo give()->donations->getById(${donation.id})->amount->formatToDecimal();`)).toBe(
+                '11.00'
+            );
         });
     });
 });
