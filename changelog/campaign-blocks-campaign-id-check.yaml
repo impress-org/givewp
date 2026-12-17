@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved how the Campaign, Campaign Goal and Campaign Comments blocks load their campaign.
+timestamp: 2026-12-15T19:26:47.000Z
