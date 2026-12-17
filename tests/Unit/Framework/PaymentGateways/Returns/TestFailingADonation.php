@@ -97,6 +97,24 @@ class TestFailingADonation extends TestCase
     /**
      * @since TBD
      */
+    public function testShouldHoldTheSubscriptionWhenItsGatewayIsNotRegistered()
+    {
+        $subscription = Subscription::factory()->createWithDonation(
+            ['status' => SubscriptionStatus::ACTIVE(), 'gatewayId' => 'removed-gateway'],
+            ['status' => DonationStatus::PROCESSING(), 'gatewayId' => 'removed-gateway']
+        );
+        $noteCount = $subscription->notes()->count();
+
+        (new FailPaymentAttempt())($subscription->initialDonation()->id);
+
+        $subscription = Subscription::find($subscription->id);
+        $this->assertTrue($subscription->status->isPending());
+        $this->assertSame($noteCount + 1, $subscription->notes()->count());
+    }
+
+    /**
+     * @since TBD
+     */
     public function testShouldKeepTheSubscriptionOfAPaidDonation()
     {
         $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), DonationStatus::COMPLETE());

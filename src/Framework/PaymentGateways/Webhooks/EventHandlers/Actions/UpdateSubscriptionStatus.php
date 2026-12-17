@@ -14,6 +14,7 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 class UpdateSubscriptionStatus
 {
     /**
+     * @since TBD Keep working when the subscription's gateway is no longer registered.
      * @since 4.19.1 Number the placeholders and add translators comments.
      * @since 4.16.0 Add note to subscription
      * @since 3.6.0
@@ -37,7 +38,7 @@ class UpdateSubscriptionStatus
             'content' => $message . ' ' . sprintf(
                     /* translators: 1: Payment gateway name, 2: Subscription ID from the gateway */
                     __('%1$s subscription ID: %2$s', 'give'),
-                    $subscription->initialDonation()->gateway()->getName(),
+                    $this->getGatewayName($subscription),
                     $subscription->gatewaySubscriptionId
                 ),
         ]);
@@ -52,6 +53,23 @@ class UpdateSubscriptionStatus
         );
     }
 
+    /**
+     * A subscription can outlive its gateway, for example after an add-on is deactivated.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    private function getGatewayName(Subscription $subscription): string
+    {
+        $donation = $subscription->initialDonation();
+
+        if (!give()->gateways->hasPaymentGateway($donation->gatewayId)) {
+            return $donation->gatewayId;
+        }
+
+        return $donation->gateway()->getName();
+    }
 
     /**
      * @since 4.5.0 Add support for PAUSED and PENDING statuses
