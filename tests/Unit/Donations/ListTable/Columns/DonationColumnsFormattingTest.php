@@ -12,12 +12,12 @@ use Give\Framework\Support\ValueObjects\Money;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class DonationColumnsFormattingTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -41,7 +41,7 @@ class DonationColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -57,7 +57,7 @@ class DonationColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAmountFollowsTheBrowserLocaleWhenAutoFormatIsOn(): void
     {
@@ -73,7 +73,7 @@ class DonationColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAmountFollowsSiteSettingsWhenAutoFormatIsOff(): void
     {
@@ -84,7 +84,7 @@ class DonationColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCreatedAtUsesTheSharedDateShape(): void
     {
@@ -99,7 +99,7 @@ class DonationColumnsFormattingTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStatusColumnIsAStatusKind(): void
     {

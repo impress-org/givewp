@@ -1,6 +1,6 @@
 import {test} from '@wordpress/e2e-test-utils-playwright';
-import {expectNoBrowserDialogs, expectStacksOnNarrowScreens} from './utils/list-table';
-import {isEventTicketsEnabled} from './utils/wp-cli';
+import {expectNoBrowserDialogs, expectStacksOnNarrowScreens} from '@givewp/e2e-utils/list-table';
+import {isEventTicketsEnabled} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Event Tickets list. It is a beta feature, so these tests skip on a site that has not turned

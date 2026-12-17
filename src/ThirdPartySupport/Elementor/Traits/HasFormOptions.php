@@ -19,7 +19,7 @@ trait HasFormOptions
     /**
      * Get form options with campaigns
      *
-     * @since TBD List published forms without a campaign in a "No campaign" group.
+     * @since 4.21.0 List published forms without a campaign in a "No campaign" group.
      * @since 4.7.0
      */
     public function getFormOptionsWithCampaigns(): array
@@ -115,7 +115,7 @@ trait HasFormOptions
     /**
      * Query published forms with their campaign, if they have one
      *
-     * @since TBD Include forms without a campaign, and forms whose campaign no longer exists.
+     * @since 4.21.0 Include forms without a campaign, and forms whose campaign no longer exists.
      * @since 4.19.1 Send caught exceptions to the GiveWP log.
      * @since 4.7.0
      */

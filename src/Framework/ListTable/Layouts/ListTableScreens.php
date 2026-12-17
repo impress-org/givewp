@@ -11,12 +11,12 @@ use Give\Framework\Permissions\UserPermission;
  * A screen uses the same permission as the admin page that shows it. The two embedded tables use the
  * permission of the details page that hosts them. The list is closed on purpose: there is no filter.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class ListTableScreens
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -26,7 +26,7 @@ class ListTableScreens
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function has(string $screen): bool
     {
@@ -34,7 +34,7 @@ class ListTableScreens
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function currentUserCanView(string $screen): bool
     {
@@ -48,7 +48,7 @@ class ListTableScreens
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -58,7 +58,7 @@ class ListTableScreens
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function permission(string $screen): ?UserPermission
     {
@@ -66,7 +66,7 @@ class ListTableScreens
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, UserPermission>
      */

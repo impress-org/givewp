@@ -8,12 +8,12 @@ use RuntimeException;
 use stdClass;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class LogContextSerializationTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSelfReferencingObjectIsMarkedInsteadOfRecursing()
     {
@@ -28,7 +28,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testIndirectCycleIsMarkedInsteadOfRecursing()
     {
@@ -51,7 +51,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testObjectSharedBySiblingsIsWrittenOnce()
     {
@@ -68,7 +68,7 @@ class LogContextSerializationTest extends TestCase
      * Each level points to the next level eight times, so writing shared objects out every time would take 8^9
      * entries and run out of memory.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWideSharedObjectGraphStaysSmall()
     {
@@ -90,7 +90,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testContextDeeperThanTheLimitIsMarked()
     {
@@ -108,7 +108,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testThrowableIsLoggedByItsDetails()
     {
@@ -133,7 +133,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function makeException(string $email): RuntimeException
     {
@@ -141,7 +141,7 @@ class LogContextSerializationTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNestedArraysAndObjectsSerializeAsBefore()
     {
@@ -173,7 +173,7 @@ class LogContextSerializationTest extends TestCase
     /**
      * Logs an error with the given context and returns the stored context, decoded.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function logContext(array $context): array
     {
@@ -189,7 +189,7 @@ class LogContextSerializationTest extends TestCase
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class LogContextFixture
 {

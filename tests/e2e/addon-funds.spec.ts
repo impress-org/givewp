@@ -1,5 +1,5 @@
 import {expect, test} from '@wordpress/e2e-test-utils-playwright';
-import {wp} from './utils/wp-cli';
+import {wp} from '@givewp/e2e-utils/wp-cli';
 
 /**
  * The Funds add-on, installed from its latest GitHub release by the E2E workflow.
@@ -18,9 +18,13 @@ test.describe('Funds add-on', () => {
     });
 
     test('funds admin page renders', async ({page, admin}) => {
-        await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-funds');
+        await test.step('Open the Funds page', async () => {
+            await admin.visitAdminPage('edit.php', 'post_type=give_forms&page=give-funds');
+        });
 
-        await expect(page.getByRole('heading', {level: 1, name: /Funds/})).toBeVisible({timeout: 15_000});
-        await expect(page.locator('#give-funds-list-table-form')).toBeVisible();
+        await test.step('The Funds page shows its list', async () => {
+            await expect(page.getByRole('heading', {level: 1, name: /Funds/})).toBeVisible({timeout: 15_000});
+            await expect(page.locator('#give-funds-list-table-form')).toBeVisible();
+        });
     });
 });

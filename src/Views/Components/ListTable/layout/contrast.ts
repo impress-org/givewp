@@ -1,5 +1,5 @@
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export function readCustomProperties(scss: string): Record<string, string> {
     const found: Record<string, string> = {};
@@ -20,7 +20,7 @@ function luminance(hex: string): number {
 }
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export function contrastRatio(a: string, b: string): number {
     const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);

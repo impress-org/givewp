@@ -1,16 +1,14 @@
 import {useState} from 'react';
-import {
-    Card,
-    Label,
-    Notice,
-    Spinner,
-    Pagination,
-    Select,
-    Table,
-    Button,
-    PeriodSelector,
-    Modal,
-} from '@givewp/components';
+import Card from '@givewp/components/Card';
+import Label from '@givewp/components/Label';
+import Notice from '@givewp/components/Notice';
+import Spinner from '@givewp/components/Spinner';
+import Pagination from '@givewp/components/Pagination';
+import Select from '@givewp/components/Select';
+import Table from '@givewp/components/Table';
+import Button from '@givewp/components/Button';
+import PeriodSelector from '@givewp/components/PeriodSelector';
+import Modal from '@givewp/components/Modal';
 import API, {useLogFetcher, getEndpoint} from './api';
 
 import styles from './styles.module.scss';

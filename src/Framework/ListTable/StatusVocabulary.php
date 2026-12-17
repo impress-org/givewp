@@ -15,7 +15,7 @@ use Give\Framework\Support\Contracts\Arrayable;
  * archived. The other list endpoints take `status` itself as an array. A client has to use the parameter name
  * and the "any" rule of the endpoint it calls.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class StatusVocabulary implements Arrayable
 {
@@ -30,7 +30,7 @@ final class StatusVocabulary implements Arrayable
     private $offered;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, string> $labels  value => translated label, in display order
      * @param string[]              $offered values the Status filter offers, in filter order
@@ -44,7 +44,7 @@ final class StatusVocabulary implements Arrayable
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function label(string $value): ?string
     {
@@ -52,7 +52,7 @@ final class StatusVocabulary implements Arrayable
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -64,7 +64,7 @@ final class StatusVocabulary implements Arrayable
     /**
      * Offered statuses first (filter order), then the rest (label order).
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<int, array{value: string, label: string, filterable: bool}>
      */

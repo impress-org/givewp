@@ -15,7 +15,7 @@ import {onlyEligible} from './onlyEligible';
 /**
  * What a bulk action needs from the page it runs on.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type BulkActionContext = ListActionContext & {
     data: ListTableResponse | undefined;
@@ -61,7 +61,7 @@ function BulkActionModal({config, items, closeModal, context}: BulkActionModalPr
  * - `isIdSelectable(id, data)` becomes `isEligible`, so ineligible rows are left out of the action.
  * - A `custom` action keeps its own dialog: the page opens it outside DataViews.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function bulkActionsToActions(
     bulkActions: BulkActionsConfig[],

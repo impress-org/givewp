@@ -14,12 +14,12 @@ use Give\Framework\Database\DB;
  * and a token of its holder, and release() removes only a row that still holds that token, so a
  * request that outlived its lock cannot remove the lock of the request that took it over.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class DonationTotalsLock
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const EXPIRES_AFTER = 300;
 
@@ -41,7 +41,7 @@ class DonationTotalsLock
     private $token = null;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int $expiresAfter seconds after which a held lock counts as abandoned
      */
@@ -54,7 +54,7 @@ class DonationTotalsLock
     /**
      * Takes the lock. False when another request holds it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function acquire(): bool
     {
@@ -81,7 +81,7 @@ class DonationTotalsLock
      * A new token: the time of the write it is made for, and a random part that tells holders apart.
      * Made again for every write attempt, so a read that stalls cannot leave an old time in the lease.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function newToken(): string
     {
@@ -91,7 +91,7 @@ class DonationTotalsLock
     /**
      * The token written when the lock was taken, null when another request holds it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function take(): ?string
     {
@@ -142,7 +142,7 @@ class DonationTotalsLock
     /**
      * Whether a live request holds the lock.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function isHeld(): bool
     {
@@ -160,7 +160,7 @@ class DonationTotalsLock
      * Gives the lock up. Removes the row only when it still holds this instance's token, and does
      * nothing when the instance does not hold the lock.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function release(): void
     {

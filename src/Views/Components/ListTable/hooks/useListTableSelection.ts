@@ -6,7 +6,7 @@ import useEscapeKey from './useEscapeKey';
  * Owns the selected row ids. Selection belongs to one page of results, so it clears when the page,
  * page size, sort, filters or search change, and when Esc is pressed with no popover, menu or dialog open.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useListTableSelection(view: View) {
     const [selection, setSelection] = useState<string[]>([]);

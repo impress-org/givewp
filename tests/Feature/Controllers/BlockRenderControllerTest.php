@@ -15,6 +15,47 @@ class BlockRenderControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * Asset file the embed script enqueue reads instead of the built script's modification time.
+     */
+    private const EMBED_ASSET_FILE = GIVE_PLUGIN_DIR . 'build/donationFormBlockApp.asset.php';
+
+    /**
+     * @var bool Whether setUp() wrote the placeholder asset file.
+     */
+    private $createdAssetPlaceholder = false;
+
+    /**
+     * Rendering the block enqueues the embed script, and the PHP test workflows do not run the asset build.
+     * A placeholder asset file is written only when the build has not produced one.
+     *
+     * @since 4.20.0.2
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        if (file_exists(self::EMBED_ASSET_FILE)) {
+            return;
+        }
+
+        wp_mkdir_p(dirname(self::EMBED_ASSET_FILE));
+        file_put_contents(self::EMBED_ASSET_FILE, "<?php return ['dependencies' => [], 'version' => '0.0.0'];\n");
+        $this->createdAssetPlaceholder = true;
+    }
+
+    /**
+     * @since 4.20.0.2
+     */
+    public function tearDown(): void
+    {
+        if ($this->createdAssetPlaceholder) {
+            unlink(self::EMBED_ASSET_FILE);
+        }
+
+        parent::tearDown();
+    }
+
+    /**
      * @since 4.1.0
      *
      * @throws Exception
@@ -128,6 +169,28 @@ class BlockRenderControllerTest extends TestCase
                 ''
             ),
             str_replace($blockRenderController->render(['formId' => $donationForm->id, 'blockId' => '123']), " ", '')
+        );
+    }
+
+    /**
+     * The embed script reads the site's home URL from this global to tell its own site apart from
+     * any other origin.
+     *
+     * @since 4.20.0.2
+     *
+     * @throws Exception
+     */
+    public function testLoadEmbedScriptPrintsEmbedHomeUrl(): void
+    {
+        $donationForm = DonationForm::factory()->create();
+
+        (new BlockRenderController())->render(['formId' => $donationForm->id]);
+
+        $before = implode("\n", (array)wp_scripts()->get_data('givewp-donation-form-embed-app', 'before'));
+
+        $this->assertStringContainsString(
+            'window.givewpDonationFormEmbedHomeUrl = ' . wp_json_encode(home_url('/')),
+            $before
         );
     }
 }

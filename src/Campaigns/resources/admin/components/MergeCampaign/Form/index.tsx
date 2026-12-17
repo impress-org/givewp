@@ -11,7 +11,7 @@ import {getGiveCampaignsListTableWindowData} from '../../CampaignsListTable';
 /**
  * Campaign Form Modal component
  *
- * @since TBD Report a merge through `onMerged` instead of editing the list table's markup.
+ * @since 4.21.0 Report a merge through `onMerged` instead of editing the list table's markup.
  * @since 4.0.0
  */
 export default function MergeCampaignsForm({isOpen, handleClose, onMerged, title, campaigns}: MergeCampaignFormProps) {

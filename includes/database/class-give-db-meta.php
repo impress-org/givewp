@@ -177,7 +177,7 @@ class Give_DB_Meta extends Give_DB {
 	 * For internal use only. Use Give_Payment->add_meta() for public usage.
 	 *
 	 * @access  private
-	 * @since   TBD Log meta that the database fails to save.
+	 * @since   4.21.0 Log meta that the database fails to save.
 	 * @since   2.0
 	 *
 	 * @param   int    $id         Post Type ID.

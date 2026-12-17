@@ -3,7 +3,6 @@
 namespace Give\Tests\Feature\Gateways\Stripe\StripePaymentElement\Webhooks\Listeners;
 
 use Exception;
-use Give\Donations\Models\Donation;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\CustomerSubscriptionDeleted;
 use Give\Subscriptions\Models\Subscription;
@@ -19,17 +18,101 @@ class CustomerSubscriptionDeletedTest extends TestCase
     use RefreshDatabase, HasMockStripeAccounts;
 
     /**
-     * @since 3.0.0
+     * @since 4.21.1
      *
      * @throws Exception
      */
-    public function testShouldUpdateSubscriptionStatusToCompleted()
+    public function testShouldCancelSubscriptionEndedInStripe()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), 0);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCancelled());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    public function testShouldCancelFailingSubscriptionStripeEndedAfterRetries()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::FAILING(), 12);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCancelled());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    public function testShouldKeepSubscriptionWithFinishedInstallmentsCompleted()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::COMPLETED(), 1);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCompleted());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    public function testShouldCompleteActiveSubscriptionWithEveryInstallmentPaid()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), 1);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCompleted());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    public function testShouldCancelPendingSubscriptionWhoseOnlyPaymentFailed()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::PENDING(), 1);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCancelled());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    public function testShouldKeepCancelledSubscriptionCancelled()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::CANCELLED(), 1);
+
+        $this->processDeletedEvent($subscription);
+
+        $this->assertTrue(Subscription::find($subscription->id)->status->isCancelled());
+    }
+
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    private function createSubscription(SubscriptionStatus $status, int $installments): Subscription
     {
         $this->addMockStripeAccounts();
 
         $subscription = Subscription::factory()->createWithDonation([
-            'status' => SubscriptionStatus::ACTIVE(),
-            'installments' => 0,
+            'status' => $status,
+            'installments' => $installments,
             'frequency' => 1,
             'period' => SubscriptionPeriod::MONTH(),
             'gatewaySubscriptionId' => 'stripe-subscription-id',
@@ -40,28 +123,25 @@ class CustomerSubscriptionDeletedTest extends TestCase
         $donation->gatewayTransactionId = 'stripe-payment-intent-id';
         $donation->save();
 
-        //refresh subscription model
-        $subscription = Subscription::find($subscription->id);
-        //refresh donation model
-        $donation = Donation::find($donation->id);
+        return Subscription::find($subscription->id);
+    }
 
-        $stripeSubscription = \Stripe\Subscription::constructFrom([
-            'id' => $subscription->gatewaySubscriptionId,
-        ]);
-
-        $mockEvent = Event::constructFrom([
+    /**
+     * @since 4.21.1
+     *
+     * @throws Exception
+     */
+    private function processDeletedEvent(Subscription $subscription)
+    {
+        $event = Event::constructFrom([
             'data' => [
-                'object' => $stripeSubscription
-            ]
+                'object' => \Stripe\Subscription::constructFrom([
+                    'id' => $subscription->gatewaySubscriptionId,
+                    'status' => 'canceled',
+                ]),
+            ],
         ]);
 
-        $listener = new CustomerSubscriptionDeleted();
-
-        $listener->processEvent($mockEvent);
-
-        // Refresh subscription model
-        $subscription = Subscription::find($subscription->id);
-
-        $this->assertTrue($subscription->status->isCompleted());
+        $this->assertTrue((new CustomerSubscriptionDeleted())->processEvent($event));
     }
 }

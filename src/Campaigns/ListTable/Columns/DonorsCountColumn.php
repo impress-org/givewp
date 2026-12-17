@@ -9,14 +9,14 @@ use Give\Framework\ListTable\Formatting\CountFormatter;
 use Give\Framework\ListTable\ModelColumn;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class DonorsCountColumn extends ModelColumn
 {
     protected $useData = true;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public static function getId(): string
     {
@@ -24,7 +24,7 @@ class DonorsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function getLabel(): string
     {
@@ -32,7 +32,7 @@ class DonorsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param Campaign $model
      */
@@ -54,7 +54,7 @@ class DonorsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function getKind(): string
     {
@@ -62,7 +62,7 @@ class DonorsCountColumn extends ModelColumn
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @param Campaign $model
      */

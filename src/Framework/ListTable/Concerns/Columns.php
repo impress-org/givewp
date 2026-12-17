@@ -170,7 +170,7 @@ trait Columns
     }
 
     /**
-     * @since TBD Give the column the default visibility, as addColumn() does, unless it already has one.
+     * @since 4.21.0 Give the column the default visibility, as addColumn() does, unless it already has one.
      * @since 2.24.0
      *
      * @return self

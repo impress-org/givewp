@@ -47,7 +47,7 @@ class AsBackgroundJobsFacade
      * getActionByHookArgsGroup(), which also matches completed and canceled actions and would stop
      * a canceled schedule from ever coming back.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int    $timestamp         When the first instance runs.
      * @param int    $intervalInSeconds How long to wait between runs.
@@ -73,7 +73,7 @@ class AsBackgroundJobsFacade
      * Schedules an action to run once, unless one with the same hook and group is already pending or
      * running, whatever its arguments.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int    $timestamp When the action runs.
      * @param string $hook      The hook to trigger.

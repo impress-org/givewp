@@ -6,12 +6,12 @@ use Give\Framework\ListTable\Formatting\StatsFormatter;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class StatsFormatterTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFormatsCountsAndMoneyAsPlainText(): void
     {
@@ -28,7 +28,7 @@ class StatsFormatterTest extends TestCase
     /**
      * A missing value is written as zero, so the JSON never holds the dash markup.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAMissingValueIsZeroAndNeverMarkup(): void
     {
@@ -40,7 +40,7 @@ class StatsFormatterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWritesCountsAndMoneyForTheBrowserLocale(): void
     {

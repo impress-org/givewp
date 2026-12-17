@@ -433,19 +433,27 @@ parameters (`viewToParameters`). Filters are declared per entity (see [Filters](
 itself is assembled in `ListTable/state/` (see [View state](#view-state)). Sorting, filtering,
 searching and paging stay on the server.
 
-- **Stock behavior inside the list.** Toolbar, view options, row menu, selection bar and loading state
-  are DataViews' own, as WordPress core uses them. Loading shows the stock dim and the stock
-  first-load spinner; the only extra is a "Loading…" with a small spinner in the footer, and the stock
-  under-table spinner is hidden. Give adds the page header, stat
-  tiles, the notice area, empty states, confirm bodies and action notices around it. **The
-  exceptions are the search box and the filter row**, which are Give components (see [Why the
-  filter bar is Give's](#why-the-filter-bar-is-gives)), **the small "More view options" menu (⋮)**
-  next to the stock view options, which the pinned DataViews cannot take extra items into (see
-  [Switch to Legacy View](#switch-to-legacy-view)), and **the narrow layout**, which uses the stock
-  `grid` layout but picks it by window width, not by a layout switcher (see [Narrow
-  screens](#narrow-screens)). Where the pinned DataViews lags
-  newer WordPress, the fix is in `ListTable/dataviewsPolyfill/` (see
-  [DataViews polyfill](#dataviews-polyfill-review-at-every-dataviews-upgrade)).
+- **The build made for plugins.** `DataViews` is imported from `@wordpress/dataviews/wp` (types still
+  come from `@wordpress/dataviews`). That build carries its own copy of `@wordpress/components`, so a
+  new WordPress release cannot take away a private API it needs. The filter bar still uses the
+  WordPress copy, and both copies number their ids from zero, so `ListTable/dataviewsBuild/` marks the
+  ids of the bundled one at build time. Jest maps `/wp` to `@wordpress/dataviews/build-wp/index.js`.
+- **Stock behavior inside the list.** Toolbar, view options (with "Reset view"), row menu, bulk
+  actions, card checkboxes and loading state are DataViews' own. The bulk actions lie over the table
+  header (over the first card in the narrow layout), so they are out of sight when you select a row far
+  down a long page. Loading shows the stock dim on the old rows and the stock first-load spinner; the
+  only extra is a "Loading…" with a small spinner in the footer. Give adds the page header, stat
+  tiles, the notice area, empty states, confirm bodies and action notices around it. **The exceptions
+  are the search box and the filter row**, which are Give components (see [Why the filter bar is
+  Give's](#why-the-filter-bar-is-gives)), **the footer** (next bullet), **the small "More view options"
+  menu (⋮)** next to the stock view options (see [Switch to Legacy View](#switch-to-legacy-view)), and
+  **the narrow layout**, which uses the stock `grid` layout but picks it by window width, not by a
+  layout switcher (see [Narrow screens](#narrow-screens)).
+- **The footer is Give's.** `ListTableFooter` uses the stock markup and words, because the stock footer
+  cannot show an unknown total, cannot be given "First page" and "Last page", and hides the page control
+  when a request fails. For the same reason DataViews is given no `totalPages`: it would move a page past
+  that number back by itself, also when the number is unknown or old. `ListTablePage` does that
+  correction.
 - **Rows and total are two requests.** `ListTablePage` asks for the rows with `withCount=false` and
   reads `hasNextPage`, and asks `<root>/count` for the total on its own (`hooks/useListTableTotals`).
   The count is keyed without page and sort, so paging does not count again, and it never keeps the
@@ -456,17 +464,10 @@ searching and paging stay on the server.
   number box in place of the page select above 100 pages), and a page above the total is moved to the
   last page. If a rows response has `totalItems` and `totalPages`, they are used. If the count request
   fails, the arrows and the table stay. A page typed in the URL loads its rows at once.
-- **One layout change: the selection bar sits above the table.** In the Site Editor the list fills
-  the window, so the footer with the selection bar is always in view. On Give's pages the list is
-  part of a longer page, and the footer ends up below the last row. `DataViewsListTable` uses the
-  DataViews sub-components to also show the stock `BulkActionToolbar` in place of the search row
-  while rows are selected; the stock footer keeps its own copy next to the pagination.
-- **Version pin.** DataViews is bundled, not provided by WordPress, while the `@wordpress/components`
-  and other `wp-*` packages it uses come from the site. So the pin is the DataViews line the
-  **oldest supported** WordPress ships (`readme.txt` "Requires at least"), currently 10.1.x for 6.9.
-  A newer line needs script handles and components the floor release does not have. Move the pin
-  only when the floor moves. Newer DataViews features that Give does by hand are listed in
-  [DataViews polyfill](#dataviews-polyfill-review-at-every-dataviews-upgrade).
+- **Version.** DataViews is bundled, not provided by WordPress, and `package.json` holds an exact
+  version. When it changes, go through the [DataViews polyfill](#dataviews-polyfill-review-at-every-dataviews-upgrade)
+  and check `DataViewsListTable/styles.scss` and `_wp-look.scss` in the browser: they name DataViews
+  classes, and a renamed class fails without an error.
 - **One shared chunk.** Webpack puts DataViews and the shared list code in `build/givewp-list-table.js`
   (`splitChunks.cacheGroups.listTable`). It has no `.asset.php` dependencies of its own, so
   `Give\Framework\ListTable\Actions\RegisterListTableAssets` registers the `givewp-list-table`
@@ -489,94 +490,27 @@ searching and paging stay on the server.
 
 ## DataViews polyfill (review at every DataViews upgrade)
 
-Give pins `@wordpress/dataviews` at 10.1.7 (the line WordPress 6.9 ships). Newer DataViews (the target
-is WordPress 7.1) does some things by itself or looks different, so the CSS and JS that close the gap live
-in one folder, `ListTable/dataviewsPolyfill/`. Its `README.md` lists every entry, and
-`polyfillVersion.test.ts` fails when the version changes. Go through the list in the same PR that moves
-the pin. The longer removal steps are below.
+CSS and JS that only make the bundled `@wordpress/dataviews` look like a WordPress screen that differs from
+it live in one folder, `ListTable/dataviewsPolyfill/`. Its `README.md` lists every entry, and
+`polyfillVersion.test.ts` fails when the version changes. Go through the list in the same PR.
 
-### Reset view in the View options popover
+### Column widths: our layout choice, to match the WordPress Pages screen
 
-What it is: `ListTableViewReset` finds the stock "View options" button, waits until it is expanded,
-and portals a stock `Button` into the popover's "Appearance" heading. DataViews 10.1.7 gives
-`DataViews.ViewConfig` no prop or slot for this.
+What it is: `dataviewsPolyfill/_polyfill.scss` sets `width: 8%` on `col.dataviews-view-table__col-first-data`
+and `width: 0.1%` on the spacer and checkbox columns (`col-scroll-fade`, `col-checkbox`). DataViews leaves the first data column out of
+its `1%` rule, so that column takes all the free width and the other columns stay at their minimum. The
+native Pages screen shares the free width because it also loads an older stylesheet. Pages is the screen
+users compare with, so we look like it, and long names wrap more on laptop screens. The narrow rule stops
+the spacer and checkbox columns from taking a share of the free width. It repeats a class, because DataViews'
+own `width: 1%` rule on these columns has a longer selector.
 
-Why it can break: it relies on `aria-controls` being the popover id, on the class
-`.dataviews-settings-section__sidebar`, and on "Appearance" being the first section. If one changes,
-the button is simply missing (nothing crashes). A test with the real `DataViews.ViewConfig` fails
-when that happens.
+Why it can break: it names DataViews classes. The "column widths" test in `DataViewsListTable/index.test.tsx`
+fails when they change.
 
-Switch to native (DataViews 12 or newer, `onReset` prop):
-
-1. In `ListTable/DataViewsListTable/index.tsx`, delete the `ListTableViewReset` import and its line in `viewControls`.
-2. Pass the stock prop on `<DataViews>`: `onReset={isDefaultLayout ? false : onResetLayout}`
-   (`false` shows a disabled button; a function shows an enabled one). Pass it only when
-   `onResetLayout` exists (no `screen` config means no reset). `onResetLayout` and `isDefaultLayout`
-   already come from `useListTableLayoutPreferences`; keep them.
-3. Delete the folder `ListTable/dataviewsPolyfill/ListTableViewReset/` (`index.tsx`, `styles.scss`, `ListTableViewReset.test.tsx`).
-4. In `DataViewsListTable/index.test.tsx`, delete the test that opens the real "View options" popover
-   and looks for "Reset view", and add one test that the stock "Reset view" calls `resetLayout` when
-   the view is not the default.
-5. In `ListTable/dataviewsPolyfill/README.md`, delete the "Reset view" row. In the "Reset view" section of this
-   page, say the button is stock. In `docs/architecture/admin-ui.md`, remove the `ListTableViewReset`
-   name next to the "Reset view" button.
-6. Remove the `@wordpress/a11y` `speak` use (stock has no announcement), if nothing else needs it.
-7. Check by eye: popover on desktop, phone and RTL; reset restores columns, density and page size and
-   clears the saved layout.
-8. Delete this entry.
-
-One thing changes on screen after the switch: newer DataViews also shows a dot on the View options
-gear when the view differs from the default. The button stays the same: disabled, not hidden, while
-the view is the default, with no confirm dialog.
-
-### Side padding of the table, toolbar and footer
-
-What it is: the insets of WordPress 7.0, set by hand. The first and last cells, the footer, the empty and
-loading states and the card grid are 24px from the list edges (10.1.7 uses 48px), and sortable header cells
-have 4px at each side. The list reaches both edges of its white box, like the stock card.
-
-Switch to native (DataViews 12 or newer):
-
-1. In `ListTable/dataviewsPolyfill/_polyfill.scss`, delete the four rules `tr > :first-child`,
-   `tr > :last-child`, `tr > .dataviews-view-table__checkbox-column` and
-   `thead th:has(.dataviews-view-table-header-button):not(:first-child, :last-child)`, with their comment, and
-   the `&.has-compact-density` block under them (its `tr > :last-child` and `thead th:has(...)` rules).
-2. In the same file, delete the rule for `.dataviews-footer`, `.dataviews-loading` and
-   `.dataviews-no-results` (`padding-inline`), and the `.dataviews-view-grid-items` rule in the narrow
-   media query.
-3. Keep `$givewp-list-table-edge` on `.givewp-list-table__toolbar` and `__view-controls-row`: the toolbar is
-   Give's own. Keep the margins in `ListTablePage.module.scss` (`.pageContent`) and the stat tile padding.
-4. Check by eye: LTR and RTL, compact and comfortable density, phone width, empty and loading states.
-5. Delete this entry.
-
-### Column widths: our layout choice, to match the WordPress 7.1 Pages screen
-
-Keep this one after the bump: it is part of the polyfill because it copies the newer look, but newer DataViews
-does not do it for our tables.
-
-What it is: `dataviewsPolyfill/_polyfill.scss` sets `width: 8%` on `col.dataviews-view-table__col-primary` and
-`width: 0.1%` on `col.dataviews-view-table__col-checkbox`. DataViews leaves the first data column out of
-its `1%` rule, so that column takes all the free width and the other columns stay at their minimum. Newer
-DataViews does the same for our tables. The native Pages screen shares the free width only because it
-also loads the older stylesheet. WordPress 7.1 is the screen users compare with, so we look like it, and long
-names wrap more on laptop screens. The checkbox rule stops the checkbox column from taking a share of the free width.
-
-Why it can break: it names DataViews classes. DataViews 11.2 and newer name the first data column
-`col-first-data`. After a bump the `col-primary` rule matches nothing, and the "column widths" test in
-`DataViewsListTable/index.test.tsx` fails to tell you.
-
-At the DataViews bump:
-
-1. In `ListTable/dataviewsPolyfill/_polyfill.scss`, rename `col.dataviews-view-table__col-primary` to
-   `col.dataviews-view-table__col-first-data`. Do not delete the rule. Check in the browser that the
-   `col-checkbox` class still exists.
-2. Update the class names in `dataviewsPolyfill/polyfillStyles.test.ts` and `DataViewsListTable/index.test.tsx`, and the rule
-   name in `ListTable/dataviewsPolyfill/README.md` and in this entry.
-3. Measure Donors, Campaigns, Forms, Donations and the Forms tab of a campaign again at 2220, 1512 and
-   1280 px. Look at the sideways scroll, the width of the first and checkbox columns, and the row
-   heights. Change `8%` if the new stylesheet shares the width in another way.
-4. Check the `min-inline-size` rules and `.givewp-truncated-text` in `DataViewsListTable/_wp-look.scss` again with the new
-   column widths.
+At a DataViews upgrade, if the classes or the table styles changed, measure Donors, Campaigns, Forms,
+Donations and the Forms tab of a campaign again at 2220, 1512 and 1280 px. Look at the sideways scroll, the
+width of the first and checkbox columns, and the row heights. Check the `min-inline-size` rules and
+`.givewp-truncated-text` in `DataViewsListTable/_wp-look.scss` too.
 
 ## Money and dates
 
@@ -685,7 +619,14 @@ it; screens do not add their own media queries.
 - **Cards.** When `useNarrowLayout` reports 782 px or less, `ListTablePage` switches the list to the
   stock DataViews `grid` layout with one card per record. Only that layout is in `defaultLayouts`, so there is no layout switcher. Each card
   shows the primary field, a description, the ID as a badge, the secondary fields with their labels,
-  the row checkbox and the actions menu, all without hover.
+  the row checkbox and the actions menu, all without hover. The grid layout is made for pictures, so
+  `DataViewsListTable/styles.scss` hides its empty preview box and puts the checkbox and menu beside the
+  title, and `toNarrowView()` sets a preview size as wide as the breakpoint to keep one card per row.
+  The stock "Preview size" slider shows in the view options but changes nothing.
+- **Title field.** The column that leads each row, in bold and not hideable, is the donor, title or donor
+  information column. A screen can name another in `ListTableScreen.titleField`: Donations leads with the
+  Amount, a link to the donation, and the Donor is a normal link to the donor. The row checkbox label comes from
+  the title field, so on Donations it reads "Select $55.00".
 - **Field roles.** A screen picks its card fields in `ListTableScreen.fieldRoles` (`primary`,
   `description`, `secondary`). `resolveFieldRoles()` drops a role whose column is missing (the
   Campaign column on a campaign's Forms tab). A screen with no roles gets them from the column
@@ -695,23 +636,19 @@ it; screens do not add their own media queries.
   search). The card view is never stored as the layout and never written to the URL, and the
   selection is kept.
 - **Scroll edges.** Above 782 px a wide table scrolls sideways inside the list. The Actions column
-  is pinned by stock DataViews, which draws a faint 1px line on its edge only while rows are scrolled
-  under it. Give adds no line or shadow of its own. The pinned DataViews measures the scroll only on
-  mount, scroll and window resize, and 200 ms late, so `useActionsColumnStuck` toggles the stock
-  `--stuck` class at once on scroll, resize and render, as WordPress 7.1 does (in `dataviewsPolyfill/`). Remove the hook when
-  the pinned DataViews does that itself.
+  is pinned by stock DataViews, which draws its own line and fade while columns are scrolled under it.
 - **Motion.** Any animation in the list sits inside `@media (prefers-reduced-motion: no-preference)`.
 
 ### Styling
 
 The look of the list pages is kept in a few places: the color tokens in `layout/_tokens.scss`, Give's
-table-only rules in `DataViewsListTable/_wp-look.scss` (guarded by `wpLookScope.test.ts`), everything
-that only copies the newer WordPress look in `dataviewsPolyfill/` (see
+table-only rules in `DataViewsListTable/_wp-look.scss` (guarded by `wpLookScope.test.ts`), the column
+widths in `dataviewsPolyfill/` (see
 [DataViews polyfill](#dataviews-polyfill-review-at-every-dataviews-upgrade)), and the status icons and type
 text in `InterweaveSSR/styles.scss` (status is a CSS-mask icon and the word, with color only for Failed,
 Failing, Refunded, Expired and Suspended; type is plain text; the `p` margin is reset). The A+ look adds no
 footer colors, type, sizes or controls, and `_wp-look.scss` may not reach the footer. The overrides were
-written for the pinned `@wordpress/dataviews` version. See "Styling scope" in the
+written for the bundled `@wordpress/dataviews` version. See "Styling scope" in the
 [React README](../../src/Views/Components/ListTable/README.MD).
 
 ## Switch to Legacy View
@@ -788,7 +725,7 @@ description when it differs from the name, which would read the list twice.
 ### Why the filter bar is Give's
 
 The rest of the list is stock DataViews (spec 1, rule R0). The search box and the filter row are the
-exception, because the pinned DataViews cannot do what the filters need: it searches a filter's
+exception, because DataViews cannot do what the filters need: it searches a filter's
 options in the browser (so every option must be loaded first), shows no error or retry when options
 fail to load, joins every value into the chip, prints raw ids for options it has not loaded, has no
 preset-based date range, no exclusive values, and hides the search label. The Give bar is built from
@@ -992,11 +929,10 @@ WordPress prints inline data only with its handle, so it appears only on list pa
 
 ### Reset view
 
-`ListTableViewReset` puts a "Reset view" button inside the stock View options popover, at the top
-right of "Appearance". It is disabled while the layout is the default. It asks nothing: one click
-puts the columns, density and page size back to the defaults, deletes the stored record, and says so
-to screen readers. It is a stand-in for the stock `onReset` of newer DataViews (see
-[DataViews polyfill](#dataviews-polyfill-review-at-every-dataviews-upgrade)). Filters, sort and search stay. When the page size
+The View options popover has the stock "Reset view" button (the `onReset` prop of DataViews). It is
+disabled while the layout is the default, and the gear shows a dot while it is not. It asks nothing: one
+click puts the columns, density and page size back to the defaults and deletes the stored record. Filters,
+sort and search stay. When the page size
 changes, the page becomes the one that holds the row the current page starts with (page 3 of 50 rows
 becomes page 4 of 30), and that change adds a history entry like any other. Without a `screen`
 config it still resets the layout for the current page view; nothing is stored.

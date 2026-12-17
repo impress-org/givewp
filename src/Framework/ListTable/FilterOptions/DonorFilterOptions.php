@@ -9,12 +9,12 @@ use Give\Framework\QueryBuilder\QueryBuilder;
 /**
  * Every donor, by name. Only the id and the name are read: never the email, phone or address.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class DonorFilterOptions extends AbstractFilterOptionSource
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function currentUserCanView(): bool
     {
@@ -22,7 +22,7 @@ class DonorFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function query(): QueryBuilder
     {
@@ -30,7 +30,7 @@ class DonorFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function idColumn(): string
     {
@@ -38,7 +38,7 @@ class DonorFilterOptions extends AbstractFilterOptionSource
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function labelColumn(): string
     {

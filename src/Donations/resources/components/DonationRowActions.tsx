@@ -5,7 +5,7 @@ import {trashRowActions} from '@givewp/components/ListTable/rowActions/trashRowA
 import type {ListTableParameters, ListTableRowAction} from '@givewp/components/ListTable/ListTablePage';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export const isDonationsTrashView = (parameters: ListTableParameters) => hasStatus(parameters, 'trash');
 
@@ -14,7 +14,7 @@ export const isDonationsTrashView = (parameters: ListTableParameters) => hasStat
  * "Edit" inline ("Restore" in the trash view), "Trash" (or "Delete" in the trash view) in the row
  * menu. All but "Edit" also run on a selection.
  *
- * @since TBD Declare the actions as data for the list engine, for rows and selections.
+ * @since 4.21.0 Declare the actions as data for the list engine, for rows and selections.
  * @since 4.12.0 Revert delete action to use Donation Actions API and add trash and restore actions.
  * @since 4.6.0 Soft delete donations with Donation v3 API.
  */

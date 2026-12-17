@@ -25,7 +25,7 @@ const changed = (items: ListTableItem[]) => ({errors: [], successes: items.map((
  * row menu. Restore, Trash, Delete and Edit author or status also run on a selection. The
  * campaign's default form cannot be trashed, or deleted unless it is already in the trash.
  *
- * @since TBD Declare the actions as data for the list engine; Restore, Trash, Delete and Edit author
+ * @since 4.21.0 Declare the actions as data for the list engine; Restore, Trash, Delete and Edit author
  *            or status serve both the row menu and the selection bar; errors show as notices.
  */
 export function useDonationFormsRowActions(

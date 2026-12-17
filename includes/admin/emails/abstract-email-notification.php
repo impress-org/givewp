@@ -79,7 +79,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 * Emails that apply the default message filter to the final message in
 		 * get_email_message() fall back to this, so the filter runs only once.
 		 *
-		 * @since TBD
+		 * @since 4.21.0
 		 * @var string
 		 */
 		protected $unfiltered_default_email_message = '';
@@ -131,7 +131,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		 * Setup action and filters.
 		 *
 		 * @access  public
-		 * @since   TBD Apply the default subject, message and header filters on every request, not only in wp-admin.
+		 * @since   4.21.0 Apply the default subject, message and header filters on every request, not only in wp-admin.
 		 * @since   2.0
 		 *
 		 * @param array $config
@@ -229,7 +229,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Setup filters.
 		 *
-		 * @since  TBD Move the default subject, message and header filters to load() so they also run outside wp-admin.
+		 * @since  4.21.0 Move the default subject, message and header filters to load() so they also run outside wp-admin.
 		 * @since  2.0
 		 * @access public
 		 */

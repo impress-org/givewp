@@ -129,7 +129,9 @@ slow test with a worse failure message.
 **One spec file per screen**, named for the screen, holding everything that screen is covered for:
 `campaigns.spec.ts`, `donation-details.spec.ts`, `donation-forms.spec.ts`, `donations-list.spec.ts`,
 `donor-dashboard.spec.ts`, `donor-details.spec.ts`, `donors-list.spec.ts`, `form-builder.spec.ts`, `forms-list.spec.ts`,
-`legacy-donation-forms.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`, `tools-migrations.spec.ts`.
+`legacy-donation-forms.spec.ts`, `onboarding-wizard.spec.ts`, `reports.spec.ts`, `tools-logs.spec.ts`,
+`tools-migrations.spec.ts`. `blocks-and-shortcodes.spec.ts` holds the front-end pages that show one block or
+shortcode each, and `roles.spec.ts` what each Give role reaches in wp-admin.
 The shared list filters follow the same rule: each screen's filter tests sit in that screen's file.
 
 A v3 donation form is two screens, not one: the form builder that edits it in wp-admin and the
@@ -147,20 +149,20 @@ screen that mounts a React app, one assertion each — and its job is to be poin
 core does not control, which is what the add-on plan below builds on. Screens with a spec file of
 their own are not repeated in it.
 
-Shared helpers live in `tests/e2e/utils/`. `utils/campaign.ts` creates a campaign over the v3 REST
+Shared helpers live in `tests/e2e-utils/`, the `@givewp/e2e-utils` package, which specs import as `@givewp/e2e-utils/<file>`. `e2e-utils/campaign.ts` creates a campaign over the v3 REST
 API and hands back the donation form that came with it, so a spec that needs a v3 form makes its own
-rather than depending on what a site already has. `utils/form.ts` reads and writes that form over
+rather than depending on what a site already has. `e2e-utils/form.ts` reads and writes that form over
 `givewp/v3/form/<id>` - the same route the builder saves through - which is how a donor-facing spec
-sets up the variation it needs without driving the builder to get there. `utils/donation-form.ts`
-holds the embed iframe locator and the steps every donating spec repeats. `utils/rest.ts` records the REST calls a page makes and
-asserts it reached the route it owns with nothing failing. `utils/legacy-form.ts` creates a v2 form
-and enables a gateway for it through `utils/wp-cli.ts`, because neither has a REST route: a v2 form
-is a post with protected meta, and GiveWP's settings are one option. `utils/donation.ts` records a
+sets up the variation it needs without driving the builder to get there. `e2e-utils/donation-form.ts`
+holds the embed iframe locator and the steps every donating spec repeats. `e2e-utils/rest.ts` records the REST calls a page makes and
+asserts it reached the route it owns with nothing failing. `e2e-utils/legacy-form.ts` creates a v2 form
+and enables a gateway for it through `e2e-utils/wp-cli.ts`, because neither has a REST route: a v2 form
+is a post with protected meta, and Give's settings are one option. `e2e-utils/donation.ts` records a
 completed test donation the same way, because the REST route that creates one wants a donor and no
 route creates a donor; the list and details specs use it so they do not drive the donate flow for each
-donation they need. `utils/subscription.ts` records a donor with a subscription and one renewal, for
-the screens that have to label a renewal. `utils/async-select.ts` picks an option from the admin's searchable dropdowns,
-whose options carry no `role=option`. `utils/list-table.ts` finds the rows, chips and popovers of the
+donation they need. `e2e-utils/subscription.ts` records a donor with a subscription and one renewal, for
+the screens that have to label a renewal. `e2e-utils/async-select.ts` picks an option from the admin's searchable dropdowns,
+whose options carry no `role=option`. `e2e-utils/list-table.ts` finds the rows, chips and popovers of the
 admin list screens and holds the list filter helpers their specs share. WP-CLI runs in the wp-env this
 checkout started, so those fixtures assume `WP_BASE_URL` points at it. Assert on that traffic rather than on
 rendered records: a wrong route, a missing nonce, or a response shape the client no longer unwraps
@@ -179,11 +181,151 @@ and no gateway that ships enabled does that. `legacy-donation-forms.spec.ts` pay
 `GIVEWP_ENABLE_TEST_OFFSITE_GATEWAY` is defined, which `.wp-env.json` does for the environment the
 suite runs against and nothing else should.
 
+### Email and PHP errors
+
+wp-env has no mail server. `.wp-env.json` maps `tests/e2e-utils/mu-plugins` over the site's
+mu-plugins. The mail catcher there keeps each email in an option instead of sending it, and
+`e2e-utils/mail.ts` reads them back. A site without the file skips the email tests. Each test finds
+its own email by something only its donation has, such as the donor's address or the form's title,
+so nothing is cleared between tests.
+
+**`npm run env:start` catches all of the site's mail too**, since it uses the same `.wp-env.json`. The
+catcher answers `pre_wp_mail`, which returns before `phpmailer_init`, so an SMTP plugin or a Mailpit
+setup you point the site at receives nothing. To send mail again, set the constant in your
+`.wp-env.override.json` and restart wp-env; the email tests then skip:
+
+```json
+{"config": {"GIVEWP_E2E_SEND_MAIL": true}}
+```
+
+If your override maps a folder of your own over `wp-content/mu-plugins`, it replaces that folder and
+the email tests skip. Copy `tests/e2e-utils/mu-plugins/givewp-e2e-mail-catcher.php` into your folder
+to keep them. The catcher sits in a folder of its own, not mapped in as a single file, because Docker
+Desktop on macOS refuses to mount a file inside wp-env's WordPress folder, and wp-env then fails to
+start.
+
+A PHP notice shows on the page only while `WP_DEBUG_DISPLAY` is on, and CI turns that off when it
+installs add-ons. `.wp-env.json` turns `WP_DEBUG_LOG` on, so a local site's `wp-content/debug.log` grows
+as you use it; set `"WP_DEBUG_LOG": false` in your override's `config` to stop it. `e2e-utils/php-errors.ts`
+reads what was logged while a page rendered: with no add-ons active every new line fails the test;
+with add-ons (`E2E_ADDONS`) only Give's lines do, meaning lines from its files, the `give` text
+domain's too-early translation notice and its own deprecation notices. A database error fails the
+test either way. On a site that logs nowhere readable, only the page is checked, and the test notes that the log was not.
+
+### Gateway sandbox tests
+
+A few specs pay through a real gateway's sandbox instead of Test Donation. They carry the
+`@gateway` tag and run only in the `gateways` Playwright project, so `npm run test:e2e` never lists
+them and never needs a key.
+
+Each also carries the tag of its gateway, and each gateway has its own script:
+
+```bash
+npm run test:e2e:stripe     # tests tagged @stripe
+npm run test:e2e:paypal     # tests tagged @paypal
+npm run test:e2e:gateways   # all of them
+```
+
+They run in Chrome only, since every test makes a real sandbox payment, and need only the variables
+of the gateway they pay through. A bare `npx playwright test` runs every project, the gateways one
+included. A test whose variables are missing fails with their names instead of skipping. CI does not
+run them yet.
+
+The variables:
+
+- `GIVE_E2E_STRIPE_ACCOUNT_ID`: the Stripe account connected through Give Connect, `acct_...`.
+- `GIVE_E2E_STRIPE_PUBLISHABLE_KEY`: its test-mode publishable key, `pk_test_...`.
+- `GIVE_E2E_STRIPE_SECRET_KEY`: its test-mode access token, `sk_test_...` or `rk_test_...`.
+- `GIVE_E2E_PAYPAL_CLIENT_ID` and `GIVE_E2E_PAYPAL_CLIENT_SECRET`: the REST app credentials of a
+  PayPal sandbox business account that can take card payments.
+- `GIVE_E2E_PAYPAL_MERCHANT_ID`: that account's merchant id.
+- `GIVE_E2E_PAYPAL_BUYER_EMAIL` and `GIVE_E2E_PAYPAL_BUYER_PASSWORD`: a PayPal sandbox personal
+  account, which the PayPal button test logs in with at PayPal.
+
+Provide them in one of three ways. With a site running (see "Running locally" below, or a give-qe
+site with `WP_BASE_URL` and `WP_ENV_CONFIG` set as in "Using the helpers outside this suite"):
+
+1. Copy `.env.e2e.example` to `.env.e2e` at the repository root and fill it in. It is gitignored,
+   and the suite loads it when it exists. A variable already set in the environment
+   wins over the file.
+2. Export them in your shell. Keys typed on a command line stay in your shell history, so prefer an
+   env file your shell loads, such as `set -a; . ~/give-e2e.env; set +a`, kept out of the repository.
+3. On the Give team, the values live in the 1Password vault `Give QA sandboxes`, and give-qe's
+   `sandbox.env.tpl` maps them to these names. With the 1Password CLI signed in:
+
+   ```bash
+   op run --env-file <give-qe>/sandbox.env.tpl -- npm run test:e2e:stripe
+   ```
+
+The helpers refuse live keys, and refuse to send a secret key to a processor with
+`NODE_TLS_REJECT_UNAUTHORIZED=0`; a local HTTPS site is trusted with `NODE_EXTRA_CA_CERTS` instead,
+as "Running locally" describes.
+
+#### Stripe
+
+`stripe-sandbox.spec.ts` pays v3 forms with Stripe's 4242 test card in the Stripe Payment Element,
+through to a completed donation, and v2 forms with Stripe's card fields and Stripe Checkout's modal.
+
+It takes a Give Connect account, not plain API keys, because that is how real sites connect and the
+only kind Stripe takes Give's platform fee on: Give adds the fee on unlicensed sites, and Stripe
+rejects it on a payment that is not made for a connected account.
+
+`e2e-utils/stripe.ts` saves the account as the site's default Stripe account, enables the Payment Element
+for v3 forms, and puts every setting it changed back after the run. Global setup puts them back too,
+for a run that was stopped before its cleanup. The keys never go on a command
+line: wp-env prints every WP-CLI command it starts, so they reach PHP over the STDIN of
+`wp eval-file -` (`wpEvalStdin()`), never through `wp()`. They are saved with `give_update_option()`,
+which encrypts the secret key as the settings screen does. Nothing opens the Stripe settings screen,
+and the spec records no trace, because a trace keeps the page's HTML and the form carries the
+publishable key. Stripe cannot reach a local site, so the spec fetches the `payment_intent.succeeded`
+event from Stripe and posts it to the webhook listener itself; the listener fetches the event again
+with the site's own key before it completes the donation. The v2 card fields and Checkout modal
+confirm the PaymentIntent while the form submits, so they complete without the webhook.
+
+Tests tagged `@webhook` change something at Stripe, such as a refund made in Stripe, and wait for
+Stripe's own event to reach the site. They skip unless `GIVE_E2E_STRIPE_WEBHOOKS` is set, which says
+the Stripe CLI is forwarding the account's events to the site's listener. The listener trusts only
+the event id and checks no signature, so the CLI's signing secret is not needed. Locally, start the
+forwarder in one terminal, with a test-mode key of the account itself in `STRIPE_API_KEY` (the CLI
+reads it there, so it stays off the command line; Stripe refuses it the Give Connect access token), and the events Give subscribes an endpoint to (`WebhookTarget::REQUIRED_EVENTS`;
+`tests-e2e.yml` has the list):
+
+```bash
+stripe listen --events charge.refunded,payment_intent.succeeded,invoice.payment_succeeded \
+    --forward-to 'http://localhost:8888/?give-listener=stripe'
+```
+
+Once it prints `Ready!`, run the tests in a second terminal:
+
+```bash
+GIVE_E2E_STRIPE_WEBHOOKS=1 npm run test:e2e:stripe
+```
+
+With the forwarder on, the other Stripe tests wait for Stripe's events to complete their donations
+instead of posting the events themselves.
+
+#### PayPal
+
+`paypal-sandbox.spec.ts` pays v2 and v3 forms with PayPal Donations' card fields, and a v3 form with
+the PayPal button.
+
+Its PayPal Standard test is the exception: it needs no account, carries no tag and runs in
+`npm run test:e2e`. It stops the donor at the hand-off to PayPal and checks what the site sent.
+
+`e2e-utils/paypal.ts` saves the account the way PayPal's onboarding does when it returns to the
+site, over `wpEvalStdin()` like the Stripe keys, because onboarding itself needs a person at PayPal's
+screens. Onboarding is also where the site learns the account's email, which every order names as
+its payee, so the helper reads it off an order it creates and never pays. The spec records no video
+or screenshot, because PayPal's popup shows the buyer's email.
+
 ### CI
 
 `.github/workflows/tests-e2e.yml` installs Composer and npm dependencies, runs `npm run build`,
-starts wp-env on the port in `.wp-env.json`, and runs the suite. Failure artifacts (screenshot,
-video, trace) upload on failure. Open a trace with `npx playwright show-trace <path to trace.zip>`.
+starts wp-env on the port in `.wp-env.json`, and runs the suite. On pull requests and pushes the
+suite is split over five shards (`--shard=1/5` and so on), each on its own runner with its own
+site, because the tests on one site run one at a time. A job named `e2e`, which the branch ruleset
+requires, passes only when every shard does. Failure artifacts (screenshot, video, trace) upload
+on failure. Open a trace with `npx playwright show-trace <path to trace.zip>`.
 
 ### Running locally
 
@@ -209,18 +351,25 @@ front of it, `--auto-port` picking something else — point the run at it:
 WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ```
 
+Over HTTPS with a certificate from a local CA, also point `NODE_EXTRA_CA_CERTS` at that CA's root
+certificate. The browser ignores certificate errors, but `RequestUtils` builds its own request
+context with no way to pass `ignoreHTTPSErrors`, so without it the login fails before any spec runs.
+The suite never turns Node's certificate check off, because the gateway helpers send sandbox secret
+keys to the processors' APIs from the same process. Add-on CI trusts its proxy's root certificate
+the same way (below). For Caddy's local CA on macOS:
+
+```bash
+NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Caddy/pki/authorities/local/root.crt" \
+    WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
+```
+
 ### Two things the setup handles for you
 
 - `@wordpress/e2e-test-utils-playwright` reads `WP_BASE_URL` from the environment once at module
   load and otherwise defaults to `http://localhost:8889`, wp-env's tests environment. The `baseURL`
   passed to `RequestUtils.setup()` never reaches it, so REST API discovery would go to 8889
-  regardless of what the rest of the suite targets. `tests/e2e/environment.ts` writes the resolved
+  regardless of what the rest of the suite targets. `tests/e2e-utils/environment.ts` writes the resolved
   URL back into `process.env` to keep the two in agreement.
-- `RequestUtils` builds its own request context with no way to pass `ignoreHTTPSErrors`, so a
-  self-signed local certificate fails the login before any spec runs — while the browser, which
-  does get `ignoreHTTPSErrors`, would have been fine. `tests/e2e/global-setup.ts` relaxes Node's
-  certificate check for local HTTPS runs only; CI talks to wp-env over plain HTTP with verification
-  on.
 - A WordPress install answering on the expected port is not necessarily the one under test. If
   another wp-env environment holds the port, every spec would run green against an unrelated site.
   `global-setup.ts` checks that the REST API exposes the `givewp/v3` namespace and fails with that
@@ -231,7 +380,7 @@ WP_BASE_URL=https://give.wpenv.net:9443 npm run test:e2e
 ### Writing tests
 
 Specs use `@wordpress/e2e-test-utils-playwright`, which supplies the `admin`, `page`, and
-`requestUtils` fixtures. `tests/e2e/global-setup.ts` logs in once and saves the session to
+`requestUtils` fixtures. `tests/e2e-utils/global-setup.ts` logs in once and saves the session to
 `artifacts/storage-states/admin.json`, so no spec pays for a login.
 
 Assertions should not depend on the site's data. CI runs against a fresh install; a developer runs
@@ -369,11 +518,78 @@ baseline file again from a fresh run on the branch.
 Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
 any error, with no baseline.
 
+### Using the helpers outside this suite
+
+`@givewp/e2e-utils` is a package so add-on repositories and give-qe can drive a Give site with
+the same fixtures and steps core uses, instead of copying them. It is not published to npm yet.
+Add-on CI (`addon-e2e-tests.yml` in impress-org/givewp-github-actions) checks out Give, copies the
+add-on's specs into its `tests/e2e/`, and runs them with core's Playwright config, so they import
+`@givewp/e2e-utils/<file>` exactly as core's specs do and share core's `node_modules`. Run an
+add-on's specs locally the same way: copy them into a Give checkout's `tests/e2e/`.
+
+Add-on CI serves the site over HTTPS by default, at `https://localhost:8443`, because some gateways
+refuse plain HTTP: Square shows no card fields unless `is_ssl()`, and Authorize.net's Accept.js stops
+on an `http:` page. Caddy terminates TLS with its own local CA in front of wp-env, an mu-plugin gives
+WordPress that URL and trusts the proxy's scheme, and `NODE_EXTRA_CA_CERTS` makes Node trust Caddy's
+root certificate, so REST calls keep certificate checks on. WP-CLI fixtures do not go through the
+proxy. A caller that needs plain HTTP sets the workflow's `https` input to `false`.
+
+Three environment variables point the helpers at a site other than the one core's `.wp-env.json`
+starts: `WP_BASE_URL` for the browser and REST calls, `WP_ENV_CONFIG` for the wp-env config WP-CLI
+fixtures run through (give-qe writes one per stack, in `.sites/<stack>/.wp-env.json`; its port is
+used when `WP_BASE_URL` is not set), and `STORAGE_STATE_PATH` for the saved login.
+
 ## Add-on smoke tests in CI
 
-`.github/workflows/tests-e2e.yml` installs the latest GitHub release of each add-on named in its
-`ADDONS` env next to core before starting wp-env, so the whole Playwright suite runs with them
-active. A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
+`.github/workflows/tests-e2e.yml` installs the latest GitHub release of add-ons from the catalog in
+the private `impress-org/give-qe` repository next to core before starting wp-env, so the whole
+Playwright suite runs with them active. Pull requests and pushes install the add-ons the catalog
+marks `tier: pr`. A nightly run on develop installs every add-on CI can install, in one job per kind
+(feature, gateway, integration), so a red job names a smaller set to look through. Legacy add-ons
+that only work with v2 forms (the catalog marks them `forms: v2`) run in a fourth job, `legacy`,
+which runs only the v2 donation spec and the admin screens spec, since the rest of the suite drives
+v3 forms they never touch. Three more nightly jobs run the pull request add-ons on other WordPress
+versions: the newest release of the previous major, worked out from WordPress's version API at run
+time, the minimum version in readme.txt (as `wordpress.yml` does for PHPUnit), and WordPress
+nightly. The nightly WordPress job is early warning only and can go red without failing the run.
+Run any of these from a branch with the workflow's `addons` and `wordpress` inputs.
+
+The gateway sandbox tests, the Playwright tests tagged `@gateway`, run apart from this suite in
+`.github/workflows/tests-e2e-gateways.yml`. It decides which gateway to run and calls
+`tests-e2e.yml` with it, which runs one job, `e2e (stripe sandbox)`, `e2e (paypal sandbox)` or
+`e2e (gateways sandbox)` for both, with `npm run test:e2e:stripe`, `test:e2e:paypal` or
+`test:e2e:gateways`. It is the only job that names an environment, so only it can read the sandbox
+secrets, `GIVE_E2E_STRIPE_*` and `GIVE_E2E_PAYPAL_*`. It runs:
+
+- every gateway nightly on `develop`, with the `qa-sandbox-nightly` environment, which serves
+  `develop` alone;
+- every gateway on each push to a `release/**` branch, with `qa-sandbox-pr`;
+- on a pull request from this repository, with `qa-sandbox-pr`:
+  - Stripe when it carries the `e2e-stripe` label or changes Stripe code (`src/PaymentGateways/Stripe/`,
+    `src/PaymentGateways/Gateways/Stripe/`, `includes/gateways/stripe/`, the Stripe helper or spec);
+  - PayPal when it carries the `e2e-paypal` label or changes PayPal Commerce code, the same way;
+  - both when it changes other gateway code: the rest of `src/PaymentGateways/` and
+    `includes/gateways/`, or `playwright.config.ts`.
+
+Adding a label starts a run for that label's gateway alone. A manual run runs every gateway, with
+`qa-sandbox-nightly` on `develop` and `qa-sandbox-pr` anywhere else. `qa-sandbox-pr` runs without
+an approval step: only people who can push to this repository reach it, and its keys are test-mode
+keys of their own, apart from `develop`'s, so a leaked one is rotated and costs nothing. Pull
+requests from forks never run it, and adding a label never
+re-runs the normal suite. A missing secret of the gateway that runs fails the job before anything is
+built, and a branch without the gateway's script fails it too. The Stripe and both-gateways jobs
+start `stripe listen` before the tests when the environment has `GIVE_E2E_STRIPE_CLI_KEY`, so the
+`@webhook` tests run there. It is a test-mode secret or restricted key of the sandbox account
+itself: Stripe refuses a CLI session to the Give Connect access token in
+`GIVE_E2E_STRIPE_SECRET_KEY` (`oauth_not_supported`). Without it the job says so and those tests
+skip.
+
+A red nightly job opens an issue in this repository labelled `nightly-e2e`, titled after the job,
+or comments on the one already open; when the job passes again the issue is closed. The issue
+holds the run link and the failing test titles only, since the repository is public. A manual
+`nightly` run prints what it would file instead of filing it.
+
+A fatal on activation, a filter typed against the wrong model, an asset that 404s: the core
 specs see all of it. Each `tests/e2e/addon-<slug>.spec.ts` adds what they cannot: that the add-on
 really is active, so a failed download cannot pass as a green run, and that its own admin screen
 still mounts. `addon-recurring.spec.ts` also takes a subscription on a form with no campaign,
@@ -383,60 +599,80 @@ Recurring is active.
 
 ### Add-ons come from their release zips, not from source
 
-Every add-on publishes a single `<slug>.zip` asset on its GitHub release, built by the shared
-`givewp-release.yml` workflow. It is what customers install: `vendor/` is there, assets are
-compiled, and everything is wrapped in a `<slug>/` directory, so it unzips straight into
-`addons/`. That skips the per-add-on `composer install` and `npm run build` a source checkout
-would need, and tests the artifact people actually run.
+Every add-on publishes a zip on its GitHub release, built by the shared `givewp-release.yml`
+workflow. It is what customers install: `vendor/` is there, assets are compiled, and everything is
+wrapped in one directory, so it unzips straight into `addons/`. That skips the per-add-on
+`composer install` and `npm run build` a source checkout would need, and tests the artifact people
+actually run.
+
+The asset and the directory are usually the repository name, but not always:
+`give-authorize-gateway` ships `give-authorize-net.zip`. give-qe's `fetch` command reads the asset
+name from the catalog, also installs any wordpress.org plugin the add-on needs (WooCommerce for the
+upsells add-on), and prints the directory each zip unpacked to. The workflow uses that output
+rather than assuming names.
 
 `.wp-env.override.json` is gitignored and outranks `.wp-env.json`, so the job writes one naming
-`.` plus each unpacked add-on. wp-env activates every plugin it names. The override also turns
-`WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation notice printed into a REST response breaks its
-JSON and with it every spec, which is a finding for the add-on, not for this suite. The job then
-exports `E2E_ADDONS` for the specs.
+core plus each unpacked add-on. Core goes in through a symlink named `give`, because an add-on that
+declares `Requires Plugins: give` will not activate next to a folder named anything else. wp-env
+activates every plugin it names but exits 0 when one fails, so the job activates them again after
+it starts and fails naming the plugin. The override maps a folder holding give-qe's mu-plugins, which
+keep WooCommerce's setup wizard redirect from swallowing the next WP-CLI command, and the mail
+catcher, since that mapping replaces the one in `.wp-env.json`. It also raises `WP_MEMORY_LIMIT` to
+256M, what most hosts give a site, since a dozen add-ons with WooCommerce run out of wp-env's 128M. The override also turns `WP_DEBUG_DISPLAY` off: an add-on's PHP deprecation
+notice printed into a REST response breaks its JSON and with it every spec, which is a finding for
+the add-on, not for this suite. The job then exports `E2E_ADDONS` for the specs.
 
-`addons/` is gitignored too, so reproducing a CI failure locally is the same two steps:
+`addons/` is gitignored too, so reproducing a CI failure locally takes a give-qe checkout:
 
 ```sh
-gh release download --repo impress-org/give-peer-to-peer --pattern give-peer-to-peer.zip --dir addons
-unzip -q addons/give-peer-to-peer.zip -d addons
-echo '{"plugins": [".", "./addons/give-peer-to-peer"], "config": {"WP_DEBUG_DISPLAY": false}}' > .wp-env.override.json
+GIVE_QE=../give-qe   # a clone of impress-org/give-qe, after npm install
+ADDONS=$(node $GIVE_QE/bin/give-qe.ts addons --tier pr)   # or --kind gateway, or a slug
+TMP=$(mktemp -d) && ln -s "$PWD" "$TMP/give"   # add-ons that require Give look for a folder named give
+mkdir "$TMP/mu-plugins" && cp -R "$GIVE_QE/mu-plugins/." tests/e2e-utils/mu-plugins/. "$TMP/mu-plugins"
+node $GIVE_QE/bin/give-qe.ts fetch $ADDONS --dir "$PWD/addons" > "$TMP/plugins.txt"
+jq -R . "$TMP/plugins.txt" | jq -s --arg give "$TMP/give" --arg mu "$TMP/mu-plugins" \
+    '{plugins: ([$give] + .), config: {WP_DEBUG_DISPLAY: false, WP_MEMORY_LIMIT: "256M"}, mappings: {"wp-content/mu-plugins": $mu}}' \
+    > .wp-env.override.json
 npm run env:start
-E2E_ADDONS=give-peer-to-peer npm run test:e2e
+npx wp-env run cli wp plugin activate $(xargs -n 1 basename < "$TMP/plugins.txt")
+E2E_ADDONS="$ADDONS" npm run test:e2e
 ```
 
 ### The token
 
 The add-on repositories are private and `GITHUB_TOKEN` is scoped to this repository, so the job
 mints an installation token with `actions/create-github-app-token` from the
-`givewp-ci-add-on-reader` GitHub App, installed on every `impress-org` repository with
-`Contents: read` and nothing else. Two repository secrets carry it: `ADDONS_APP_ID` and
-`ADDONS_APP_PRIVATE_KEY`. An App rather than a personal token because it belongs to the
-organization, not to whoever created it, and each run's token expires in an hour.
+`givewp-ci-add-on-reader` GitHub App, installed with `Contents: read` and nothing else on the
+repositories the tests read. Two organization secrets carry it, `ADDONS_APP_ID` and
+`ADDONS_APP_PRIVATE_KEY`, shared only with the repositories that run these tests: any workflow in a
+repository that can see the private key can mint a token for every repository the App can read. An
+App rather than a personal token because it belongs to the organization, not to whoever created it,
+and each run's token expires in an hour.
 
 The installation is organization-wide on purpose, so adding an add-on never needs an org owner.
-The workflow narrows each run's token to the repositories in `ADDONS`, so the wide installation
-does not widen what a run can read.
+The workflow mints two tokens: one narrowed to `give-qe` to read the catalog, then one narrowed to
+the add-on repositories the catalog named, so the wide installation does not widen what a run can
+read.
 
-Pull requests from forks get no secrets. The add-on steps skip, `E2E_ADDONS` stays unset, the
-add-on specs skip themselves, and the suite runs against core alone. That is the only case that
-skips: on any other trigger a missing secret fails the token step, so a deleted secret cannot
-quietly turn the suite into a core-only run.
+Pull requests from forks and Dependabot's runs get no Actions secrets. The add-on steps skip,
+`E2E_ADDONS` stays unset, the add-on specs skip themselves, and the suite runs against core alone.
+Those are the only cases that skip: on any other trigger a missing secret fails the token step, so
+a deleted secret cannot quietly turn the suite into a core-only run.
 
 ### Adding an add-on
 
-1. Add its repository name to the comma-separated `ADDONS` env in
-   `.github/workflows/tests-e2e.yml`. The name is the `impress-org` repository, which is also the
-   plugin directory and the release asset name (`give-recurring` publishes `give-recurring.zip`).
-2. Run the suite locally with it first (commands above, one more `gh release download` and one
-   more entry in the override's `plugins`). Every core spec now runs with the add-on active, and
-   whatever breaks is a finding for the add-on or for core, so sort it out before opening the PR.
-3. Copy `tests/e2e/addon-peer-to-peer.spec.ts` to `addon-<slug>.spec.ts`, change `SLUG`, and point
+Every add-on in give-qe's `catalog.yml` already runs nightly. To run one on every pull request:
+
+1. Run the suite locally with it (commands above, `fetch` with its slug). Every core spec now runs
+   with the add-on active, and whatever breaks is a finding for the add-on or for core, so sort it
+   out first.
+2. Copy `tests/e2e/addon-peer-to-peer.spec.ts` to `addon-<slug>.spec.ts`, change `SLUG`, and point
    the admin page test at the add-on's own screen. Two assertions is the target: it is active, and
    its admin screen mounts. Add-on features get their own tests only when a core change has to be
-   checked against them.
-4. Open the PR. The E2E job on it runs with the add-on; the "Install the latest add-on releases"
-   step log shows the release it fetched.
+   checked against them. Merge it: the spec skips itself until the add-on is installed.
+3. Set `tier: pr` on its entry in give-qe's `catalog.yml`. It takes effect on the next run of
+   every branch, which is why the spec lands first. The "Install the latest add-on releases" step
+   log shows the override each run wrote.
 
 Nothing else. No secret, no App change, no override file in the repository.
 

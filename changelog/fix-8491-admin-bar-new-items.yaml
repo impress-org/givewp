@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where the admin bar's New > Campaign link opened the form editor instead of creating a campaign
-timestamp: 2026-12-07T00:00:00.000Z

@@ -3,14 +3,14 @@
 namespace Give\Framework\Support\Actions;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class CreateAttachmentFromUpload
 {
     /**
      * Creates a media library attachment from the result of wp_handle_upload().
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array{file: string, url: string} $upload Successful result of wp_handle_upload().
      *

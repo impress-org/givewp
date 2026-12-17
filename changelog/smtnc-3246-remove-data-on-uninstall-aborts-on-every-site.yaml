@@ -1,6 +1,0 @@
-significance: patch
-type: fix
-entry: Restored the Remove Data on Uninstall setting on sites with campaigns,
-  where the uninstall stopped at a campaign's default form and left the GiveWP
-  tables, options and plugin files behind.
-timestamp: 2026-12-02T04:58:03.220Z

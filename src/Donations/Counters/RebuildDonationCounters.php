@@ -24,28 +24,28 @@ use Throwable;
  *
  * Temporary: a stopgap until donations read from the give_donations table (SOFT-5015)
  *
- * @since TBD
+ * @since 4.21.0
  *
  * @internal
  */
 class RebuildDonationCounters
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public const LOCK = 'give_donation_counters_rebuild_lock';
 
     /**
      * A rebuild at a few million donations takes minutes; past this its lock is taken over.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const LOCK_EXPIRES_AFTER = 1800;
 
     /**
      * A writing row older than this belongs to a request that died, in seconds.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public const WRITING_EXPIRES_AFTER = 300;
 
@@ -65,7 +65,7 @@ class RebuildDonationCounters
     private $afterCount;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function __construct(int $attempts = 50, int $retryDelayMicroseconds = 200000, ?callable $afterCount = null)
     {
@@ -77,7 +77,7 @@ class RebuildDonationCounters
     /**
      * Runs the recount. Returns what happened, for the log and the command.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{status: string, seconds: float, attempts: int, changed: array<string, int>}
      */
@@ -110,7 +110,7 @@ class RebuildDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array{status: string, seconds: float, attempts: int, changed: array<string, int>}
      */
@@ -159,7 +159,7 @@ class RebuildDonationCounters
     /**
      * Every bucket's count from the database: test or live, recurring or one-time, per post status.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, int> bucket option name => count
      */
@@ -213,7 +213,7 @@ class RebuildDonationCounters
      * Moves each bucket by the difference between the recount and the counter in the snapshot, and
      * records the dirty generation the snapshot covered and the time.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, int> $before counters in the snapshot
      * @param array<string, int> $counts recount in the snapshot
@@ -261,7 +261,7 @@ class RebuildDonationCounters
     /**
      * Starts a read-only snapshot in which every query sees the database as of one moment.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function startSnapshot(): void
     {
@@ -280,7 +280,7 @@ class RebuildDonationCounters
     /**
      * Whether a request held a writing row when the snapshot started.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function hasLiveWriters(): bool
     {
@@ -294,7 +294,7 @@ class RebuildDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function removeExpiredWriters(): void
     {
@@ -308,7 +308,7 @@ class RebuildDonationCounters
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, int> post status => count
      */

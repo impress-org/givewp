@@ -2,7 +2,6 @@
 
 namespace Give\Campaigns\Shortcodes;
 
-use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
 
 /**
@@ -33,29 +32,18 @@ class CampaignFormShortcode
     }
 
     /**
+     * @since 4.21.1 Enqueue the block's own script and style handles, so the files load once.
      * @since 4.3.0
      */
     public function loadAssets()
     {
-        $handleName = 'givewp-campaign-form-app';
-        $asset = ScriptAsset::get(GIVE_PLUGIN_DIR . 'build/campaignFormBlockApp.asset.php');
+        $handleName = generate_block_asset_handle('givewp/campaign-form', 'viewScript');
 
-        wp_enqueue_script(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignFormBlockApp.js',
-            $asset['dependencies'],
-            $asset['version'],
-            true
-        );
+        wp_enqueue_script($handleName);
 
         Language::setScriptTranslations($handleName);
 
-        wp_enqueue_style(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignFormBlockApp.css',
-            [],
-            $asset['version']
-        );
+        wp_enqueue_style(generate_block_asset_handle('givewp/campaign-form', 'viewStyle'));
 
         wp_enqueue_style('givewp-design-system-foundation');
     }

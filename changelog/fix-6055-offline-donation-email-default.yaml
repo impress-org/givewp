@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where new sites sent the offline donation instructions as the offline donation email instead of the email's own default text
-timestamp: 2026-12-07T17:54:26.000Z

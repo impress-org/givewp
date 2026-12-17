@@ -25,6 +25,12 @@ export function getAmountLevelsWithCurrencySettings(
     });
 }
 
+/**
+ * Convert the default amount to the selected currency, matching how the amount levels are displayed.
+ *
+ * @since 4.21.0 Do not convert the default amount when only one currency is offered, matching the level display.
+ * @since 3.0.0
+ */
 export function getDefaultAmountWithCurrencySettings(
     levels: {label: string; value: number; checked?: boolean}[],
     amount: number,
@@ -34,7 +40,12 @@ export function getDefaultAmountWithCurrencySettings(
     const currencySetting = currencySettings.find(({id}) => id === currency);
     const defaultLevel = levels.find((level) => level.value === amount);
 
-    if (currencySetting === undefined || isBaseCurrency(currencySetting) || defaultLevel === undefined) {
+    if (
+        currencySettings.length <= 1 ||
+        currencySetting === undefined ||
+        isBaseCurrency(currencySetting) ||
+        defaultLevel === undefined
+    ) {
         return amount;
     }
 

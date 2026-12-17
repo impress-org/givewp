@@ -660,7 +660,7 @@ function give_log_user_in_on_register_callback( $value ) {
 /**
  * Add import Donation forms, donations , donor from CSV to database
  *
- * @since TBD Read the donation date in the site date format before falling back to strtotime().
+ * @since 4.21.0 Read the donation date in the site date format before falling back to strtotime().
  * @since 4.17.0 Generate the purchase key with the shared GeneratePurchaseKey action.
  * @since 1.8.13
  *

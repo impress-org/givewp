@@ -46,7 +46,7 @@ const ListTableBlankSlate = (
  * then this config must use those same keys: "totalContributions", "activeSubscriptions".
  * Missing or mismatched keys will result in empty/undefined values in the UI.
  *
- * @since TBD Remove `currency`; the server formats the amount.
+ * @since 4.21.0 Remove `currency`; the server formats the amount.
  * @since 4.12.0
  */
 const statsConfig: Record<string, StatConfig> = {
@@ -60,9 +60,9 @@ const statsConfig: Record<string, StatConfig> = {
 const testModeToggle = {label: __('Test mode', 'give'), ariaLabel: __('View test subscriptions', 'give')};
 
 /**
- * @since TBD Offer "Switch to Legacy View" in the list's view menu, not in the header.
- * @since TBD Use the shared filter declarations and the test-mode switch in place of the "Filter by" settings.
- * @since TBD Pass the actions as data and the screen config.
+ * @since 4.21.0 Offer "Switch to Legacy View" in the list's view menu, not in the header.
+ * @since 4.21.0 Use the shared filter declarations and the test-mode switch in place of the "Filter by" settings.
+ * @since 4.21.0 Pass the actions as data and the screen config.
  */
 export default function SubscriptionsListTable() {
     return (

@@ -38,7 +38,7 @@ class DonorColumn extends ModelColumn
     }
 
     /**
-     * @since TBD Name the link by its visible text, with a fallback for a donor with no name, and escape both.
+     * @since 4.21.0 Name the link by its visible text, with a fallback for a donor with no name, and escape both.
      * @since 2.24.0
      *
      * @inheritDoc

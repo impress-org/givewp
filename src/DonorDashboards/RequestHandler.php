@@ -33,7 +33,7 @@ class RequestHandler
     /**
      * Load donor dashboard markup, if donor dashboard exists in query vars
      *
-     * @since TBD Prevent page caches from storing the donor dashboard embed.
+     * @since 4.21.0 Prevent page caches from storing the donor dashboard embed.
      * @since 4.19.1 Escape output.
      *
      * @param WP_Query $query

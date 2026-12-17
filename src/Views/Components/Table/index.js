@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
-import {LoadingOverlay, Spinner} from '@givewp/components';
+import LoadingOverlay from '../LoadingOverlay';
+import Spinner from '../Spinner';
 
 import styles from './style.module.scss';
 

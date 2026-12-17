@@ -8,14 +8,14 @@ import type {ListTableView, ParseResult, ViewQuery, ViewQueryContext} from './ty
 /**
  * The longest address the writer produces. Filter values are dropped from the end to stay under it.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const MAX_ADDRESS_LENGTH = 2000;
 
 /**
  * The only values the URL carries: ids and enumerated values.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const VALUE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -31,7 +31,7 @@ const COMMON_KEYS = [PAGE, PER_PAGE, ORDER_BY, ORDER, TEST_MODE, SEARCH];
 /**
  * The longest search term the URL carries. A longer term is cut, so the address stays short.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export const MAX_SEARCH_LENGTH = 100;
 
@@ -39,7 +39,7 @@ export const MAX_SEARCH_LENGTH = 100;
  * The search term as the URL carries it: ends trimmed, cut to `MAX_SEARCH_LENGTH` characters, and trimmed again, since the cut can end on a space. The cut
  * counts whole characters, so an emoji (two UTF-16 units) is never split into a broken half.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function urlSearchTerm(term: string): string {
     return Array.from(term.trim()).slice(0, MAX_SEARCH_LENGTH).join('').trim();
@@ -55,7 +55,7 @@ type ReadResult = {filter?: Filter; corrected: boolean};
 /**
  * How one filter maps to one URL parameter.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type FilterParameter = {
     key: string;
@@ -71,7 +71,7 @@ const isToken = (value: string) => VALUE_PATTERN.test(value);
 /**
  * The URL parameter of a filter or group id: `give-` plus the id in kebab case.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function parameterName(id: string): string {
     return `give-${id
@@ -84,8 +84,8 @@ export function parameterName(id: string): string {
  * The URL parameter of a declared filter: `give-<id>`, read and written with the declaration's own
  * text rules. A list kind is `isAny` in the view, a single kind `is`.
  *
- * @since TBD Write only ids and enumerated values, as the old filter settings did.
- * @since TBD
+ * @since 4.21.0 Write only ids and enumerated values, as the old filter settings did.
+ * @since 4.21.0
  */
 export function declarationUrlParameter(
     declaration: BarFilterDeclaration,
@@ -143,9 +143,9 @@ const hasTestMode = (context: ViewQueryContext): boolean => Boolean(context.test
 /**
  * Every `give-` parameter the screen reads and writes, in the order they are written.
  *
- * @since TBD Only declared filters; the old filter settings are mapped onto declarations first.
- * @since TBD Name the declared filters when the screen has declarations.
- * @since TBD
+ * @since 4.21.0 Only declared filters; the old filter settings are mapped onto declarations first.
+ * @since 4.21.0 Name the declared filters when the screen has declarations.
+ * @since 4.21.0
  */
 export function viewQueryKeys(context: ViewQueryContext): string[] {
     return [
@@ -232,9 +232,9 @@ function writeSearch(view: ListTableView): Array<[string, string]> {
  * The view's `give-` URL parameters. A view equal to the defaults gives none. The columns and the
  * density are never written.
  *
- * @since TBD Only declared filters; the old filter settings are mapped onto declarations first.
- * @since TBD Write the declared filters when the screen has declarations.
- * @since TBD
+ * @since 4.21.0 Only declared filters; the old filter settings are mapped onto declarations first.
+ * @since 4.21.0 Write the declared filters when the screen has declarations.
+ * @since 4.21.0
  */
 export function serializeViewQuery(view: ListTableView, context: ViewQueryContext): Record<string, string> {
     return Object.fromEntries([
@@ -361,9 +361,9 @@ function readFilters(
  * screen's are never read. A bare `search` is not read either, but it is listed in `legacyKeys` for
  * removal.
  *
- * @since TBD Only declared filters; the old filter settings are mapped onto declarations first.
- * @since TBD Read the declared filters when the screen has declarations.
- * @since TBD
+ * @since 4.21.0 Only declared filters; the old filter settings are mapped onto declarations first.
+ * @since 4.21.0 Read the declared filters when the screen has declarations.
+ * @since 4.21.0
  */
 export function parseViewQuery(params: URLSearchParams, context: ViewQueryContext): ParseResult {
     const page = readPage(params.get(PAGE));
@@ -440,7 +440,7 @@ function dropLastFilterValue(entries: Array<[string, string]>): boolean {
  * What the writer needs besides the parameters: the screen's own keys (`viewQueryKeys`), the legacy
  * names to remove, and the length of the rest of the address (origin, path and hash).
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type WriteViewQueryOptions = {owned: string[]; legacyKeys?: string[]; addressLength?: number};
 
@@ -449,7 +449,7 @@ export type WriteViewQueryOptions = {owned: string[]; legacyKeys?: string[]; add
  * legacy names are replaced; every other parameter stays exactly as it was, in its order. Filter values
  * are dropped from the end until the whole address is under the length limit.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function writeViewQuery(
     search: string,

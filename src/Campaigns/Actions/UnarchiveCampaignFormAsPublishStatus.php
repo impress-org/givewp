@@ -11,7 +11,7 @@ use Give\Framework\Database\DB;
 class UnarchiveCampaignFormAsPublishStatus
 {
     /**
-     * @since TBD Clear the post cache of the default form so persistent object caches do not serve the old status.
+     * @since 4.21.0 Clear the post cache of the default form so persistent object caches do not serve the old status.
      * @since 4.2.0
      */
     public function __invoke(Campaign $campaign)

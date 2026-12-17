@@ -5,7 +5,7 @@ import {RefObject, useEffect} from 'react';
  * when its fade is over. Several new rows are marked but not scrolled to. A new record that is not on
  * this page (another sort or page) just ends the highlight.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useNewRecordHighlight(
     rootRef: RefObject<HTMLElement>,

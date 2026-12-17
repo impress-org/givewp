@@ -5,7 +5,7 @@ namespace Give\Framework\ListTable\Formatting;
 /**
  * Adds the display strings of a list table stats response, so each stats endpoint does not carry its own copy.
  *
- * @since TBD
+ * @since 4.21.0
  */
 final class StatsFormatter
 {
@@ -14,7 +14,7 @@ final class StatsFormatter
      * formatter, everything else through the count formatter, both for the given locale. A missing value counts as zero, so the
      * strings never hold markup.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array<string, int|float|null> $values
      * @param string[] $moneyKeys Keys of $values that hold money.

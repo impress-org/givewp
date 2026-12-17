@@ -8,7 +8,7 @@ import useEscapeKey from '../hooks/useEscapeKey';
 import './styles.scss';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface BalloonProps {
     /** The bold first line. A balloon with a title is a group named by it. */
@@ -30,7 +30,7 @@ export interface BalloonProps {
  * shadow. The screen places it with `className`. The root is always a `div`: host pages style `section`
  * elements (the details page sets `position: relative` on them), which would undo the placement class.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function Balloon({title, children, link, onDismiss, actions, className}: BalloonProps) {
     const titleId = useId();

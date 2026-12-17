@@ -9,7 +9,7 @@ use Give_Helper_Form;
 class TemplateTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSaveOptionsSavesSettingsWhenTemplateIsNotRegistered(): void
     {

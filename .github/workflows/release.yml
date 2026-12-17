@@ -20,7 +20,7 @@ jobs:
     release:
         name: New release
         runs-on: blacksmith-4vcpu-ubuntu-2404
-        environment: live
+        environment: nx1
         needs: tests
         permissions:
             contents: write
@@ -84,42 +84,34 @@ jobs:
                     TAG: ${{ github.event.release.tag_name }}
                 run: gh release upload "$TAG" "${{ github.workspace }}/give.zip" --clobber
 
-            # The release body is GitHub's generated pull request list. The changelog people actually read
-            # is the readme.txt entry for this version, so lead with that and keep the pull requests after.
-            -   name: Build the release announcement
-                id: announcement
-                env:
-                    REPO: ${{ github.event.repository.name }}
-                    TAG: ${{ github.event.release.tag_name }}
-                    BODY: ${{ github.event.release.body }}
-                    URL: ${{ github.event.release.html_url }}
-                run: |
-                    version="${TAG#v}"
-
-                    # readme.txt entries read "= [<version>] <date> =", a blank line, then bullets until the
-                    # next header. The blank line is skipped so the announcement starts with the first entry.
-                    changelog=$(awk -v header="= [$version]" '
-                        index($0, header) == 1 { found = 1; next }
-                        found && /^= / { exit }
-                        found && NF == 0 && !started { next }
-                        found { started = 1; print }
-                    ' readme.txt)
-
-                    # A random delimiter stops a release body that happens to contain the terminator from
-                    # closing the heredoc early and writing step outputs of its own.
-                    delimiter=$(openssl rand -hex 16)
-
-                    {
-                        echo "text<<${delimiter}"
-                        printf '*%s %s has just been released! 🎉*\n\n%s\n%s\n\n<%s|Link to Release>\n' \
-                            "$REPO" "$version" "$changelog" "$BODY" "$URL"
-                        echo "${delimiter}"
-                    } >> "$GITHUB_OUTPUT"
-
+            # The readme.txt changelog for the version in a code block, and a link to the release. Shared
+            # with the add-ons, so every release announcement reads the same.
             -   name: Slack Notification
-                uses: slackapi/slack-github-action@v4.0.0
+                uses: impress-org/givewp-github-actions/.github/actions/release-announcement@master
                 with:
                     webhook: ${{ secrets.SLACK_ANNOUNCEMENT_WEBHOOK }}
-                    webhook-type: incoming-webhook
-                    payload: |
-                        text: ${{ toJSON(steps.announcement.outputs.text) }}
+                    name: Give
+                    version: ${{ github.event.release.tag_name }}
+                    release_url: ${{ github.event.release.html_url }}
+
+    # Records the release in Linear: a release in the shared Give continuous pipeline, holding the
+    # Linear issues referenced since the previous release tag. Give and the add-ons share the pipeline
+    # and its key, each under its own version prefix. A missing LINEAR_ACCESS_KEY fails the job visibly.
+    # Its own job with continue-on-error, so a Linear outage never fails the deploy run. The action is
+    # pinned to the last commit of stellarwp/plugin-toolbox#44; switch to @v1 once plugin-toolbox
+    # publishes a release.
+    linear-release:
+        name: Record the release in Linear
+        runs-on: blacksmith-4vcpu-ubuntu-2404
+        needs: release
+        continue-on-error: true
+        permissions:
+            contents: read
+        steps:
+            -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@0c26b6840345dd602e80a9197bdc5d83d93f7840
+                with:
+                    access-key: ${{ secrets.LINEAR_ACCESS_KEY }}
+                    version: ${{ github.event.release.tag_name }}
+                    name: Give ${{ github.event.release.tag_name }}
+                    linear-version: give@${{ github.event.release.tag_name }}
+                    release-url: ${{ github.event.release.html_url }}

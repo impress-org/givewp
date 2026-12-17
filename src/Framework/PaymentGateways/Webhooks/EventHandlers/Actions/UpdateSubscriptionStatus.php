@@ -15,6 +15,7 @@ class UpdateSubscriptionStatus
 {
     /**
      * @since TBD Keep working when the subscription's gateway is no longer registered.
+     * @since 4.21.1 Name the subscription's gateway in the note, so a deleted first donation does not stop it.
      * @since 4.19.1 Number the placeholders and add translators comments.
      * @since 4.16.0 Add note to subscription
      * @since 3.6.0
@@ -62,13 +63,11 @@ class UpdateSubscriptionStatus
      */
     private function getGatewayName(Subscription $subscription): string
     {
-        $donation = $subscription->initialDonation();
-
-        if (!give()->gateways->hasPaymentGateway($donation->gatewayId)) {
-            return $donation->gatewayId;
+        if (!give()->gateways->hasPaymentGateway($subscription->gatewayId)) {
+            return $subscription->gatewayId;
         }
 
-        return $donation->gateway()->getName();
+        return $subscription->gateway()->getName();
     }
 
     /**

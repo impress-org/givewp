@@ -27,7 +27,7 @@ use WP_REST_Server;
  * endpoints must show the new numbers right after the write, through the counters and through the
  * computed totals alike.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class TestDonationCounters extends TestCase
 {
@@ -39,7 +39,7 @@ class TestDonationCounters extends TestCase
     private $filters = [];
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -63,7 +63,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -82,7 +82,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelCreateCountsLiveAndTestDonations(): void
     {
@@ -96,7 +96,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelCreateOfRecurringDonationCountsAsRecurring(): void
     {
@@ -107,7 +107,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyGiveInsertPaymentCreateIsCountedOnce(): void
     {
@@ -119,7 +119,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyCreateInTestModeLandsInTheTestBucket(): void
     {
@@ -136,7 +136,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function statusProvider(): array
     {
@@ -154,7 +154,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider statusProvider
      */
@@ -172,7 +172,7 @@ class TestDonationCounters extends TestCase
     /**
      * Gateways (Stripe webhooks included) change statuses through give_update_payment_status().
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider statusProvider
      */
@@ -192,7 +192,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelTrashAndUntrash(): void
     {
@@ -210,7 +210,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWordPressTrashAndUntrash(): void
     {
@@ -228,7 +228,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelDelete(): void
     {
@@ -242,7 +242,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWpDeletePost(): void
     {
@@ -256,7 +256,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyGiveDeleteDonation(): void
     {
@@ -274,7 +274,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelModeSwitchLiveToTestAndBack(): void
     {
@@ -296,7 +296,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testMetaApiModeSwitchAndModeDelete(): void
     {
@@ -314,7 +314,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testModelSubscriptionIdSetAndCleared(): void
     {
@@ -337,7 +337,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testMetaApiSubscriptionIdSetAndDeleted(): void
     {
@@ -359,7 +359,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testBulkActionsSetStatusTrashUntrashDelete(): void
     {
@@ -391,7 +391,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDuplicateEventsInOneRequestDoNotDoubleCount(): void
     {
@@ -427,7 +427,7 @@ class TestDonationCounters extends TestCase
      * A legacy hook alone carries nothing that tells a new change from the same one again, so it
      * marks the counters dirty instead of moving the donation.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyHookAloneMarksDirtyInsteadOfGuessing(): void
     {
@@ -448,7 +448,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFailingCounterUpdateKeepsTheWriteAndMarksDirty(): void
     {
@@ -466,7 +466,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCreateThenDeleteInTheSameRequest(): void
     {
@@ -482,7 +482,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testManyWritesInOneRequest(): void
     {
@@ -507,7 +507,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWritesOfTheOtherModeLeaveThisModeAlone(): void
     {
@@ -529,7 +529,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testMissingCountersFallBackAndScheduleTheFirstRebuild(): void
     {
@@ -547,7 +547,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDirtyCountersAreNotUsed(): void
     {
@@ -560,7 +560,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testNegativeBucketIsNotUsedAndMarksDirty(): void
     {
@@ -571,7 +571,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRebuildRepairsDriftFromARawSqlInsert(): void
     {
@@ -593,7 +593,7 @@ class TestDonationCounters extends TestCase
      * Before the rebuild, a page read that contradicts the counter fixes the displayed total and
      * marks the counters dirty.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testPageReadCorrectsACounterThatIsTooLowAndMarksDirty(): void
     {
@@ -609,7 +609,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testPageReadCorrectsACounterThatIsTooHigh(): void
     {
@@ -626,7 +626,7 @@ class TestDonationCounters extends TestCase
      * A deep page counts live; a live count that differs from an unchanged counter marks it dirty,
      * and the response carries the live total.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDeepPageLiveCountMarksAWrongCounterDirty(): void
     {
@@ -644,7 +644,7 @@ class TestDonationCounters extends TestCase
     /**
      * A deep page whose live count agrees with the counter leaves it clean.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDeepPageLiveCountKeepsARightCounterClean(): void
     {
@@ -658,7 +658,7 @@ class TestDonationCounters extends TestCase
      * Rows are chosen from a live count, never from a counter or a cached total: with counters that
      * are too high or too low, every page still holds exactly the expected donations.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRowsAreNeverChosenFromACounter(): void
     {
@@ -696,7 +696,7 @@ class TestDonationCounters extends TestCase
      * Writes from another connection while the rebuild counts are kept: the rebuild adds its
      * correction to the counters instead of replacing them.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRebuildKeepsWritesThatLandWhileItCounts(): void
     {
@@ -722,7 +722,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRebuildWaitsForALiveWriterAndMarksDirtyWhenItNeverFinishes(): void
     {
@@ -736,7 +736,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRebuildIgnoresAndRemovesAnExpiredWriter(): void
     {
@@ -750,7 +750,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testWriteReleasesItsWritingRow(): void
     {
@@ -761,7 +761,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRebuildRunsOneAtATime(): void
     {
@@ -780,7 +780,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountersAreOffAndDoNotCountOnTableStorage(): void
     {
@@ -803,7 +803,7 @@ class TestDonationCounters extends TestCase
      * Only the syncing state is testable here: the table sync class is not in this branch, so a
      * test that runs the counters together with it cannot be written yet.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCountersStayOnWhileStorageIsSyncing(): void
     {
@@ -825,7 +825,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function intervalProvider(): array
     {
@@ -841,7 +841,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider intervalProvider
      *
@@ -862,7 +862,7 @@ class TestDonationCounters extends TestCase
      * The interval is read on every scheduling decision: a change replaces the scheduled action, and
      * 0 removes it.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testScheduledRebuildFollowsTheIntervalFilter(): void
     {
@@ -884,7 +884,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTurningCountersOffUsesTheComputedTotalsAndRecountsWhenTurnedBackOn(): void
     {
@@ -914,7 +914,7 @@ class TestDonationCounters extends TestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAWriteReadsTheBucketAgainWhenAnotherRequestMovedTheDonation(): void
     {
@@ -941,7 +941,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAThrowingEnabledFilterDoesNotFailTheWrite(): void
     {
@@ -959,7 +959,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheLiveListCountIsOneStatementWithTheCountersOff(): void
     {
@@ -979,7 +979,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTheStatisticsAreOneStatementWithTheCountersOff(): void
     {
@@ -1003,7 +1003,7 @@ class TestDonationCounters extends TestCase
     /**
      * The statements run while the callback runs.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @return string[]
      */
@@ -1035,7 +1035,7 @@ class TestDonationCounters extends TestCase
      * Counters equal a direct recount, are used, and both screens (through the counters and through
      * the computed totals with the transient off) show the recount.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertExactEverywhere(): void
     {
@@ -1049,7 +1049,7 @@ class TestDonationCounters extends TestCase
      * The stats and list endpoints show the recount, with the counters as they are and with the
      * counters off and the transient off.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertScreensShowRecount(): void
     {
@@ -1085,7 +1085,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function expectedStatistics(array $recount, bool $testMode): array
     {
@@ -1107,7 +1107,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function statistics(bool $testMode): array
     {
@@ -1119,7 +1119,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function listResponse(bool $testMode, int $page, int $perPage): array
     {
@@ -1143,7 +1143,7 @@ class TestDonationCounters extends TestCase
      *
      * @return array<string, int>
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function recount(): array
     {
@@ -1168,7 +1168,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function nonZero(array $buckets): array
     {
@@ -1179,7 +1179,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertBucket(string $bucket, int $expected): void
     {
@@ -1187,7 +1187,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertDirty(): void
     {
@@ -1196,7 +1196,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertNotDirty(): void
     {
@@ -1205,7 +1205,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function rebuild(): array
     {
@@ -1213,7 +1213,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function bulk(string $action, array $ids, array $params = []): void
     {
@@ -1233,7 +1233,7 @@ class TestDonationCounters extends TestCase
      * Inserts a copy of the latest donation with SQL only, so no hook fires, then sets its status
      * and mode the same way.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function rawInsertDonation(string $status, string $mode): int
     {
@@ -1262,7 +1262,7 @@ class TestDonationCounters extends TestCase
      * Runs the callback with a second database connection as $wpdb, so its writes commit on their
      * own while the first connection holds a snapshot.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function onAnotherConnection(callable $callback): void
     {
@@ -1286,7 +1286,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function insertWritingRow(int $time): string
     {
@@ -1301,7 +1301,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function countWritingRows(): int
     {
@@ -1312,7 +1312,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function scheduledIntervals(): array
     {
@@ -1326,7 +1326,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function addTestFilter(string $hook, callable $callback): void
     {
@@ -1335,7 +1335,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function deleteTotalTransients(): void
     {
@@ -1348,7 +1348,7 @@ class TestDonationCounters extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function deleteCounterRows(): void
     {

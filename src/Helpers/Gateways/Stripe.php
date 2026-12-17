@@ -2,6 +2,8 @@
 
 namespace Give\Helpers\Gateways;
 
+use Give\PaymentGateways\Stripe\SecretKeys\UnreadableSecretKeys;
+
 /**
  * Class Stripe
  *
@@ -13,6 +15,7 @@ class Stripe
     /**
      * Check whether the Account is configured or not.
      *
+     * @since 4.21.0.1 An account whose secret key cannot be decrypted is not configured.
      * @since  2.7.0
      * @access public
      *
@@ -20,6 +23,10 @@ class Stripe
      */
     public static function isAccountConfigured()
     {
+        if (UnreadableSecretKeys::isUnreadable()) {
+            return false;
+        }
+
         $publishableKey = give_stripe_get_publishable_key();
         $secretKey = give_stripe_get_secret_key();
 

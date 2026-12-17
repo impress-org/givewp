@@ -41,8 +41,8 @@ const ListTableBlankSlate = () => {
 /**
  * EventTicketsListTable
  *
- * @since TBD Pass the filter declaration in place of the filter settings.
- * @since TBD Pass the actions as data and the screen config; Delete serves both the row menu and the selection bar.
+ * @since 4.21.0 Pass the filter declaration in place of the filter settings.
+ * @since 4.21.0 Pass the actions as data and the screen config; Delete serves both the row menu and the selection bar.
  * @since 3.20.0 Add wrapper class for the EventTicketsListTable
  * @since 3.6.0
  */

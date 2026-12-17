@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Resolved an issue where the donation frequency in the Donation Summary was capitalized on the wrong letter, or not at all, in some languages
-timestamp: 2026-12-07T17:35:53.000Z

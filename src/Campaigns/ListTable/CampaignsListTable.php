@@ -15,7 +15,7 @@ use Give\Campaigns\ValueObjects\CampaignStatus;
 use Give\Framework\ListTable\ModelColumn;
 
 /**
- * @since TBD Send the status vocabulary.
+ * @since 4.21.0 Send the status vocabulary.
  * @since 4.0.0
  */
 class CampaignsListTable extends ListTable
@@ -29,7 +29,7 @@ class CampaignsListTable extends ListTable
     }
 
     /**
-     * @since TBD Add the Donors column.
+     * @since 4.21.0 Add the Donors column.
      * @since 4.0.0
      *
      * @return array|ModelColumn[]
@@ -75,7 +75,7 @@ class CampaignsListTable extends ListTable
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     protected function statuses(): ?StatusVocabulary
     {

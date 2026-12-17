@@ -139,7 +139,7 @@ if ( ! class_exists( 'Give_Failed_Donation_Email' ) ) :
 
 
 		/**
-		 * @since TBD Fall back to the unfiltered default message so the default message filter runs once.
+		 * @since 4.21.0 Fall back to the unfiltered default message so the default message filter runs once.
 		 * @since 4.14.0
 		 *
 		 * @param int $form_id

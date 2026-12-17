@@ -5,12 +5,12 @@ namespace Give\Tests\Unit\PaymentGateways\Gateways\Offline;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 final class OfflineDonationDefaultContentTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testEmailContentFilterLeavesTheInstructionsAlone(): void
     {
@@ -27,7 +27,7 @@ final class OfflineDonationDefaultContentTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testInstructionsFilterStillChangesTheEmailContent(): void
     {
@@ -41,7 +41,7 @@ final class OfflineDonationDefaultContentTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function replaceContent(): string
     {

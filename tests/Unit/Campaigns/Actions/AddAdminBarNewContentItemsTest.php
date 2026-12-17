@@ -7,14 +7,14 @@ use Give\Tests\TestCase;
 use WP_Admin_Bar;
 
 /**
- * @since TBD
+ * @since 4.21.0
  *
  * @covers \Give\Campaigns\Actions\AddAdminBarNewContentItems
  */
 final class AddAdminBarNewContentItemsTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignItemOpensTheNewCampaignModal(): void
     {
@@ -29,7 +29,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonationFormItemOpensTheVisualFormBuilder(): void
     {
@@ -46,7 +46,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignAndFormItemsAreListedTogetherAfterCoreItems(): void
     {
@@ -60,7 +60,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignItemStaysWhenTheFormItemIsHidden(): void
     {
@@ -78,7 +78,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testUsersWhoCannotCreateFormsGetNeitherItem(): void
     {
@@ -91,7 +91,7 @@ final class AddAdminBarNewContentItemsTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function buildAdminBar(): WP_Admin_Bar
     {

@@ -9,14 +9,14 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class ProductRecommendationsRouteTest extends TestCase
 {
     private const OPTION = 'givewp_donations_recurring_recommendation_dismissed';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function tearDown(): void
     {
@@ -27,7 +27,7 @@ class ProductRecommendationsRouteTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testItSavesTheDismissal(): void
     {
@@ -39,7 +39,7 @@ class ProductRecommendationsRouteTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testItSucceedsWhenTheDismissalWasAlreadySaved(): void
     {
@@ -51,7 +51,7 @@ class ProductRecommendationsRouteTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testItReturnsAnErrorWhenTheDismissalIsNotSaved(): void
     {
@@ -67,7 +67,7 @@ class ProductRecommendationsRouteTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function request(): WP_REST_Request
     {

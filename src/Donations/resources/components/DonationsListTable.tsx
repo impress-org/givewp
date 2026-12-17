@@ -54,7 +54,7 @@ const DONATION_STATUSES = [
  * The Donations actions: the ones shared with the subscription details tab, plus "Set status" and
  * "Resend Email Receipts" for rows and selections.
  *
- * @since TBD Declare the actions as data; one "Set status" replaces the nine "Set To …" bulk actions.
+ * @since 4.21.0 Declare the actions as data; one "Set status" replaces the nine "Set To …" bulk actions.
  */
 const rowActions: Array<ListTableRowAction> = [
     ...donationRowActions(API, window.GiveDonations.adminUrl),
@@ -133,7 +133,7 @@ const RecommendationConfig: DonationTableRecommendations = {
 /**
  * The recommendation data the notice area rotates through, in this screen's order.
  *
- * @since TBD
+ * @since 4.21.0
  */
 const recommendations: ListTableRecommendations = {
     options: [RecommendationConfig.recurring, RecommendationConfig.feeRecovery, RecommendationConfig.designatedFunds],
@@ -157,7 +157,7 @@ const recommendations: ListTableRecommendations = {
  * then this config must use those same keys: "donationsCount", "oneTimeDonationsCount", "recurringDonationsCount".
  * Missing or mismatched keys will result in empty/undefined values in the UI.
  *
- * @since TBD Map each tile to the list filter it toggles.
+ * @since 4.21.0 Map each tile to the list filter it toggles.
  * @since 4.10.0
  */
 const statsConfig: Record<string, StatConfig> = {
@@ -182,10 +182,10 @@ const statsConfig: Record<string, StatConfig> = {
 const testModeToggle = {label: __('Test mode', 'give'), ariaLabel: __('View test donations', 'give')};
 
 /**
- * @since TBD Offer "Switch to Legacy View" in the list's view menu, not in the header.
- * @since TBD Pass the recommendation options as data for the notice area.
- * @since TBD Use the shared filter declarations and the test-mode switch in place of the "Filter by" settings.
- * @since TBD Pass the actions as data, the screen config, and the add-ons' bulk actions (the shared list page no longer reads them).
+ * @since 4.21.0 Offer "Switch to Legacy View" in the list's view menu, not in the header.
+ * @since 4.21.0 Pass the recommendation options as data for the notice area.
+ * @since 4.21.0 Use the shared filter declarations and the test-mode switch in place of the "Filter by" settings.
+ * @since 4.21.0 Pass the actions as data, the screen config, and the add-ons' bulk actions (the shared list page no longer reads them).
  * @since 4.10.0 Update button class names and add aria attributes.
  * @since 2.24.0
  */

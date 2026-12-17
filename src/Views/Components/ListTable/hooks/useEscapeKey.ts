@@ -10,7 +10,7 @@ const OVERLAY = '[role="dialog"], .components-popover, .components-modal__screen
  * Runs `onEscape` when Esc is pressed anywhere on the page while `enabled`. It stays out of the way of
  * anything that already used the key: an event another handler prevented, or an open popover, menu or dialog.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function useEscapeKey(onEscape: () => void, enabled = true) {
     const handler = useRef(onEscape);

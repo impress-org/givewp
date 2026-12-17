@@ -12,14 +12,14 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class GetCampaignsListTableTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -29,7 +29,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function listCampaigns(array $params = []): WP_REST_Response
     {
@@ -40,7 +40,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertListedIds(array $expected, WP_REST_Response $response): void
     {
@@ -55,7 +55,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function createWithStatus(string $status, array $args = []): Campaign
     {
@@ -63,7 +63,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStatusesFilterUsesStoredValues()
     {
@@ -77,7 +77,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testStatusesAcceptsSeveralValues()
     {
@@ -93,7 +93,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyStatusInactiveStillMeansArchived()
     {
@@ -105,7 +105,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLegacyStatusIsIgnoredWhenStatusesHasValues()
     {
@@ -116,7 +116,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testAnyStillHidesArchived()
     {
@@ -128,7 +128,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersByCreatedDateRange()
     {
@@ -152,7 +152,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchRespectsStatusFilter()
     {
@@ -168,7 +168,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTotalItemsMatchesRows()
     {
@@ -184,7 +184,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiftyStatusesAreAccepted()
     {
@@ -192,7 +192,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider invalidParamsProvider
      */
@@ -205,7 +205,7 @@ class GetCampaignsListTableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function invalidParamsProvider(): array
     {

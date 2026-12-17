@@ -11,12 +11,12 @@ use Give_New_Donor_Register_Email;
 use Give_New_Offline_Donation_Email;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class DefaultEmailMessageFilterTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function emailProvider(): array
     {
@@ -30,7 +30,7 @@ class DefaultEmailMessageFilterTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider emailProvider
      */

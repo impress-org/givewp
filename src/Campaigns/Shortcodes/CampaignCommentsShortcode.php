@@ -2,7 +2,6 @@
 
 namespace Give\Campaigns\Shortcodes;
 
-use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
 
 /**
@@ -29,34 +28,24 @@ class CampaignCommentsShortcode
     }
 
     /**
+     * @since 4.21.1 Enqueue the block's own script and style handles, so the files load once.
      * @since 4.5.0
      */
     public function loadAssets()
     {
-        $handleName = 'givewp-campaign-comments-block-app';
-        $asset = ScriptAsset::get(GIVE_PLUGIN_DIR . 'build/campaignCommentsBlockApp.asset.php');
+        $handleName = generate_block_asset_handle('givewp/campaign-comments-block', 'viewScript');
 
-        wp_enqueue_script(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignCommentsBlockApp.js',
-            $asset['dependencies'],
-            $asset['version'],
-            true
-        );
+        wp_enqueue_script($handleName);
 
         Language::setScriptTranslations($handleName);
 
-        wp_enqueue_style(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignCommentsBlockApp.css',
-            [],
-            $asset['version']
-        );
+        wp_enqueue_style(generate_block_asset_handle('givewp/campaign-comments-block', 'style'));
 
         wp_enqueue_style('givewp-design-system-foundation');
     }
 
     /**
+     * @since 4.20.0.2 `show_anonymous` is accepted for backward compatibility but has no effect; the rendered route always excludes anonymous donations.
      * @since 4.16.1 sanitize block_id from shortcode attributes
      * @since 4.5.0
      */
@@ -66,6 +55,7 @@ class CampaignCommentsShortcode
             'block_id'         => '',
             'campaign_id'      => 0,
             'title'            => '',
+            // Accepted for backward compatibility; the rendered route always excludes anonymous donations.
             'show_anonymous'   => true,
             'show_avatar'      => true,
             'show_date'        => true,

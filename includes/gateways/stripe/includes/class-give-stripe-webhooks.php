@@ -53,7 +53,7 @@ if (!class_exists('Give_Stripe_Webhooks')) {
         /**
          * Listen for Stripe events.
          *
-         * @since TBD Return HTTP 503 for retryable event fetch failures.
+         * @since 4.21.0 Return HTTP 503 for retryable event fetch failures.
          * @since 4.19.1 Escape output.
          * @since 2.21.3 fetching event detail in this function can cause of 400 HTTP response for Stripe webhook because
          *             stripe app setup with correct account in event listener class.
@@ -98,7 +98,7 @@ if (!class_exists('Give_Stripe_Webhooks')) {
         /**
          * Process Stripe Webhooks.
          *
-         * @since TBD Delegate event dispatch to the webhook handler.
+         * @since 4.21.0 Delegate event dispatch to the webhook handler.
          * @since  2.5.0
          * @access public
          *

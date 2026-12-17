@@ -10,14 +10,14 @@ use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 class FilterOptionQueriesTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -28,7 +28,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return array<string, array{0: string}>
      */
@@ -40,7 +40,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testReturnsTwentyOptionsAndHasMore(string $source): void
     {
@@ -57,7 +57,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSecondPageReturnsTheRest(string $source): void
     {
@@ -77,7 +77,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testOrderedByLabelThenId(string $source): void
     {
@@ -96,7 +96,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchMatchesTheStartOfAnyWord(string $source): void
     {
@@ -112,7 +112,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchEscapesLikeWildcards(string $source): void
     {
@@ -130,7 +130,7 @@ class FilterOptionQueriesTest extends TestCase
      *
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchFindsTheTextAnEncodedLabelShows(string $source): void
     {
@@ -143,7 +143,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLabelIsDecodedPlainText(string $source): void
     {
@@ -157,7 +157,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testIncludeReturnsKnownIdsOnly(string $source): void
     {
@@ -180,7 +180,7 @@ class FilterOptionQueriesTest extends TestCase
     /**
      * @dataProvider sources
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testValuesAreStringIds(string $source): void
     {
@@ -192,7 +192,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDonorOptionsNeverContainEmail(): void
     {
@@ -209,7 +209,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testDraftFormLabelHasTheDraftSuffix(): void
     {
@@ -229,7 +229,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function source(string $source): FilterOptionSource
     {
@@ -237,7 +237,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function seed(string $source, string $label): int
     {
@@ -253,7 +253,7 @@ class FilterOptionQueriesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function seedForm(string $title, string $status): int
     {

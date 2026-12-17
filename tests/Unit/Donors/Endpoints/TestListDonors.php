@@ -26,7 +26,7 @@ class TestListDonors extends TestCase
     /**
      * Start each test without donors, donations or subscriptions left by earlier tests.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function setUp(): void
     {
@@ -97,7 +97,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testLoadsTheLatestDonationDatesForThePage()
     {
@@ -128,7 +128,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersByTwoCampaigns()
     {
@@ -146,7 +146,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSingleCampaignKeepsItsResult()
     {
@@ -162,7 +162,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignIdZeroMeansAll()
     {
@@ -181,7 +181,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersSubscribers()
     {
@@ -196,7 +196,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiltersOneTimeDonors()
     {
@@ -220,7 +220,7 @@ class TestListDonors extends TestCase
     /**
      * The name and email LIKEs used to be ungrouped, so an email match skipped the campaign filter.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchByEmailRespectsCampaignFilter()
     {
@@ -235,7 +235,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testSearchWithoutFiltersKeepsItsResult()
     {
@@ -250,7 +250,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testFiftyCampaignIdsAreAccepted()
     {
@@ -263,7 +263,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider invalidParamsProvider
      */
@@ -280,7 +280,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function invalidParamsProvider(): array
     {
@@ -293,7 +293,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function createDonorWithDonation(int $campaignId, array $donorAttributes = []): Donor
     {
@@ -307,7 +307,7 @@ class TestListDonors extends TestCase
      * The campaign filter reads the donation meta alone, so a donor is listed whatever state their
      * donation is in.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignFilterListsDonorsForEveryDonationState()
     {
@@ -358,7 +358,7 @@ class TestListDonors extends TestCase
     /**
      * A donation added, trashed, moved or deleted after a first request shows in the next one.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function testCampaignFilterFollowsDonationChangesAfterTheFirstRequest()
     {
@@ -382,7 +382,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @return int[]
      */
@@ -396,7 +396,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function listDonors(array $params): WP_REST_Response
     {
@@ -413,7 +413,7 @@ class TestListDonors extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertSameIds(array $expected, WP_REST_Response $response)
     {

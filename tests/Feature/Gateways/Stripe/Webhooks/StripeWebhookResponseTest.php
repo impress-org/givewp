@@ -18,7 +18,7 @@ use Stripe\Exception\ApiConnectionException;
 use Stripe\Stripe;
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 final class StripeWebhookResponseTest extends TestCase
 {
@@ -30,7 +30,7 @@ final class StripeWebhookResponseTest extends TestCase
     private const INTENT_ID = 'pi_webhook_fetch';
 
     /**
-     * @since TBD
+     * @since 4.21.0
      *
      * @dataProvider fetchFailureProvider
      */
@@ -74,7 +74,8 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1 Add an invalid secret key, which is not retried.
+     * @since 4.21.0
      */
     public static function fetchFailureProvider(): array
     {
@@ -83,6 +84,11 @@ final class StripeWebhookResponseTest extends TestCase
             'rate limit' => [429, ['error' => ['type' => 'rate_limit_error', 'message' => 'Rate limited']], 503],
             'Stripe server error' => [500, ['error' => ['type' => 'api_error', 'message' => 'Unavailable']], 503],
             'gateway error without Stripe error object' => [502, ['message' => 'Bad gateway'], 503],
+            'invalid secret key' => [
+                401,
+                ['error' => ['type' => 'invalid_request_error', 'message' => 'Invalid API Key provided']],
+                200,
+            ],
             'event absent from account' => [
                 404,
                 ['error' => [
@@ -96,7 +102,35 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0.1
+     */
+    public function testUnreadableSecretKeyAsksStripeToRetryWithoutFetching(): void
+    {
+        $this->addMockStripeAccounts();
+        $donation = Donation::factory()->create([
+            'gatewayId' => StripePaymentElementGateway::id(),
+            'gatewayTransactionId' => self::INTENT_ID,
+            'status' => DonationStatus::PROCESSING(),
+        ]);
+        $noteCount = $donation->notes()->count();
+        $changeSalt = static function () {
+            return 'a-different-salt';
+        };
+        add_filter('salt', $changeSalt);
+
+        try {
+            $this->assertSame(503, $this->responseStatus(Event::constructFrom($this->eventBody())));
+        } finally {
+            remove_filter('salt', $changeSalt);
+        }
+
+        $this->assertSame([], $this->stripe->requests);
+        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+        $this->assertSame($noteCount, $donation->notes()->count());
+    }
+
+    /**
+     * @since 4.21.0
      */
     public function testIgnoredEventsAreAcknowledgedWithoutFetchingFromStripe(): void
     {
@@ -106,7 +140,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testRedeliveredPaymentIntentCompletesTheDonationOnce(): void
     {
@@ -153,7 +187,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function getPaymentState(int $donationId, int $subscriptionId): array
     {
@@ -171,7 +205,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function eventBody(string $type = 'payment_intent.succeeded'): array
     {
@@ -188,7 +222,7 @@ final class StripeWebhookResponseTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     private function responseStatus(Event $event): int
     {

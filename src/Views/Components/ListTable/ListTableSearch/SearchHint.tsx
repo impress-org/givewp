@@ -2,7 +2,7 @@ import HelpTip from '../HelpTip';
 import {__} from '@wordpress/i18n';
 
 /**
- * @since TBD
+ * @since 4.21.0
  */
 export interface SearchHintProps {
     /** Id of the visible short line. */
@@ -19,7 +19,7 @@ export interface SearchHintProps {
  * The hint line of the search box, placed under the toolbar row. When there is a full rule, a help button shows it in a popover, and
  * a screen reader copy of it describes the input.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export default function SearchHint({id, ruleId, text, fullRule}: SearchHintProps) {
     return (

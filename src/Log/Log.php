@@ -70,7 +70,7 @@ class Log
     /**
      * Context nested deeper than this is replaced with a marker.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private const MAX_DEPTH = 10;
 
@@ -119,7 +119,7 @@ class Log
     /**
      * Takes the context array, serializes it, and redacts sensitive data.
      *
-     * @since TBD Stop at object cycles and at MAX_DEPTH, and log a Throwable by its details instead of casting it.
+     * @since 4.21.0 Stop at object cycles and at MAX_DEPTH, and log a Throwable by its details instead of casting it.
      * @since 2.20.0
      *
      * @param array<int, true> $path IDs of the objects that contain this context, used to stop at a cycle.
@@ -152,7 +152,7 @@ class Log
      * anything past MAX_DEPTH with a marker. Writing each object once keeps a large shared object graph from growing
      * the entry past what memory allows.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param array|object     $value
      * @param array<int, true> $path
@@ -205,7 +205,7 @@ class Log
      * Writes the trace one frame per line like getTraceAsString(), without call arguments, which can hold donor
      * details that key-based redaction can't see.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function traceWithoutArguments(Throwable $throwable): string
     {

@@ -2,7 +2,7 @@ import styles from './styles.module.scss';
 import PercentChangePill from './PercentChangePill';
 import HeaderText from '../HeaderText';
 import type {StatWidgetProps} from './types';
-import {Spinner} from '@givewp/components';
+import Spinner from '@givewp/components/Spinner';
 
 /**
  * @since 4.0.0

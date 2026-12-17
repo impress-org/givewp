@@ -349,7 +349,7 @@ class ValidationRouteDataTest extends TestCase
      * Compares the status and body only. A whole-response comparison also compares the Date header, which
      * fails when the two responses are built in different seconds.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     private function assertValidResponse($response): void
     {

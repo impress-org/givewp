@@ -105,7 +105,7 @@ class TestGetOrCreateDonor extends TestCase
      * Regression for #8286: a returning donor whose stored phone is empty must
      * not be saved when the submitted form provides no phone value.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @throws Exception
      */

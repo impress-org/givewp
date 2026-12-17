@@ -22,6 +22,7 @@ class GatewayRoute
     /**
      * This is our entry point into the Gateway Routing system.
      *
+     * @since 4.21.0.2 ask the gateway which route methods are secure, including those of its subscription module
      * @since 2.19.0 - validate secureRouteMethods
      * @since 2.18.0
      *
@@ -61,8 +62,7 @@ class GatewayRoute
                 throw new PaymentGatewayException('The gateway method does not exist.');
             }
 
-            // If method is in secureRouteMethods then, validate signature
-            if (in_array($data->gatewayMethod, $gateway->secureRouteMethods, true)) {
+            if ($gateway->isSecureRouteMethod($data->gatewayMethod)) {
                 $this->validateSignature($data->routeSignature, $data);
             }
 

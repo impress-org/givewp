@@ -11,14 +11,14 @@ use Give\Framework\Support\ValueObjects\Money;
 /**
  * Loads the events list table data for a whole page at once, so the columns do not query once per row.
  *
- * @since TBD
+ * @since 4.21.0
  */
 class EventsDataRepository
 {
     /**
      * The ticket types by event id.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, EventTicketType[]>
      */
@@ -27,7 +27,7 @@ class EventsDataRepository
     /**
      * The sold tickets by event id.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, EventTicket[]>
      */
@@ -36,7 +36,7 @@ class EventsDataRepository
     /**
      * The number of sold tickets by ticket type id.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @var array<int, int>
      */
@@ -45,7 +45,7 @@ class EventsDataRepository
     /**
      * Loads the ticket types and the sold tickets of the given events with two queries.
      *
-     * @since TBD
+     * @since 4.21.0
      *
      * @param int[] $eventIds
      */
@@ -85,7 +85,7 @@ class EventsDataRepository
     /**
      * The number of tickets sold for the event.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getSoldCount(int $eventId): int
     {
@@ -95,7 +95,7 @@ class EventsDataRepository
     /**
      * The total number of seats of the event's ticket types.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getCapacity(int $eventId): int
     {
@@ -112,7 +112,7 @@ class EventsDataRepository
      * The sum is made here and not when loading, so a ticket that cannot be added (for example, in
      * another currency) only breaks the cell of its own event.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getSalesTotal(int $eventId): Money
     {
@@ -124,7 +124,7 @@ class EventsDataRepository
     /**
      * The sales total plus the price of every seat still available.
      *
-     * @since TBD
+     * @since 4.21.0
      */
     public function getMaxCapacitySales(int $eventId): Money
     {

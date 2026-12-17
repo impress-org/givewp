@@ -50,6 +50,8 @@ class CampaignDonationsBlockViewModel
 
 
     /**
+     * @since 4.20.0.2 Stop stripping shortcodes from donorName here; render.php now encodes brackets in
+     *   the finished markup instead.
      * @since 4.16.9 Added additional sanitization to donor data.
      * @since 4.14.0 add avatar URL to donations data
      * @since 4.0.0
@@ -57,7 +59,7 @@ class CampaignDonationsBlockViewModel
     private function formatDonationsData(array $donations): array
     {
         return array_map(static function ($entry) {
-            $entry->donorName = give_strip_shortcodes_deep($entry->donorName ?? '');
+            $entry->donorName = $entry->donorName ?? '';
             $entry->date = human_time_diff(strtotime($entry->date));
             $entry->amount = Money::fromDecimal($entry->amount, give_get_currency());
 

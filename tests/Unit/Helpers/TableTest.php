@@ -6,14 +6,14 @@ use Give\Helpers\Table;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.0
  *
  * @covers \Give\Helpers\Table::tableExists
  */
 final class TableTest extends TestCase
 {
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTableExistsEscapesTheLikeWildcardsInTheTableName(): void
     {
@@ -38,7 +38,7 @@ final class TableTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.0
      */
     public function testTableExistsDoesNotMatchATableNamedWithAnyCharacterInPlaceOfTheUnderscore(): void
     {

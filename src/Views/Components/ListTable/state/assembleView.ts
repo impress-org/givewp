@@ -6,7 +6,7 @@ import type {ListTableView, ScreenDefaults, ViewLayoutPart, ViewQuery} from './t
  * The parts a view is assembled from. `layout` is the stored record on load and the current layout on
  * back/forward; `query` is only given when the screen keeps its view in the URL.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export type AssembleViewInput = {
     defaults: ScreenDefaults;
@@ -37,7 +37,7 @@ function mergeFilters(defaults: Filter[], query: ViewQuery | undefined): Filter[
  * Builds the view in the order of precedence: screen defaults, then the layout, then the URL. Each one
  * wins for what it names.
  *
- * @since TBD
+ * @since 4.21.0
  */
 export function assembleView({defaults, layout, query}: AssembleViewInput): ListTableView {
     return {
