@@ -1,0 +1,3 @@
+significance: patch
+type: security
+entry: The form ID is encoded in the request that loads the totals of the form grid and the forms list.
