@@ -671,7 +671,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         $this->assertCount(0, $this->searchDonors('zebra'));
         $this->assertCount(0, $this->searchDonors('zebra.walker@example.com'));
 
-        $data = $this->searchDonors('A A');
+        $data = $this->searchDonors('A');
         $this->assertCount(1, $data);
         $this->assertEquals($donor1->id, $data[0]['id']);
         $this->assertEquals('', $data[0]['email']);
@@ -719,6 +719,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since TBD
      * @since 4.21.0.2
      *
      * @throws Exception
@@ -731,6 +732,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         $donor1->email = 'donorone@example.com';
         $donor1->save();
         $donor2 = $this->createDonor2WithDonation();
+        $donor2->firstName = 'B_%B';
         $donor2->name = 'B_%B';
         $donor2->email = 'donortwo@example.com';
         $donor2->save();
@@ -1307,6 +1309,126 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
                 'mode' => DonationMode::TEST(),
                 'status' => DonationStatus::COMPLETE(),
             ]);
+        }
+    }
+
+    /**
+     * @dataProvider searchTerms
+     *
+     * @since TBD
+     */
+    public function testSearchMatchesTheNameTheUserCanSee(string $role, string $term, int $expected)
+    {
+        Donation::query()->delete();
+        Donor::factory()->create([
+            'firstName' => 'Alice',
+            'lastName' => 'Marlowe',
+            'name' => 'Alice Marlowe',
+            'email' => 'donor@example.com',
+        ]);
+        // Matches none of the terms, so a total that ignores the search would count two.
+        Donor::factory()->create([
+            'firstName' => 'Bob',
+            'lastName' => 'Quimby',
+            'name' => 'Bob Quimby',
+            'email' => 'other@test.org',
+        ]);
+
+        $request = new WP_REST_Request(WP_REST_Server::READABLE, '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE);
+        $request->set_query_params(['search' => $term, 'onlyWithDonations' => false]);
+        wp_set_current_user($role ? self::factory()->user->create(['role' => $role]) : 0);
+
+        $response = $this->dispatchRequest($request);
+
+        $this->assertCount($expected, $response->get_data());
+        $this->assertEquals($expected, $response->get_headers()['X-WP-Total']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function searchTerms(): array
+    {
+        return [
+            'visitor, first name' => ['', 'alice', 1],
+            'visitor, name as shown' => ['', 'Alice M', 0],
+            'visitor, last initial' => ['', ' M', 0],
+            'visitor, more of the last name' => ['', 'Alice Ma', 0],
+            'visitor, last name' => ['', 'Marlowe', 0],
+            'visitor, email' => ['', 'donor@', 0],
+            'visitor, wildcard' => ['', 'Alice _a', 0],
+            'administrator, last name' => ['administrator', 'Marlowe', 1],
+            'administrator, email' => ['administrator', 'donor@', 1],
+        ];
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testSearchByVisitorUsesTheNameThatIsShownWhenTheFullNameDiffers()
+    {
+        Donation::query()->delete();
+        $donor = Donor::factory()->create(['firstName' => 'Alice', 'lastName' => 'Marlowe', 'name' => 'Old Name']);
+        wp_set_current_user(0);
+
+        $params = ['onlyWithDonations' => false];
+
+        $this->assertSame([$donor->id], array_column($this->searchDonors('Alice', $params), 'id'));
+        $this->assertCount(0, $this->searchDonors('Old', $params));
+    }
+
+    /**
+     * @dataProvider nameSorts
+     *
+     * @since TBD
+     */
+    public function testSortUsesOnlyTheNameTheUserCanSee(string $role, string $sort, array $expected)
+    {
+        Donation::query()->delete();
+        DB::query('DELETE FROM ' . DB::prefix('give_donors'));
+        // The hidden parts sort in the reverse order of the first names.
+        foreach ([['Anna', 'Zimmer', 'Zed'], ['Bob', 'Young', 'Yan'], ['Carl', 'Adams', 'Abe']] as [$first, $last, $full]) {
+            Donor::factory()->create(['firstName' => $first, 'lastName' => $last, 'name' => "$full $last"]);
+        }
+        wp_set_current_user($role ? self::factory()->user->create(['role' => $role]) : 0);
+
+        $data = $this->getDonors(['sort' => $sort, 'direction' => 'ASC', 'onlyWithDonations' => false]);
+
+        $this->assertSame($expected, array_column($data, 'firstName'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function nameSorts(): array
+    {
+        return [
+            'visitor, last name' => ['', 'lastName', ['Anna', 'Bob', 'Carl']],
+            'visitor, full name' => ['', 'name', ['Anna', 'Bob', 'Carl']],
+            'administrator, last name' => ['administrator', 'lastName', ['Carl', 'Bob', 'Anna']],
+            'administrator, full name' => ['administrator', 'name', ['Carl', 'Bob', 'Anna']],
+        ];
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testSortByNameDoesNotOrderRedactedDonorsByTheirHiddenName()
+    {
+        Donation::query()->delete();
+        DB::query('DELETE FROM ' . DB::prefix('give_donors'));
+        $shown = $this->createDonor1WithDonation();
+        $shown->firstName = 'Zoe';
+        $shown->save();
+        $redacted = $this->createDonor2WithDonation(0, true);
+        $redacted->firstName = 'Aaron';
+        $redacted->save();
+        wp_set_current_user(0);
+
+        foreach (['name', 'firstName', 'lastName'] as $sort) {
+            $data = $this->getDonors(['anonymousDonors' => 'redact', 'sort' => $sort, 'direction' => 'ASC']);
+
+            $this->assertSame([$shown->id, 0], array_column($data, 'id'), $sort);
         }
     }
 }

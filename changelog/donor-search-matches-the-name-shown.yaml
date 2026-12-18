@@ -1,0 +1,3 @@
+significance: patch
+type: security
+entry: Changed the public donor search to match only the donor's first name.

@@ -901,6 +901,39 @@ class GetDonationsRouteTest extends RestApiTestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testVisitorSortByLastNameUsesTheFirstName()
+    {
+        Donation::query()->delete();
+        // The hidden last names sort in the reverse order of the first names.
+        foreach (['Anna' => 'Zimmer', 'Bob' => 'Young', 'Carl' => 'Adams'] as $first => $last) {
+            Donation::factory()->create([
+                'status' => DonationStatus::COMPLETE(),
+                'anonymous' => false,
+                'mode' => DonationMode::LIVE(),
+                'firstName' => $first,
+                'lastName' => $last,
+            ]);
+        }
+
+        $route = '/' . DonationRoute::NAMESPACE . '/donations';
+        $params = ['sort' => 'lastName', 'direction' => 'ASC'];
+
+        $visitor = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $visitor->set_query_params($params);
+        $admin = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $admin->set_query_params($params);
+
+        wp_set_current_user(0);
+        $this->assertSame(['Anna', 'Bob', 'Carl'], array_column($this->dispatchRequest($visitor)->get_data(), 'firstName'));
+
+        $admin = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $admin->set_query_params($params);
+        $this->assertSame(['Carl', 'Bob', 'Anna'], array_column($this->dispatchRequest($admin)->get_data(), 'firstName'));
+    }
+
+    /**
      * @since 4.13.0 updated the amount values
      * @since 4.0.0
      *

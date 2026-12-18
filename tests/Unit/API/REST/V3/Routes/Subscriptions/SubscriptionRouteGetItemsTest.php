@@ -721,6 +721,61 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testVisitorSortByLastNameUsesTheFirstName()
+    {
+        DB::query('DELETE FROM ' . DB::prefix('give_subscriptions'));
+        // The hidden last names sort in the reverse order of the first names.
+        foreach (['Anna' => 'Zimmer', 'Bob' => 'Young', 'Carl' => 'Adams'] as $first => $last) {
+            $donor = $this->createSubscription()->donor()->get();
+            $donor->firstName = $first;
+            $donor->lastName = $last;
+            $donor->save();
+        }
+
+        $route = '/' . SubscriptionRoute::NAMESPACE . '/' . SubscriptionRoute::BASE;
+        $params = ['sort' => 'lastName', 'direction' => 'ASC'];
+
+        $visitor = $this->createRequest(WP_REST_Server::READABLE, $route);
+        $visitor->set_query_params($params);
+        wp_set_current_user(0);
+        $this->assertSame(['Anna', 'Bob', 'Carl'], array_column($this->dispatchRequest($visitor)->get_data(), 'firstName'));
+
+        $admin = $this->createRequest(WP_REST_Server::READABLE, $route, [], 'administrator');
+        $admin->set_query_params($params);
+        $this->assertSame(['Carl', 'Bob', 'Anna'], array_column($this->dispatchRequest($admin)->get_data(), 'firstName'));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testRedactedSortByNameOrDonorFallsBackToId()
+    {
+        DB::query('DELETE FROM ' . DB::prefix('give_subscriptions'));
+        $first = $this->createSubscription();
+        $donor = $first->donor()->get();
+        $donor->firstName = 'Zoe';
+        $donor->save();
+        $second = $this->createSubscription();
+        $donor = $second->donor()->get();
+        $donor->firstName = 'Aaron';
+        $donor->save();
+
+        $route = '/' . SubscriptionRoute::NAMESPACE . '/' . SubscriptionRoute::BASE;
+
+        foreach (['firstName', 'lastName', 'donorId'] as $sort) {
+            $request = $this->createRequest(WP_REST_Server::READABLE, $route);
+            $request->set_query_params(['anonymousDonors' => 'redact', 'sort' => $sort, 'direction' => 'DESC']);
+            wp_set_current_user(0);
+
+            $ids = array_column($this->dispatchRequest($request)->get_data(), 'id');
+
+            $this->assertSame([$second->id, $first->id], $ids, $sort);
+        }
+    }
+
+    /**
      * @since 4.8.0
      *
      * @throws Exception

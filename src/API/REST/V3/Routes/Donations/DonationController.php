@@ -200,6 +200,7 @@ class DonationController extends WP_REST_Controller
     private const REDACTED_SAFE_SORT_KEYS = ['id', 'createdAt', 'updatedAt', 'status', 'amount', 'feeAmountRecovered'];
 
     /**
+     * @since TBD Sort by first name instead of last name for users who cannot view donations.
      * @since 4.21.0 Count the donations with the request's filters and only the meta those filters read.
      * @since 4.20.0.2 Exclude anonymous donations from a donorId-filtered result in redact mode, and restrict the available sort keys to a safe allow-list for the same callers.
      * @since 4.20.0 Count only the donations that match the request filters in the X-WP-Total and X-WP-TotalPages headers.
@@ -217,6 +218,11 @@ class DonationController extends WP_REST_Controller
 
         if ($donationAnonymousMode->isRedacted() && !$canViewDonations && !in_array($sortParam, self::REDACTED_SAFE_SORT_KEYS, true)) {
             $sortParam = 'id';
+        }
+
+        // The order of the results must not tell more about a name than the response shows.
+        if (!$canViewDonations && $sortParam === 'lastName') {
+            $sortParam = 'firstName';
         }
 
         $sortColumn = $this->getSortColumn($sortParam);
