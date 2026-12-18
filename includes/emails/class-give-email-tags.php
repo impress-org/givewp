@@ -1466,6 +1466,7 @@ function give_211_bc_email_template_tag_param( &$args, $func_args = [] ) {
  * @param array $tag_args   Array of arguments for email tags.
  * @param int   $payment_id Donation ID.
  *
+ * @since TBD Previews, flagged by the email_preview tag argument, get a sample link.
  * @since 2.0
  *
  * @return array
@@ -1487,7 +1488,19 @@ function give_email_tag_reset_password_link( $tag_args, $payment_id ) {
 			break;
 	}
 
-	$reset_password_url = give_get_reset_password_url( absint( $user_id ) );
+	$is_preview = ! empty( $tag_args['email_preview'] );
+
+	// Building a real link stores a new reset key for the user, so previews never do it.
+	$reset_password_url = $is_preview
+		? add_query_arg(
+			[
+				'action' => 'rp',
+				'key'    => 'sample-key',
+				'login'  => 'sample-user',
+			],
+			wp_login_url()
+		)
+		: give_get_reset_password_url( absint( $user_id ) );
 
 	if ( empty( $tag_args['email_content_type'] ) || 'text/html' === $tag_args['email_content_type'] ) {
 		// Generate link, if Email content type is html.
@@ -1502,6 +1515,11 @@ function give_email_tag_reset_password_link( $tag_args, $payment_id ) {
 			__( 'Reset your password', 'give' ),
 			esc_url( $reset_password_url )
 		);
+	}
+
+	// Filter callbacks may build a working link of their own, so previews skip them.
+	if ( $is_preview ) {
+		return $reset_password_link;
 	}
 
 	/**

@@ -366,6 +366,7 @@ class Give_Email_Notifications {
 	/**
 	 * Replace email template tags.
 	 *
+	 * @since   TBD Flag the tag arguments as an email preview.
 	 * @since   2.0
 	 * @access  public
 	 *
@@ -379,6 +380,8 @@ class Give_Email_Notifications {
 			! empty( $email_preview_data['payment_id'] )
 			|| ! empty( $email_preview_data['user_id'] )
 		) {
+			$email_preview_data['email_preview'] = true;
+
 			$email_message = give_do_email_tags( $email_message, $email_preview_data );
 		}
 
