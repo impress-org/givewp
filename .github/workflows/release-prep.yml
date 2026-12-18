@@ -9,7 +9,8 @@ name: Release Prep
 # release-prep action in stellarwp/plugin-toolbox: pup replace-version, pup replace-tbd, then the
 # changelogger with the stellarwp-readme strategy package.json configures.
 #
-# The NX1 release dashboard dispatches this file for the prepare step, sending `branch` and `version`.
+# The NX1 release dashboard dispatches this file for the prepare step, sending `branch` and `version`,
+# and `request_id`, which this file declares and puts in `run-name`.
 # Keep `date` optional: the dashboard refuses a workflow that requires an input it does not send.
 #
 # Run it by hand:
@@ -31,6 +32,16 @@ on:
                 required: false
                 type: string
                 default: ''
+            # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
+            # return the run id. The input is optional. A run started by hand leaves it empty and keeps
+            # the plain name.
+            request_id:
+                description: 'Set by the release dashboard to find this run'
+                required: false
+                type: string
+                default: ''
+
+run-name: ${{ inputs.request_id && format('Prepare {0} ({1}) · {2}', inputs.branch, inputs.version, inputs.request_id) || format('Prepare {0} ({1})', inputs.branch, inputs.version) }}
 
 # Two preparations of the same branch would both commit on top of the same checkout, and the second
 # commit would be refused as not a fast-forward. One group per branch makes the second wait for the first.
