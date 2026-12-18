@@ -9,6 +9,8 @@
  * @since       2.0
  */
 
+use Give\Email\ResetPasswordLink;
+
 // Exit if access directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -104,6 +106,7 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 		 * @param array $user_data User Information.
 		 *
 		 * @return string
+		 * @since TBD Add the link that sets the password while this email is sent.
 		 * @since  2.0
 		 * @access public
 		 */
@@ -121,12 +124,34 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 			$this->setup_email_data();
 
 			$this->recipient_email = $user_data['email'];
+			$content_type          = (string) $this->get_email_content_type( null );
+			$set_password_link     = null;
+
+			// This email alone carries a link that sets the password. One key serves every use of the tag, since each
+			// new key replaces the one before it.
+			$use_link = static function ( $link, $payment_id, $tag_args ) use ( $user_id, $content_type, &$set_password_link ) {
+				if ( ! isset( $tag_args['user_id'] ) || $user_id !== $tag_args['user_id'] ) {
+					return $link;
+				}
+
+				if ( null === $set_password_link ) {
+					$url               = give_get_reset_password_url( $user_id );
+					$set_password_link = $url ? ResetPasswordLink::setPassword( $content_type, wp_specialchars_decode( $url ) ) : $link;
+				}
+
+				return $set_password_link;
+			};
+
+			// Early, so other callbacks on the tag still get the final say.
+			add_filter( 'give_email_tag_reset_password_link', $use_link, 1, 3 );
 
 			$this->send_email_notification(
 				array(
 					'user_id' => $user_id,
 				)
 			);
+
+			remove_filter( 'give_email_tag_reset_password_link', $use_link, 1 );
 		}
 
 		/**

@@ -8,7 +8,8 @@ use Give_Donor_Register_Email;
 use Give_Email_Notifications;
 
 /**
- * The {reset_password_link} email tag: real emails carry a working link, previews and test emails a sample one.
+ * The {reset_password_link} email tag: the registration email carries a working link, previews and test
+ * emails a sample one.
  *
  * @since TBD
  */
@@ -154,20 +155,6 @@ class ResetPasswordLinkTest extends TestCase
 
         $this->assertCount(1, $this->sentMessages);
         $this->assertWorkingLink($this->sentMessages[0], $userId);
-    }
-
-    /**
-     * Add-ons call give_do_email_tags() directly, with only the ID they need.
-     *
-     * @since TBD
-     */
-    public function testTagRenderedDirectlyCarriesAWorkingLink()
-    {
-        $userId = self::factory()->user->create();
-
-        $message = give_do_email_tags('{reset_password_link}', ['user_id' => $userId]);
-
-        $this->assertWorkingLink($message, $userId);
     }
 
     /**
