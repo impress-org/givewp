@@ -1,0 +1,3 @@
+significance: patch
+type: security
+entry: Improved how imported settings files are stored, and removed settings files that earlier imports left in the uploads folder.

@@ -1518,48 +1518,57 @@ function give_get_wp_upload_dir() {
 }
 
 /**
- * Get the data from uploaded JSON file
+ * Keep the contents of an uploaded settings file until the settings import step reads them.
  *
- * @param string $file_name filename of the json file that is being uploaded
+ * The contents are kept in a transient, so the uploaded file is never saved in the uploads directory.
+ *
+ * @param string $json Contents of the uploaded settings file.
+ *
+ * @return string|false Random token that identifies the kept contents, or false when they could not be kept.
+ * @since TBD
+ */
+function give_store_core_settings_json( $json ) {
+	$token = wp_generate_password( 32, false );
+
+	return set_transient( "give_core_settings_import_{$token}", (string) $json, HOUR_IN_SECONDS ) ? $token : false;
+}
+
+/**
+ * Get the data from an uploaded JSON settings file
+ *
+ * @param string $token Token returned by give_store_core_settings_json().
  *
  * @return string|bool $file_contents File content
+ * @since TBD Read the contents kept by give_store_core_settings_json() instead of a file in the uploads directory.
  * @since 4.19.0.1 Reject file names that resolve outside the uploads directory.
  * @since 1.8.17
  */
-function give_get_core_settings_json( $file_name ) {
-	$upload_dir = give_get_wp_upload_dir();
+function give_get_core_settings_json( $token ) {
+	$contents = is_string( $token ) && 1 === preg_match( '/^[A-Za-z0-9]{32}$/', $token )
+		? get_transient( "give_core_settings_import_{$token}" )
+		: false;
 
-	if ( empty( $upload_dir ) || ! is_string( $file_name ) || '' === $file_name ) {
+	if ( ! is_string( $contents ) || '' === $contents ) {
 		Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
 
 		return false;
 	}
 
-	if ( basename( $file_name ) !== $file_name ) {
-		Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
+	return $contents;
+}
 
-		return false;
+/**
+ * Delete the contents kept by give_store_core_settings_json().
+ *
+ * @param string $token Token returned by give_store_core_settings_json().
+ *
+ * @return void
+ * @since TBD
+ */
+function give_delete_core_settings_json( $token ) {
+	if ( is_string( $token ) && 1 === preg_match( '/^[A-Za-z0-9]{32}$/', $token ) ) {
+		delete_transient( "give_core_settings_import_{$token}" );
 	}
-
-	$upload_dir = realpath( $upload_dir );
-
-	if ( false === $upload_dir ) {
-		Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
-
-		return false;
-	}
-
-	$file_path = realpath( $upload_dir . DIRECTORY_SEPARATOR . $file_name );
-
-	if ( false === $file_path || 0 !== strpos( $file_path, $upload_dir . DIRECTORY_SEPARATOR ) ) {
-		Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
-
-		return false;
-	}
-
-	$file_contents = file_get_contents( $file_path );
-
-	return false !== $file_contents ? $file_contents : false;
 }
 
 /**
