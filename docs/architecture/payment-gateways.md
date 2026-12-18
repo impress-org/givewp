@@ -176,6 +176,16 @@ as untrusted input and validate them like any other processor claim. Args may be
 rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
 encoded, so a return URL carrying its own query string survives the round trip either way.
 
+A signature is refused unless its id and expiration are all digits.
+
+**The framework owns this check, not the gateway.** `GatewayRoute` verifies the signature before a secure
+method runs. A method reads its signed `$queryParams` as it would its own arguments: it doesn't compare
+them to the signature id, rehash them or check them again some other way. If signing ever turns out to be
+weak, fix it in `RouteSignature` or `GatewayRoute`, where the fix covers every gateway and add-on at once.
+Don't fix it in the route methods of whichever gateway the report names. The method keeps only what it
+alone knows: whether the record it found may make the requested change. For example, a cancel return acts
+only on a pending donation of its own gateway.
+
 ## Stripe secret keys are stored encrypted
 
 The secret key of each Stripe account (for Stripe Connect, the OAuth access token) is stored in
@@ -240,6 +250,8 @@ https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-gi
   just the signature?
 - Are state-changing gateway routes generated with `generateSecureGatewayRouteUrl()`, with every
   arg the route method reads passed through it rather than appended to the URL separately?
+- Does a secure route method trust its signed args and leave the signature to the framework, checking
+  only that the record it acts on can take the change?
 - Are the `supports*` / `can*` flags accurate?
 - Is anything sensitive being logged? `Log::redact()` strips keys containing `card`, `password`,
   `secret`, `token` (filterable via `give_log_redaction_list`) — but only keys it recognizes.

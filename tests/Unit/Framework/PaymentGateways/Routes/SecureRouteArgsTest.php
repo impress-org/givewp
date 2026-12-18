@@ -102,6 +102,23 @@ class SecureRouteArgsTest extends TestCase
     }
 
     /**
+     * Without the arg list the signed string is rebuilt from the signature id and expiration alone, so an
+     * expiration that holds the signed args has to be refused.
+     *
+     * @since TBD
+     */
+    public function testSignedArgsMovedIntoTheExpirationAreRejected()
+    {
+        $request = $this->request(['donation-id' => '1', 'givewp-return-url' => '']);
+
+        $request['give-route-signature-expiration'] .= '|donation-id=1&givewp-return-url=';
+        $request['donation-id'] = '2';
+        unset($request['give-route-signature-args']);
+
+        $this->assertFalse($this->rebuild($request)->isValid($request['give-route-signature']));
+    }
+
+    /**
      * Builds the request a secure route URL produces, the way generateSecureGatewayRouteUrl does.
      */
     private function request(array $args): array

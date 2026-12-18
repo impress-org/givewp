@@ -158,16 +158,21 @@ class PayPalStandard extends PaymentGateway
     /**
      * This method is called when the user cancels the payment on PayPal.
      *
+     * Only a pending PayPal Standard donation is cancelled. In any other case the donor is sent on to the
+     * return URL and the donation is left as it is.
+     *
+     * @since TBD only cancel a pending PayPal Standard donation
      * @since 3.0.0
      */
     protected function handleCancelledPaymentReturn(array $queryParams): RedirectResponse
     {
-        $donationId = (int)$queryParams['donation-id'];
+        /** @var Donation|null $donation */
+        $donation = Donation::find((int)$queryParams['donation-id']);
 
-        /** @var Donation $donation */
-        $donation = Donation::find($donationId);
-        $donation->status = DonationStatus::CANCELLED();
-        $donation->save();
+        if ($donation && $donation->gatewayId === self::id() && $donation->status->isPending()) {
+            $donation->status = DonationStatus::CANCELLED();
+            $donation->save();
+        }
 
         return new RedirectResponse(esc_url_raw($queryParams['givewp-return-url']));
     }

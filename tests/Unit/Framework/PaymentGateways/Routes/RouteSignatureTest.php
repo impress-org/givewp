@@ -191,6 +191,46 @@ class RouteSignatureTest extends TestCase
     }
 
     /**
+     * The expiration is part of the signed string, so text after the timestamp has to be refused rather than
+     * ignored by the integer cast.
+     *
+     * @since TBD
+     *
+     * @dataProvider invalidExpirationProvider
+     */
+    public function testRouteSignatureIsValidReturnsFalseWhenTheExpirationIsNotAllDigits(string $suffix)
+    {
+        $expiration = $this->createExpirationTimestamp() . $suffix;
+
+        $signature = new RouteSignature('test-gateway', 'secureMethod', 1, $expiration);
+
+        $this->assertFalse($signature->isValid($signature->toHash()));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function invalidExpirationProvider(): array
+    {
+        return [
+            'args after the timestamp' => ['|donation-id=1&givewp-return-url='],
+            'letters' => ['abc'],
+            'a space' => [' '],
+            'a decimal' => ['.5'],
+        ];
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testRouteSignatureIsValidReturnsFalseWhenTheIdIsNotAllDigits()
+    {
+        $signature = new RouteSignature('test-gateway', 'secureMethod', '1|2', $this->createExpirationTimestamp());
+
+        $this->assertFalse($signature->isValid($signature->toHash()));
+    }
+
+    /**
      * @since 4.21.0.2
      */
     public function testRouteSignatureIsValidReturnsFalseForAMissingOrNonStringSignature()

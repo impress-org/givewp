@@ -29,6 +29,14 @@ class RouteSignature
     public $argKeys;
 
     /**
+     * The id the signature was issued for, as the signed string holds it.
+     *
+     * @var string|int
+     */
+    private $donationId;
+
+    /**
+     * @since TBD keep the id so isValid() can check its format
      * @since 2.19.5 replace wp_create_nonce with wp_hash and timestamp expiration
      * @since 2.19.4 replace RouteSignature args with unique donationId
      * @since 2.19.0
@@ -57,6 +65,7 @@ class RouteSignature
         ksort($args);
 
         $this->argKeys = array_keys($args);
+        $this->donationId = $donationId;
         $this->expiration = $expiration ?: $this->createExpirationTimestamp();
         $this->signature = $this->generateSignatureString(
             $gatewayId,
@@ -199,6 +208,7 @@ class RouteSignature
 
 
     /**
+     * @since TBD return false unless the id and the expiration are all digits
      * @since 4.21.0.2 return false for a missing or non-string signature
      * @since 2.19.5
      *
@@ -208,6 +218,15 @@ class RouteSignature
     public function isValid($suppliedSignature)
     {
         if (!is_string($suppliedSignature)) {
+            return false;
+        }
+
+        /*
+         * Both come from the request and are joined to the args with "|" in the signed string. Text after a
+         * timestamp or an id could hold what the signature covered and move it out of the arg list, while
+         * the integer cast below ignored it.
+         */
+        if (!ctype_digit((string)$this->donationId) || !ctype_digit((string)$this->expiration)) {
             return false;
         }
 
