@@ -10,6 +10,7 @@ import EmailTemplateSettings from "@givewp/form-builder/settings/group-email-set
 import TemplateTags from "@givewp/form-builder/components/settings/TemplateTags";
 
 /**
+ * @since TBD Describe where the test email goes for users who cannot choose an address.
  * @since 3.3.0
  */
 export default function EmailTemplateOptions({notification, settings, setSettings}) {
@@ -20,7 +21,7 @@ export default function EmailTemplateOptions({notification, settings, setSetting
 
     const selectedNotificationStatus = emailTemplateOptions[notification]?.status ?? 'global';
 
-    const {emailTemplateTags, emailDefaultAddress} = getFormBuilderWindowData();
+    const {emailTemplateTags, testEmailDefaultAddress, canSendTestEmailToAnyAddress} = getFormBuilderWindowData();
 
     const templateTagsDescription = createInterpolateElement(
         __(
@@ -67,14 +68,15 @@ export default function EmailTemplateOptions({notification, settings, setSetting
                             <>
                                 <SettingsSection
                                     title={__('Send a test email', 'give')}
-                                    description={__(
-                                        'Enter the email address you want to send a test email to.',
-                                        'give'
-                                    )}
+                                    description={
+                                        canSendTestEmailToAnyAddress
+                                            ? __('Enter the email address you want to send a test email to.', 'give')
+                                            : __('Test emails are sent to the email address on your account.', 'give')
+                                    }
                                 >
                                     <PanelRow>
                                         <SendPreviewEmail
-                                            defaultEmailAddress={emailDefaultAddress}
+                                            defaultEmailAddress={testEmailDefaultAddress}
                                             emailType={notification}
                                             settings={settings}
                                         />

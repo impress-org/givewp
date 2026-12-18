@@ -63,6 +63,30 @@ class FormBuilderViewModelTest extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testTestEmailDefaultsDependOnWhoCanManageSettings()
+    {
+        $viewModel = new FormBuilderViewModel();
+        $form = DonationForm::factory()->create();
+
+        wp_set_current_user($this->factory()->user->create(['role' => 'give_manager']));
+        $data = $viewModel->storageData($form->id);
+
+        $this->assertTrue($data['canSendTestEmailToAnyAddress']);
+        $this->assertSame(get_option('admin_email'), $data['emailDefaultAddress']);
+        $this->assertSame(get_option('admin_email'), $data['testEmailDefaultAddress']);
+
+        wp_set_current_user($this->factory()->user->create(['role' => 'give_worker']));
+        $data = $viewModel->storageData($form->id);
+
+        $this->assertFalse($data['canSendTestEmailToAnyAddress']);
+        $this->assertSame(get_option('admin_email'), $data['emailDefaultAddress']);
+        $this->assertSame(wp_get_current_user()->user_email, $data['testEmailDefaultAddress']);
+    }
+
+    /**
+     * @since TBD Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys to the compared array
      * @since 4.17.0 Add externalEmbedScriptUrl key, naming the form, to the compared array
      * @since 3.9.0 Add support to intlTelInputSettings key in the compared array
      * @since 3.7.0 Add support to isExcerptEnabled key in the compared array
@@ -122,6 +146,8 @@ class FormBuilderViewModelTest extends TestCase
                 }, apply_filters('give_email_notification_options_metabox_fields', [], $formId)),
                 'emailPreviewURL' => rest_url('givewp/form-builder/email-preview'),
                 'emailDefaultAddress' => get_option('admin_email'),
+                'testEmailDefaultAddress' => wp_get_current_user()->user_email,
+                'canSendTestEmailToAnyAddress' => false,
                 'disallowedFieldNames' => $this->getDisallowedFieldNames(),
                 'donationConfirmationTemplateTags' => $viewModel->getDonationConfirmationPageTemplateTags(),
                 'termsAndConditions' => [
