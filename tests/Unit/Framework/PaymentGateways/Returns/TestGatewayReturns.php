@@ -12,7 +12,6 @@ use Give\Framework\PaymentGateways\Actions\HandleUnsuccessfulReturn;
 use Give\Framework\PaymentGateways\Actions\RedirectUnsuccessfulRouteReturn;
 use Give\Framework\PaymentGateways\DataTransferObjects\GatewayRouteData;
 use Give\Framework\PaymentGateways\SubscriptionModule;
-use Give\Framework\PaymentGateways\VerifiedFailedReturns;
 use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\PaymentGateways\Gateways\PayPalStandard\PayPalStandard;
 use Give\Tests\TestCase;
@@ -40,6 +39,7 @@ class TestGatewayReturns extends TestCase
 
         FakeReturnVerifiableGateway::$providerAnswer = true;
         FakeReturnVerifiableGateway::$providerCalls = 0;
+        FakeReturnVerifiableGateway::$duringProviderCall = null;
     }
 
     /**
@@ -48,8 +48,6 @@ class TestGatewayReturns extends TestCase
     public function tearDown(): void
     {
         give()->gateways->unregisterGateway(FakeReturnVerifiableGateway::id());
-        // Verified failures live as long as a request; donation ids come back after a rollback.
-        give()->singleton(VerifiedFailedReturns::class);
 
         parent::tearDown();
     }
@@ -143,6 +141,30 @@ class TestGatewayReturns extends TestCase
 
         $content = (new GetUnsuccessfulReceiptContent())(Donation::find($donation->id));
         $this->assertSame('failed', $content['outcome']);
+    }
+
+    /**
+     * The donor who already paid must not be told to pay again.
+     *
+     * @since TBD
+     */
+    public function testShouldNotRedirectWhenThePaymentArrivesMeanwhile()
+    {
+        $this->publishFailurePage();
+        $donation = $this->createReturnedDonation(DonationStatus::PROCESSING());
+        $_GET = ['fake-donation' => $donation->id];
+        FakeReturnVerifiableGateway::$duringProviderCall = static function (Donation $donation) {
+            $donation->status = DonationStatus::COMPLETE();
+            $donation->save();
+        };
+        // Stops before the redirect ends the test run.
+        add_filter('wp_redirect', static function (string $url) {
+            throw new Exception("Redirected to $url");
+        });
+
+        (new HandleUnsuccessfulReturn())();
+
+        $this->assertTrue(Donation::find($donation->id)->status->isComplete());
     }
 
     /**

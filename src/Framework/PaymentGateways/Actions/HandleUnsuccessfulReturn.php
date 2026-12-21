@@ -32,7 +32,17 @@ class HandleUnsuccessfulReturn
         }
 
         $this->failDonation($donation);
-        give(VerifiedFailedReturns::class)->add($donation->id);
+
+        // A payment can arrive between the provider's answer and now; that donor must not pay again.
+        $status = Donation::find($donation->id)->status;
+
+        if (!$status->isFailed() && !$status->isPending() && !$status->isProcessing()) {
+            return;
+        }
+
+        if (!$status->isFailed()) {
+            (new VerifiedFailedReturns())->add($donation->id);
+        }
 
         // Inside an external embed, stay on the receipt: it now says the donation failed.
         if (empty($queryParams['givewp-external-embed'])) {

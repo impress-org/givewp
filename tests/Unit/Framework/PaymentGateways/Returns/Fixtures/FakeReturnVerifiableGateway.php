@@ -23,6 +23,11 @@ class FakeReturnVerifiableGateway extends TestGateway implements PaymentGatewayR
     public static $providerCalls = 0;
 
     /**
+     * @var callable|null Runs while the provider is asked, to act as a request arriving at that moment.
+     */
+    public static $duringProviderCall;
+
+    /**
      * @since TBD
      */
     public static function id(): string
@@ -54,6 +59,10 @@ class FakeReturnVerifiableGateway extends TestGateway implements PaymentGatewayR
     public function hasPaymentAttemptFailed(Donation $donation): bool
     {
         self::$providerCalls++;
+
+        if (self::$duringProviderCall) {
+            (self::$duringProviderCall)($donation);
+        }
 
         if (self::$providerAnswer instanceof Exception) {
             throw self::$providerAnswer;

@@ -52,6 +52,6 @@ class GetUnsuccessfulReceiptContent
         $status = $donation->status;
         $isUnpaid = $status->isPending() || $status->isProcessing();
 
-        return $isUnpaid && give(VerifiedFailedReturns::class)->has($donation->id) ? DonationStatus::FAILED() : $status;
+        return $isUnpaid && (new VerifiedFailedReturns())->has($donation->id) ? DonationStatus::FAILED() : $status;
     }
 }

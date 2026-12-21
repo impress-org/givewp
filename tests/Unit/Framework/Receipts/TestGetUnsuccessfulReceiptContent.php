@@ -17,18 +17,6 @@ class TestGetUnsuccessfulReceiptContent extends TestCase
     use RefreshDatabase;
 
     /**
-     * Verified failures live as long as a request; donation ids come back after a rollback.
-     *
-     * @since TBD
-     */
-    public function tearDown(): void
-    {
-        give()->singleton(VerifiedFailedReturns::class);
-
-        parent::tearDown();
-    }
-
-    /**
      * @since TBD
      *
      * @dataProvider unsuccessfulStatusProvider
@@ -87,7 +75,7 @@ class TestGetUnsuccessfulReceiptContent extends TestCase
     {
         foreach ([[DonationStatus::PROCESSING(), 'failed'], [DonationStatus::COMPLETE(), null]] as [$status, $outcome]) {
             $donation = $this->createDonation($status);
-            give(VerifiedFailedReturns::class)->add($donation->id);
+            (new VerifiedFailedReturns())->add($donation->id);
 
             $content = (new GetUnsuccessfulReceiptContent())($donation);
 
