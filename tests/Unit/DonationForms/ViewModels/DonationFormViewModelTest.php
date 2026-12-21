@@ -87,6 +87,7 @@ class DonationFormViewModelTest extends TestCase
                 ],
             ]),
             'previewMode' => false,
+            'paymentFailed' => false,
         ], $exports);
     }
 

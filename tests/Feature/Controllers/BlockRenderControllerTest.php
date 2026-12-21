@@ -6,6 +6,8 @@ use Exception;
 use Give\DonationForms\Actions\GenerateDonationFormViewRouteUrl;
 use Give\DonationForms\Blocks\DonationFormBlock\Controllers\BlockRenderController;
 use Give\DonationForms\Models\DonationForm;
+use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
 use PHPUnit\Framework\MockObject\MockBuilder;
@@ -170,6 +172,69 @@ class BlockRenderControllerTest extends TestCase
             ),
             str_replace($blockRenderController->render(['formId' => $donationForm->id, 'blockId' => '123']), " ", '')
         );
+    }
+
+    /**
+     * The donor who comes back from a failed payment lands on the form again, with a message.
+     *
+     * @since TBD
+     */
+    public function testShouldShowTheFormAgainAfterAFailedPayment(): void
+    {
+        $donation = $this->createDonationWithStatus(DonationStatus::FAILED());
+
+        $source = $this->renderSourceOfReturnedDonation($donation);
+
+        $this->assertSame(
+            (new GenerateDonationFormViewRouteUrl())($donation->formId, true),
+            $source
+        );
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldShowTheReceiptAfterASuccessfulPayment(): void
+    {
+        $donation = $this->createDonationWithStatus(DonationStatus::COMPLETE());
+
+        $source = $this->renderSourceOfReturnedDonation($donation);
+
+        $this->assertStringContainsString('donation-confirmation-receipt-view', $source);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function createDonationWithStatus(DonationStatus $status): Donation
+    {
+        $donationForm = DonationForm::factory()->create();
+
+        return Donation::factory()->create(['formId' => $donationForm->id, 'status' => $status]);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function renderSourceOfReturnedDonation(Donation $donation): string
+    {
+        $_GET = [
+            'givewp-event' => 'donation-completed',
+            'givewp-listener' => 'show-donation-confirmation-receipt',
+            'givewp-embed-id' => '123',
+            'givewp-receipt-id' => $donation->purchaseKey,
+        ];
+        $controller = $this->createMockWithCallback(
+            BlockRenderController::class,
+            function (MockBuilder $mockBuilder) {
+                return $mockBuilder->setMethods(['loadEmbedScript'])->getMock();
+            }
+        );
+
+        $render = $controller->render(['formId' => $donation->formId, 'blockId' => '123']);
+        preg_match("/data-src='([^']*)'/", $render, $matches);
+
+        return html_entity_decode($matches[1]);
     }
 
     /**

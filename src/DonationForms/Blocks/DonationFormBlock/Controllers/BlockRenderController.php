@@ -11,6 +11,7 @@ use Give\DonationForms\Actions\RenderFormSkeleton;
 use Give\DonationForms\Blocks\DonationFormBlock\DataTransferObjects\BlockAttributes;
 use Give\DonationForms\DataTransferObjects\DonationConfirmationReceiptViewRouteData;
 use Give\DonationForms\Models\DonationForm;
+use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\Framework\EnqueueScript;
 use Give\Framework\Routes\RouteListener;
 use Give\Helpers\Language;
@@ -136,6 +137,7 @@ class BlockRenderController
      * Get the iframe URL.
      * This could either be the donation form view or the donation confirmation receipt view.
      *
+     * @since TBD Show the form again after a payment that did not go through.
      * @since 3.0.0
      */
     private function getViewUrl(DonationForm $donationForm, string $embedId): string
@@ -143,10 +145,26 @@ class BlockRenderController
         if ($this->shouldDisplayDonationConfirmationReceipt($embedId)) {
             $receiptId = give_clean($_GET['givewp-receipt-id']); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only param on a public page that may be cached; it saves nothing, and a nonce would expire in the cache. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 
+            if ($this->isUnsuccessfulDonation($receiptId)) {
+                return (new GenerateDonationFormViewRouteUrl())($donationForm->id, true);
+            }
+
             return (new GenerateDonationConfirmationReceiptViewRouteUrl())($receiptId);
         }
 
         return $this->getFormViewUrl($donationForm);
+    }
+
+    /**
+     * A donor whose payment did not go through gets the form again, to try another way to pay.
+     *
+     * @since TBD
+     */
+    private function isUnsuccessfulDonation(string $receiptId): bool
+    {
+        $donation = give()->donations->getByReceiptId($receiptId);
+
+        return $donation && (new GetUnsuccessfulReceiptContent())($donation) !== null;
     }
 
     /**

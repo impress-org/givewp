@@ -44,10 +44,19 @@ class HandleUnsuccessfulReturn
             (new VerifiedFailedReturns())->add($donation->id);
         }
 
-        // Inside an external embed, stay on the receipt: it now says the donation failed.
-        if (empty($queryParams['givewp-external-embed'])) {
+        if (!$this->failureShowsInThePage($queryParams)) {
             (new RedirectDonorToFailurePage())();
         }
+    }
+
+    /**
+     * A form embedded in the page shows the failure itself, and so does an external embed's receipt.
+     *
+     * @since TBD
+     */
+    private function failureShowsInThePage(array $queryParams): bool
+    {
+        return !empty($queryParams['givewp-external-embed']) || !empty($queryParams['givewp-embed-id']);
     }
 
     /**

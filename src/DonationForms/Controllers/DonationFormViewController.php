@@ -13,6 +13,7 @@ class DonationFormViewController
     /**
      * This renders the donation form view.
      *
+     * @since TBD Tell the form when the donor returned from a payment that did not go through.
      * @since 4.19.0.1 Require a published form unless the current user can edit forms.
      * @since 4.14.3 Prevent triggering a fatal error due to form not found.
      * @since 3.0.0
@@ -33,7 +34,9 @@ class DonationFormViewController
         $viewModel = new DonationFormViewModel(
             $donationForm->id,
             $donationForm->blocks,
-            $donationForm->settings
+            $donationForm->settings,
+            false,
+            $data->paymentFailed
         );
 
         ob_clean();

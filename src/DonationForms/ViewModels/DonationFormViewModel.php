@@ -66,14 +66,24 @@ class DonationFormViewModel
     private DonationFormGoalData $donationFormGoalData;
 
     /**
+     * @since TBD
+     *
+     * @var bool Whether the donor returned from a payment that did not go through.
+     */
+    private $paymentFailed;
+
+    /**
+     * @since TBD Add the payment failed flag.
      * @since 3.0.0
      */
     public function __construct(
         int $donationFormId,
         BlockCollection $formBlocks,
         FormSettings $formSettings,
-        bool $previewMode = false
+        bool $previewMode = false,
+        bool $paymentFailed = false
     ) {
+        $this->paymentFailed = $paymentFailed;
         $this->donationFormId = $donationFormId;
         $this->formBlocks = $formBlocks;
         $this->formSettings = $formSettings;
@@ -294,6 +304,7 @@ class DonationFormViewModel
                 ] : null,
             ]),
             'previewMode' => $this->previewMode,
+            'paymentFailed' => $this->paymentFailed,
         ];
     }
 

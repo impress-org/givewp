@@ -144,6 +144,25 @@ class TestGatewayReturns extends TestCase
     }
 
     /**
+     * The page the donor returns to holds the form, which now shows the failure.
+     *
+     * @since TBD
+     */
+    public function testShouldNotRedirectAReturnToAFormOnThePage()
+    {
+        $this->publishFailurePage();
+        $donation = $this->createReturnedDonation(DonationStatus::PROCESSING());
+        $_GET = ['fake-donation' => $donation->id, 'givewp-embed-id' => 'givewp-embed-1'];
+        add_filter('wp_redirect', static function (string $url) {
+            throw new Exception("Redirected to $url");
+        });
+
+        (new HandleUnsuccessfulReturn())();
+
+        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
+    }
+
+    /**
      * The donor who already paid must not be told to pay again.
      *
      * @since TBD
