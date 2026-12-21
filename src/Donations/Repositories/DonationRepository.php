@@ -264,6 +264,7 @@ class DonationRepository
     }
 
     /**
+     * @since TBD Add the "givewp_donation_updating_in_transaction" action.
      * @since 4.19.0 Refresh the form title when the donation moves to another form
      * @since 4.18.0 Keep the original error as the previous exception when the write fails.
      * @since 4.6.0 Turn createdAt property updatable
@@ -294,6 +295,9 @@ class DonationRepository
         DB::query('START TRANSACTION');
 
         try {
+            // Inside the transaction, so a listener can lock the stored donation and stop the save.
+            Hooks::doAction('givewp_donation_updating_in_transaction', $donation);
+
             DB::table('posts')
                 ->where('ID', $donation->id)
                 ->update([

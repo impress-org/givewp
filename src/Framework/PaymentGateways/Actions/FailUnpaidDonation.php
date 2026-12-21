@@ -23,6 +23,15 @@ class FailUnpaidDonation
             return;
         }
 
-        (new UpdateDonationStatus())($donation, DonationStatus::FAILED());
+        $storedStatus = $donation->status;
+
+        $isSaved = (new SaveWhileStillUnpaid())($donation, static function () use ($donation) {
+            (new UpdateDonationStatus())($donation, DonationStatus::FAILED());
+        });
+
+        // Whatever runs next must not take the donation for a failed one.
+        if (!$isSaved) {
+            $donation->status = $storedStatus;
+        }
     }
 }

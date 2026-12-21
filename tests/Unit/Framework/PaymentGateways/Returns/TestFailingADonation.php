@@ -4,6 +4,7 @@ namespace Give\Tests\Unit\Framework\PaymentGateways\Returns;
 
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\Database\DB;
 use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
 use Give\Framework\PaymentGateways\Actions\FailPaymentAttempt;
 use Give\Framework\PaymentGateways\Actions\FailUnpaidDonation;
@@ -152,6 +153,27 @@ class TestFailingADonation extends TestCase
         });
 
         $this->assertTrue($wasRun);
+    }
+
+    /**
+     * The lock can time out, so the save itself has to notice a payment that arrived meanwhile.
+     *
+     * @since TBD
+     */
+    public function testShouldNotSaveAFailureOverAPaymentThatArrivedMeanwhile()
+    {
+        $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), DonationStatus::PROCESSING());
+        $donation = $subscription->initialDonation();
+        $noteCount = $donation->notes()->count();
+        add_action('givewp_donation_updating', static function () use ($donation) {
+            DB::table('posts')->where('ID', $donation->id)->update(['post_status' => DonationStatus::COMPLETE]);
+        });
+
+        (new FailPaymentAttempt())($donation->id);
+
+        $this->assertTrue(Donation::find($donation->id)->status->isComplete());
+        $this->assertSame($noteCount, $donation->notes()->count());
+        $this->assertTrue(Subscription::find($subscription->id)->status->isActive());
     }
 
     /**
