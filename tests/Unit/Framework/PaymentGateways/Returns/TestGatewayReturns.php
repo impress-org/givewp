@@ -122,6 +122,29 @@ class TestGatewayReturns extends TestCase
     }
 
     /**
+     * The receipt of an embed would still read as a success if the failure could not be saved.
+     *
+     * @since TBD
+     */
+    public function testShouldLeaveAnEmbedForTheFailurePageWhenTheFailureCannotBeSaved()
+    {
+        $failurePageUrl = $this->publishFailurePage();
+        $donation = $this->createReturnedDonation(DonationStatus::PROCESSING());
+        $_GET = ['fake-donation' => $donation->id, 'givewp-external-embed' => '1'];
+        add_action('givewp_donation_updating', static function () {
+            throw new Exception('The database is down.');
+        });
+        // Stops before the redirect ends the test run.
+        add_filter('wp_redirect', static function (string $url) {
+            throw new Exception($url);
+        });
+
+        $this->expectExceptionMessage($failurePageUrl);
+
+        (new HandleUnsuccessfulReturn())();
+    }
+
+    /**
      * @since TBD
      */
     public function testShouldLeaveGatewayRouteRequestsAlone()

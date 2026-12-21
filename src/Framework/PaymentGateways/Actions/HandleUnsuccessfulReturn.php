@@ -30,10 +30,10 @@ class HandleUnsuccessfulReturn
             return;
         }
 
-        $this->failDonation($donation);
+        $isSaved = $this->failDonation($donation);
 
-        // Inside an external embed, stay on the receipt: it now says the donation failed.
-        if (empty($queryParams['givewp-external-embed'])) {
+        // Inside an external embed, stay on the receipt, but only if it can say the donation failed.
+        if (empty($queryParams['givewp-external-embed']) || !$isSaved) {
             (new RedirectDonorToFailurePage())();
         }
     }
@@ -41,17 +41,21 @@ class HandleUnsuccessfulReturn
     /**
      * @since TBD
      */
-    private function failDonation(Donation $donation): void
+    private function failDonation(Donation $donation): bool
     {
         try {
             // Also runs for a failed donation, so a still active subscription is moved to pending.
             (new FailPaymentAttempt())($donation->id);
+
+            return true;
         } catch (Throwable $exception) {
             // The payment did fail, so the donor still goes to the Failure Page.
             Log::error('Gateway return: could not mark the donation as failed', [
                 'donation' => $donation->id,
                 'exception' => $exception->getMessage(),
             ]);
+
+            return false;
         }
     }
 }
