@@ -298,6 +298,7 @@ class DonationFormViewModel
     }
 
     /**
+     * @since TBD Leave out WordPress's deprecated emoji styles, so no deprecation is logged.
      * @since 4.17.0 print the form's skeleton inside the root and announce the shell to the embedding page.
      * This is the order of loading:
      * 1. Enqueue global styles from WP.
@@ -332,6 +333,12 @@ class DonationFormViewModel
         );
 
         (new IsolateEnqueuedFormViewAssets())();
+
+        /*
+         * WordPress unhooks its deprecated print_emoji_styles() from wp_print_styles on
+         * wp_enqueue_scripts, which this standalone view never fires, so it would log a deprecation.
+         */
+        remove_action('wp_print_styles', 'print_emoji_styles');
 
         ob_start();
         wp_print_styles();
