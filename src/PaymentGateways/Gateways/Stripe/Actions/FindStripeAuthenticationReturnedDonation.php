@@ -20,6 +20,11 @@ class FindStripeAuthenticationReturnedDonation
             return null;
         }
 
+        // Successful payments are not touched: no query, no API call.
+        if (($queryParams['redirect_status'] ?? '') === 'succeeded') {
+            return null;
+        }
+
         return give()->donations->getByGatewayTransactionId($paymentIntentId);
     }
 }

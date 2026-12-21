@@ -132,6 +132,19 @@ class TestStripeReturns extends TestCase
     }
 
     /**
+     * @since TBD
+     */
+    public function testShouldIgnoreACardAuthenticationReturnThatSucceeded()
+    {
+        $this->createStripeDonation(CreditCardGateway::id());
+
+        $this->assertNull((new FindStripeAuthenticationReturnedDonation())([
+            'payment_intent' => self::INTENT_ID,
+            'redirect_status' => 'succeeded',
+        ]));
+    }
+
+    /**
      * Popup Checkout pays with the card code but the donation keeps the Checkout gateway id.
      *
      * @since TBD

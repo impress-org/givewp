@@ -44,7 +44,9 @@ class HasPaymentIntentFailed
 
         $client = CurlClient::instance();
         $previousTimeout = $client->getTimeout();
+        $previousConnectTimeout = $client->getConnectTimeout();
         $client->setTimeout(self::TIMEOUT_IN_SECONDS);
+        $client->setConnectTimeout(self::TIMEOUT_IN_SECONDS);
 
         try {
             return PaymentIntent::retrieve(
@@ -53,6 +55,7 @@ class HasPaymentIntentFailed
             );
         } finally {
             $client->setTimeout($previousTimeout);
+            $client->setConnectTimeout($previousConnectTimeout);
         }
     }
 }
