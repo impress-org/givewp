@@ -146,6 +146,32 @@ class TestStripeProcessingReceipt extends TestCase
     /**
      * @test
      */
+    public function anAmountChangedDuringTheStripeRequestKeepsTheReceiptHeld(): void
+    {
+        $donation = $this->createProcessingDonation();
+
+        $action = $this->getMockBuilder(SendHeldProcessingReceipt::class)
+            ->onlyMethods(['retrievePaymentIntent'])
+            ->getMock();
+        $action->method('retrievePaymentIntent')->willReturnCallback(function () use ($donation) {
+            $changed = Donation::find($donation->id);
+            $changed->amount = new Money(500, 'USD');
+            $changed->save();
+
+            return PaymentIntent::constructFrom(
+                ['id' => 'pi_test', 'status' => 'succeeded', 'amount' => 1000, 'currency' => 'usd']
+            );
+        });
+
+        $action($donation);
+
+        self::assertSame(0, $this->countProcessingReceipts());
+        self::assertTrue(give(HoldProcessingReceipt::class)->isHeld($donation->id));
+    }
+
+    /**
+     * @test
+     */
     public function aDonationCompletedBeforeTheReturnStillGetsOneProcessingReceipt(): void
     {
         $donation = $this->createProcessingDonation();

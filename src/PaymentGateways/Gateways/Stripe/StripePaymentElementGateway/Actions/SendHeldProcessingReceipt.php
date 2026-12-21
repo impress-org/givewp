@@ -54,14 +54,19 @@ class SendHeldProcessingReceipt
 
         $paymentIntent = $this->retrievePaymentIntent($donation);
 
-        if (!$this->isAccepted($paymentIntent) || !$this->matchesDonationAmount($paymentIntent, $donation)) {
+        if (!$this->isAccepted($paymentIntent)) {
             return;
         }
 
         // Read again: the success webhook may have completed the donation during the Stripe request.
         $current = Donation::find($donation->id);
 
-        if (!$current || !$current->status->isProcessing() || !$hold->release($current->id)) {
+        if (
+            !$current
+            || !$current->status->isProcessing()
+            || !$this->matchesDonationAmount($paymentIntent, $current)
+            || !$hold->release($current->id)
+        ) {
             return;
         }
 
