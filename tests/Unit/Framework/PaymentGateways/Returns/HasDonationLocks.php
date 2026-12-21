@@ -23,7 +23,7 @@ trait HasDonationLocks
     private function lockDonationFromAnotherRequest(int $donationId): void
     {
         $otherRequest = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
-        $lockName = 'give_donation_' . md5(DB_NAME . DB::prefix('') . $donationId);
+        $lockName = 'give_donation_' . md5(DB_NAME . ':' . DB::prefix('') . ':' . $donationId);
 
         $this->assertSame('1', $otherRequest->get_var($otherRequest->prepare('SELECT GET_LOCK(%s, 0)', $lockName)));
         $this->otherRequests[] = $otherRequest;

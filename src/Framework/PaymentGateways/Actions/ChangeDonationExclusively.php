@@ -13,8 +13,20 @@ use Give\Log\Log;
  */
 class ChangeDonationExclusively
 {
-    private const LOCK_TIMEOUT_IN_SECONDS = 5;
     private const LOCK_HELD_ELSEWHERE = '0';
+
+    /**
+     * @var int
+     */
+    private $timeoutInSeconds;
+
+    /**
+     * @since TBD
+     */
+    public function __construct(int $timeoutInSeconds = 5)
+    {
+        $this->timeoutInSeconds = $timeoutInSeconds;
+    }
 
     /**
      * For a failure: whichever request holds the donation is already saving its outcome.
@@ -77,7 +89,7 @@ class ChangeDonationExclusively
      */
     private function getLockName(int $donationId): string
     {
-        return 'give_donation_' . md5(DB_NAME . DB::prefix('') . $donationId);
+        return 'give_donation_' . md5(DB_NAME . ':' . DB::prefix('') . ':' . $donationId);
     }
 
     /**
@@ -87,7 +99,7 @@ class ChangeDonationExclusively
      */
     private function acquire(string $lockName): ?string
     {
-        $result = $this->runLockQuery(DB::prepare('SELECT GET_LOCK(%s, %d)', $lockName, self::LOCK_TIMEOUT_IN_SECONDS));
+        $result = $this->runLockQuery(DB::prepare('SELECT GET_LOCK(%s, %d)', $lockName, $this->timeoutInSeconds));
 
         if ($result !== '1') {
             Log::warning('Donation lock not acquired', ['lock' => $lockName]);

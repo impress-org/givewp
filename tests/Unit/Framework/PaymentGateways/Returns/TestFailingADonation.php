@@ -133,7 +133,7 @@ class TestFailingADonation extends TestCase
         $donation = $this->createDonation(DonationStatus::PROCESSING());
         $this->lockDonationFromAnotherRequest($donation->id);
 
-        (new FailPaymentAttempt())($donation->id);
+        (new ChangeDonationExclusively(0))->unlessBusy($donation->id, new FailUnpaidDonation());
 
         $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
     }
@@ -147,7 +147,7 @@ class TestFailingADonation extends TestCase
         $this->lockDonationFromAnotherRequest($donation->id);
         $wasRun = false;
 
-        (new ChangeDonationExclusively())->evenIfBusy($donation->id, static function () use (&$wasRun) {
+        (new ChangeDonationExclusively(0))->evenIfBusy($donation->id, static function () use (&$wasRun) {
             $wasRun = true;
         });
 
