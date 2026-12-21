@@ -161,7 +161,7 @@ class PayPalStandard extends PaymentGateway
      * Only a pending PayPal Standard donation is cancelled. In any other case the donor is sent on to the
      * return URL and the donation is left as it is.
      *
-     * @since TBD only cancel a pending PayPal Standard donation
+     * @since 4.21.1.1 only cancel a pending PayPal Standard donation
      * @since 3.0.0
      */
     protected function handleCancelledPaymentReturn(array $queryParams): RedirectResponse

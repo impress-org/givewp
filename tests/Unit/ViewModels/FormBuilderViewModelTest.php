@@ -63,7 +63,7 @@ class FormBuilderViewModelTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testTestEmailDefaultsDependOnWhoCanManageSettings()
     {
@@ -86,7 +86,7 @@ class FormBuilderViewModelTest extends TestCase
     }
 
     /**
-     * @since TBD Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys to the compared array
+     * @since 4.21.1.1 Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys to the compared array
      * @since 4.17.0 Add externalEmbedScriptUrl key, naming the form, to the compared array
      * @since 3.9.0 Add support to intlTelInputSettings key in the compared array
      * @since 3.7.0 Add support to isExcerptEnabled key in the compared array

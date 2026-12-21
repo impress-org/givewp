@@ -1,3 +1,0 @@
-significance: patch
-type: security
-entry: Hardened how payment gateway return links are validated, including the PayPal Standard cancel link.

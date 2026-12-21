@@ -5,12 +5,12 @@ namespace Give\Email;
 /**
  * The markup of the {reset_password_link} email tag.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 class ResetPasswordLink
 {
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public static function lostPassword(string $contentType): string
     {
@@ -23,7 +23,7 @@ class ResetPasswordLink
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public static function setPassword(string $contentType, string $url): string
     {
@@ -36,7 +36,7 @@ class ResetPasswordLink
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private static function format(string $contentType, string $url, string $htmlLabel, string $textLabel): string
     {

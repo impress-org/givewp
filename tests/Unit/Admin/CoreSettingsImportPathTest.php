@@ -78,7 +78,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Stored contents are read back with the token returned when they were stored.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testReadsStoredContentsWithTheirToken(): void
     {
@@ -92,7 +92,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Storing the contents does not create a file in the uploads directory.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testStoringContentsLeavesTheUploadsDirectoryUnchanged(): void
     {
@@ -107,7 +107,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Every token is different, so a token cannot be guessed from an earlier one.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testEachStoredFileGetsADifferentToken(): void
     {
@@ -121,7 +121,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * A token that was never issued, a malformed token or a file name is refused.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRejectsTokensThatWereNotIssued(): void
     {
@@ -142,7 +142,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Deleted contents can no longer be read.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testDeletedContentsCannotBeRead(): void
     {
@@ -173,7 +173,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * A successful import saves the settings from the stored contents and discards them.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testImportSavesTheStoredSettingsAndDiscardsThem(): void
     {
@@ -190,7 +190,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * A failed import discards the stored contents too.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testFailedImportDiscardsTheStoredContents(): void
     {
@@ -204,7 +204,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Stored contents are used by one import only.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testStoredContentsCannotBeImportedTwice(): void
     {
@@ -222,7 +222,7 @@ final class CoreSettingsImportPathTest extends TestCase
     /**
      * Runs the import step as a user who can manage the settings.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function runImport(string $token, string $type): void
     {
@@ -241,7 +241,7 @@ final class CoreSettingsImportPathTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @return string[]
      */

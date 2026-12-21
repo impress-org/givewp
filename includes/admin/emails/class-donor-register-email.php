@@ -106,7 +106,7 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 		 * @param array $user_data User Information.
 		 *
 		 * @return string
-		 * @since TBD Add the link that sets the password while this email is sent.
+		 * @since 4.21.1.1 Add the link that sets the password while this email is sent.
 		 * @since  2.0
 		 * @access public
 		 */

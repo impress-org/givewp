@@ -169,7 +169,7 @@ class DonorsQuery
     /**
      * Matches the first name, for users who cannot view donors.
      *
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @param string $like A LIKE pattern with the search term already escaped.
      */

@@ -719,7 +719,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      * @since 4.21.0.2
      *
      * @throws Exception
@@ -1315,7 +1315,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     /**
      * @dataProvider searchTerms
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testSearchMatchesTheNameTheUserCanSee(string $role, string $term, int $expected)
     {
@@ -1345,7 +1345,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function searchTerms(): array
     {
@@ -1363,7 +1363,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testSearchByVisitorUsesTheNameThatIsShownWhenTheFullNameDiffers()
     {
@@ -1380,7 +1380,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     /**
      * @dataProvider nameSorts
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testSortUsesOnlyTheNameTheUserCanSee(string $role, string $sort, array $expected)
     {
@@ -1398,7 +1398,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function nameSorts(): array
     {
@@ -1411,7 +1411,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testSortByNameDoesNotOrderRedactedDonorsByTheirHiddenName()
     {

@@ -28,7 +28,7 @@ use Give_License;
 class FormBuilderViewModel
 {
     /**
-     * @since TBD Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys
+     * @since 4.21.1.1 Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys
      * @since 4.17.0 Add externalEmbedScriptUrl key (naming the form, so the embed script carries its skeleton) to the returned array; build permalink through GenerateDonationFormPageUrl
      * @since 4.14.0 Add countries key to the returned array
      * @since 3.12.0 Add goalProgressOptions key to the returned array

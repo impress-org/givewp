@@ -1525,7 +1525,7 @@ function give_get_wp_upload_dir() {
  * @param string $json Contents of the uploaded settings file.
  *
  * @return string|false Random token that identifies the kept contents, or false when they could not be kept.
- * @since TBD
+ * @since 4.21.1.1
  */
 function give_store_core_settings_json( $json ) {
 	$token = wp_generate_password( 32, false );
@@ -1539,7 +1539,7 @@ function give_store_core_settings_json( $json ) {
  * @param string $token Token returned by give_store_core_settings_json().
  *
  * @return string|bool $file_contents File content
- * @since TBD Read the contents kept by give_store_core_settings_json() instead of a file in the uploads directory.
+ * @since 4.21.1.1 Read the contents kept by give_store_core_settings_json() instead of a file in the uploads directory.
  * @since 4.19.0.1 Reject file names that resolve outside the uploads directory.
  * @since 1.8.17
  */
@@ -1563,7 +1563,7 @@ function give_get_core_settings_json( $token ) {
  * @param string $token Token returned by give_store_core_settings_json().
  *
  * @return void
- * @since TBD
+ * @since 4.21.1.1
  */
 function give_delete_core_settings_json( $token ) {
 	if ( is_string( $token ) && 1 === preg_match( '/^[A-Za-z0-9]{32}$/', $token ) ) {

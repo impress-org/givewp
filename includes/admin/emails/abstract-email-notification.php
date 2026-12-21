@@ -871,7 +871,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Decode preview email template tags.
 		 *
-		 * @since TBD Show a sample reset password link.
+		 * @since 4.21.1.1 Show a sample reset password link.
 		 * @since 4.20.0 Use wp_rand() instead of rand().
 		 * @since 4.19.1 Use gmdate() instead of date().
 		 * @since 2.14.0 display payment sequential number as id

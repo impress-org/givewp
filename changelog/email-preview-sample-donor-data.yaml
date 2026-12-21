@@ -1,5 +1,0 @@
-significance: patch
-type: security
-entry: The form builder email preview and test email now show only sample data or
-  your own details, never those of another donor or donation.
-timestamp: 2026-12-16T00:39:00.000Z

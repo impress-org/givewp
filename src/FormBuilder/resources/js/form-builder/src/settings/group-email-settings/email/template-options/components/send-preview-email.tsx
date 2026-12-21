@@ -10,7 +10,7 @@ type SendPreviewEmailProps = {
 };
 
 /**
- * @since TBD Only offer the address field to users who can send to any address.
+ * @since 4.21.1.1 Only offer the address field to users who can send to any address.
  */
 export default ({emailType, defaultEmailAddress, settings}: SendPreviewEmailProps) => {
     const [emailAddress, setEmailAddress] = useState<string>(defaultEmailAddress);

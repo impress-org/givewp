@@ -10,7 +10,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * @since TBD
+ * @since 4.21.1.1
  */
 class SendEmailPreviewTest extends RestApiTestCase
 {
@@ -19,7 +19,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     use HasDefaultGiveWPUsers;
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function setUp(): void
     {
@@ -34,7 +34,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @dataProvider settingsManagerRoles
      */
@@ -49,7 +49,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function settingsManagerRoles(): array
     {
@@ -60,7 +60,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testFormEditorCanSendToTheirOwnAddress(): void
     {
@@ -75,7 +75,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @dataProvider otherAddresses
      */
@@ -92,7 +92,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function otherAddresses(): array
     {
@@ -107,7 +107,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testExtraRequestParametersDoNotChangeRecipientsOrSender(): void
     {
@@ -130,7 +130,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function sendTestEmail(string $role, string $address, array $params = []): WP_REST_Response
     {
@@ -158,7 +158,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     /**
      * Every address the message was sent to, including copies.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function getSentRecipients(): array
     {
@@ -168,7 +168,7 @@ class SendEmailPreviewTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function assertSentFromSiteSender(): void
     {

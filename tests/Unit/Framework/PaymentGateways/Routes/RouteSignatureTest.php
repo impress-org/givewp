@@ -194,7 +194,7 @@ class RouteSignatureTest extends TestCase
      * The expiration is part of the signed string, so text after the timestamp has to be refused rather than
      * ignored by the integer cast.
      *
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @dataProvider invalidExpirationProvider
      */
@@ -208,7 +208,7 @@ class RouteSignatureTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function invalidExpirationProvider(): array
     {
@@ -221,7 +221,7 @@ class RouteSignatureTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRouteSignatureIsValidReturnsFalseWhenTheIdIsNotAllDigits()
     {

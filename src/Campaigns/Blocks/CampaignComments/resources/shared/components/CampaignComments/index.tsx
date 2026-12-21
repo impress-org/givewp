@@ -10,7 +10,7 @@ import {toCampaignId} from '@givewp/src/Campaigns/Blocks/shared/utils/toCampaign
 import './styles.scss';
 
 /**
- * @since TBD Request comments only for a positive integer campaign ID.
+ * @since 4.21.1.1 Request comments only for a positive integer campaign ID.
  * @since 4.0.0
  */
 export default function CampaignComments({

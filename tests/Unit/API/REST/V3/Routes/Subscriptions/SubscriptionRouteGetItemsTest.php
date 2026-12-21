@@ -721,7 +721,7 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testVisitorSortByLastNameUsesTheFirstName()
     {
@@ -748,7 +748,7 @@ class SubscriptionRouteGetItemsTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRedactedSortByNameOrDonorFallsBackToId()
     {

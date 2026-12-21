@@ -11,14 +11,14 @@ use Give\Log\Log;
  * Those files are named after the settings export file, "give-export-settings-<month>-<year>.json", with
  * a number added when the name was already taken.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 class DeleteImportedSettingsFiles extends Migration
 {
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public static function id(): string
     {
@@ -28,7 +28,7 @@ class DeleteImportedSettingsFiles extends Migration
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public static function title(): string
     {
@@ -38,7 +38,7 @@ class DeleteImportedSettingsFiles extends Migration
     /**
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public static function timestamp()
     {
@@ -51,7 +51,7 @@ class DeleteImportedSettingsFiles extends Migration
      *
      * @inheritDoc
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function run()
     {

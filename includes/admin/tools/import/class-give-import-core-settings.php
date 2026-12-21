@@ -427,7 +427,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Run when user click on the submit button.
 		 *
-		 * @since TBD Pass the token of the kept contents to the import step instead of an uploaded file name.
+		 * @since 4.21.1.1 Pass the token of the kept contents to the import step instead of an uploaded file name.
 		 * @since 1.8.17
 		 */
 		public function save() {
@@ -474,7 +474,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 *
 		 * The file is read from its temporary location and never saved in the uploads directory.
 		 *
-		 * @since TBD Keep the contents in a transient instead of saving the file in the uploads directory.
+		 * @since 4.21.1.1 Keep the contents in a transient instead of saving the file in the uploads directory.
 		 *
 		 * @return array{file?: string, error?: string} Token of the kept contents as "file", or an "error" message.
 		 */

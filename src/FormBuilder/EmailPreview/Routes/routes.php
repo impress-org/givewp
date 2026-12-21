@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
  * The previews show sample data or the current user's own data. Email tag callbacks, in GiveWP and its add-ons,
  * read these URL arguments to choose whose data to fill in, so the preview routes do not accept them.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 $giveCanPreviewEmail = static function (): bool {
     $recordArguments = ['preview_id', 'user_id', 'new_fundraiser_joined_user_id'];

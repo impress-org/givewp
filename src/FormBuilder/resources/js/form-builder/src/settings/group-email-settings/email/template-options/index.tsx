@@ -10,7 +10,7 @@ import EmailTemplateSettings from "@givewp/form-builder/settings/group-email-set
 import TemplateTags from "@givewp/form-builder/components/settings/TemplateTags";
 
 /**
- * @since TBD Describe where the test email goes for users who cannot choose an address.
+ * @since 4.21.1.1 Describe where the test email goes for users who cannot choose an address.
  * @since 3.3.0
  */
 export default function EmailTemplateOptions({notification, settings, setSettings}) {

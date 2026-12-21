@@ -10,7 +10,7 @@ use WP_REST_Request;
 /**
  * The Form Builder email previews show sample data or the current user's own data.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 class EmailPreviewRoutesTest extends RestApiTestCase
 {
@@ -34,7 +34,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     private $mailFilter;
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function setUp(): void
     {
@@ -58,7 +58,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function tearDown(): void
     {
@@ -73,7 +73,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testTestEmailShowsTheCurrentUserAndSampleData()
     {
@@ -88,7 +88,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @dataProvider recordArguments
      */
@@ -108,7 +108,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRoutesAllowFormEditors()
     {
@@ -118,7 +118,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function recordArguments(): array
     {
@@ -130,7 +130,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function sendTestEmail(): \WP_REST_Response
     {
@@ -153,7 +153,7 @@ class EmailPreviewRoutesTest extends RestApiTestCase
     /**
      * Asks the permission callback only: the show route ends the request after printing the preview.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function isAllowed(string $route): bool
     {

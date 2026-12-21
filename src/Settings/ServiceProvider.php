@@ -26,7 +26,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD Register the DeleteImportedSettingsFiles migration
+     * @since 4.21.1.1 Register the DeleteImportedSettingsFiles migration
      * @since 3.17.0
      */
     public function boot()
@@ -36,7 +36,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function registerMigrations(): void
     {

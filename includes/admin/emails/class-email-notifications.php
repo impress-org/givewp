@@ -366,7 +366,7 @@ class Give_Email_Notifications {
 	/**
 	 * Replace email template tags.
 	 *
-	 * @since   TBD Flag the tag arguments as an email preview.
+	 * @since   4.21.1.1 Flag the tag arguments as an email preview.
 	 * @since   2.0
 	 * @access  public
 	 *

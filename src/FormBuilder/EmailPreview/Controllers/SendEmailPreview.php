@@ -15,7 +15,7 @@ use WP_REST_Response;
 class SendEmailPreview
 {
     /**
-     * @since TBD Limit the recipient to the current user's address unless they can manage settings, and send from the site's sender.
+     * @since 4.21.1.1 Limit the recipient to the current user's address unless they can manage settings, and send from the site's sender.
      * @since 3.0.0
      *
      * @param WP_REST_Request $request
@@ -49,7 +49,7 @@ class SendEmailPreview
     /**
      * Users who can manage settings may send to any address. Everyone else may only send to their own.
      *
-     * @since TBD
+     * @since 4.21.1.1
      *
      * @return string|null The address to send to, or null when the current user may not send to the requested one.
      */
@@ -69,7 +69,7 @@ class SendEmailPreview
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     protected function getHeaders(): string
     {

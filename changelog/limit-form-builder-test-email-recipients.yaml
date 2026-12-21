@@ -1,4 +1,0 @@
-significance: patch
-type: security
-entry: Form Builder test emails now come from your site's configured sender, and only users who can manage GiveWP settings can send them to an address other than their own.
-timestamp: 2026-12-16T00:40:00.000Z

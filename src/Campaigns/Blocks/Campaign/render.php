@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * @since TBD Look up the campaign by integer ID, and pass that ID on.
+ * @since 4.21.1.1 Look up the campaign by integer ID, and pass that ID on.
  * @since 4.19.1 Replace short echo tags with escaped echo.
  *
  * @var array    $attributes

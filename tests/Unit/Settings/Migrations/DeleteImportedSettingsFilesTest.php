@@ -7,7 +7,7 @@ use Give\Settings\Migrations\DeleteImportedSettingsFiles;
 use Give\Tests\TestCase;
 
 /**
- * @since TBD
+ * @since 4.21.1.1
  *
  * @covers \Give\Settings\Migrations\DeleteImportedSettingsFiles
  */
@@ -19,7 +19,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     private $created = [];
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function tearDown(): void
     {
@@ -33,7 +33,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     /**
      * Settings files that earlier imports left in the month folders are deleted, including the numbered copies.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testDeletesSettingsFilesLeftInTheMonthFolders(): void
     {
@@ -53,7 +53,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     /**
      * Settings files left in the uploads directory itself, when it is not organized into month folders, are deleted.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testDeletesSettingsFilesLeftInTheUploadsDirectory(): void
     {
@@ -67,7 +67,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     /**
      * Other files in the uploads directory are kept.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testKeepsOtherUploads(): void
     {
@@ -87,7 +87,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     /**
      * A file that cannot be deleted is logged and does not stop the migration.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testLogsFilesThatCannotBeDeleted(): void
     {
@@ -113,7 +113,7 @@ final class DeleteImportedSettingsFilesTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function createUpload(string $relativePath, string $contents = '{"currency":"USD"}'): string
     {

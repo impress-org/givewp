@@ -11,7 +11,7 @@ use Give_Email_Notifications;
  * The {reset_password_link} email tag: the registration email carries a working link, previews and test
  * emails a sample one.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 class ResetPasswordLinkTest extends TestCase
 {
@@ -35,7 +35,7 @@ class ResetPasswordLinkTest extends TestCase
     private $previewValues = [];
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function setUp(): void
     {
@@ -60,7 +60,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function tearDown(): void
     {
@@ -78,7 +78,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testPreviewTemplateTagsShowASampleLinkAndCreateNoKey()
     {
@@ -92,7 +92,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testPreviewMessageShowsASampleLinkAndCreatesNoKey()
     {
@@ -108,7 +108,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testTestEmailCarriesASampleLinkAndCreatesNoKey()
     {
@@ -128,7 +128,7 @@ class ResetPasswordLinkTest extends TestCase
     /**
      * A filter callback may build a working link of its own, so previews do not run it.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testPreviewDoesNotRunTheTagFilter()
     {
@@ -142,7 +142,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRealEmailCarriesAWorkingLink()
     {
@@ -158,7 +158,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function assertSampleLink(string $message)
     {
@@ -167,7 +167,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function assertWorkingLink(string $message, int $userId)
     {
@@ -180,7 +180,7 @@ class ResetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function storedKey(int $userId): string
     {

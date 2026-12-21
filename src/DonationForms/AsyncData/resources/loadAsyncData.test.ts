@@ -1,5 +1,5 @@
 /**
- * @since TBD
+ * @since 4.21.1.1
  */
 type AsyncDataWindow = Window & {
     GiveDonationFormsAsyncData?: {

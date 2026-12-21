@@ -11,7 +11,7 @@ use WP_User;
  * The {reset_password_link} email tag. The donor registration email carries a link that sets the password, and
  * everything else links to the lost password page.
  *
- * @since TBD
+ * @since 4.21.1.1
  */
 class SetPasswordLinkTest extends TestCase
 {
@@ -25,7 +25,7 @@ class SetPasswordLinkTest extends TestCase
     private $mailerState = [];
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function setUp(): void
     {
@@ -42,7 +42,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function tearDown(): void
     {
@@ -59,7 +59,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRegistrationEmailCarriesALinkThatSetsThePassword()
     {
@@ -72,7 +72,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testEveryUseOfTheTagInTheRegistrationEmailHasTheSameWorkingLink()
     {
@@ -87,7 +87,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testPlainTextRegistrationEmailHasAWorkingAddress()
     {
@@ -104,7 +104,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testAccountThatCannotResetItsPasswordStillGetsTheEmail()
     {
@@ -118,7 +118,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testTheTagLinksToTheLostPasswordPageEverywhereElse()
     {
@@ -135,7 +135,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function sendRegistrationEmail(int $userId, string $template = '{reset_password_link}'): string
     {
@@ -153,7 +153,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function assertWorkingLink(string $message, int $userId)
     {
@@ -167,7 +167,7 @@ class SetPasswordLinkTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     private function storedKey(int $userId): string
     {

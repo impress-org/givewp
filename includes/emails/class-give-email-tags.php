@@ -1468,8 +1468,7 @@ function give_211_bc_email_template_tag_param( &$args, $func_args = [] ) {
  * @param array $tag_args   Array of arguments for email tags.
  * @param int   $payment_id Donation ID.
  *
- * @since TBD Link to the lost password page. The donor registration email adds its own link.
- * @since TBD Previews, flagged by the email_preview tag argument, get a sample link.
+ * @since 4.21.1.1 Link to the lost password page, and a sample link in previews. The donor registration email adds its own link.
  * @since 2.0
  *
  * @return array
@@ -1598,7 +1597,7 @@ function give_email_tag_anonymous_status( $tag_args ) {
  *
  * @param $user_id
  *
- * @since TBD Return an empty string when no reset key can be created for the user, and encode the login.
+ * @since 4.21.1.1 Return an empty string when no reset key can be created for the user, and encode the login.
  * @since 2.0
  *
  * @return mixed|string

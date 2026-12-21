@@ -36,7 +36,7 @@ class RouteSignature
     private $donationId;
 
     /**
-     * @since TBD keep the id so isValid() can check its format
+     * @since 4.21.1.1 keep the id so isValid() can check its format
      * @since 2.19.5 replace wp_create_nonce with wp_hash and timestamp expiration
      * @since 2.19.4 replace RouteSignature args with unique donationId
      * @since 2.19.0
@@ -208,7 +208,7 @@ class RouteSignature
 
 
     /**
-     * @since TBD return false unless the id and the expiration are all digits
+     * @since 4.21.1.1 return false unless the id and the expiration are all digits
      * @since 4.21.0.2 return false for a missing or non-string signature
      * @since 2.19.5
      *

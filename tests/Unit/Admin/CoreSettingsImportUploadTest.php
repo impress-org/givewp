@@ -8,7 +8,7 @@ use Give_Import_Core_Settings;
 /**
  * Covers how the core settings import reads the uploaded settings file.
  *
- * @since TBD
+ * @since 4.21.1.1
  *
  * @covers \Give_Import_Core_Settings::upload_widget_settings_file
  */
@@ -20,7 +20,7 @@ final class CoreSettingsImportUploadTest extends TestCase
     private $tmpFile;
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function setUp(): void
     {
@@ -46,7 +46,7 @@ final class CoreSettingsImportUploadTest extends TestCase
     }
 
     /**
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function tearDown(): void
     {
@@ -59,7 +59,7 @@ final class CoreSettingsImportUploadTest extends TestCase
     /**
      * A request without a file is refused.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRefusesRequestWithoutFile(): void
     {
@@ -71,7 +71,7 @@ final class CoreSettingsImportUploadTest extends TestCase
     /**
      * A path that PHP did not receive as an upload is never read.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRefusesFileThatWasNotUploaded(): void
     {
@@ -91,7 +91,7 @@ final class CoreSettingsImportUploadTest extends TestCase
     /**
      * An upload that failed in PHP is refused.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testRefusesFailedUpload(): void
     {

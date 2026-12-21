@@ -169,7 +169,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
-     * @since TBD Sort only by what the response shows for users who cannot view donations.
+     * @since 4.21.1.1 Sort only by what the response shows for users who cannot view donations.
      * @since 4.20.0.2 Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
      * @since 4.8.0
      *

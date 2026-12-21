@@ -105,7 +105,7 @@ class SecureRouteArgsTest extends TestCase
      * Without the arg list the signed string is rebuilt from the signature id and expiration alone, so an
      * expiration that holds the signed args has to be refused.
      *
-     * @since TBD
+     * @since 4.21.1.1
      */
     public function testSignedArgsMovedIntoTheExpirationAreRejected()
     {

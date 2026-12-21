@@ -39,7 +39,7 @@ type GoalProgressOption = {
 };
 
 /**
- * @since TBD Added canSendTestEmailToAnyAddress and testEmailDefaultAddress
+ * @since 4.21.1.1 Added canSendTestEmailToAnyAddress and testEmailDefaultAddress
  * @since 4.17.0 Added externalEmbedScriptUrl
  * @since 3.12.0 Added goalProgressOptions
  * @since 3.9.0 Added intlTelInputSettings
