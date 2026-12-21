@@ -4,7 +4,10 @@ namespace Give\Tests\Feature\Gateways\Stripe\Webhooks;
 
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Exceptions\DonationBusy;
+use Give\PaymentGateways\Gateways\Stripe\CreditCardGateway;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentPaymentFailed;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentSucceeded;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeWebhookHandler;
 use Give\Subscriptions\Models\Subscription;
@@ -12,6 +15,7 @@ use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Give\Tests\Feature\Gateways\Stripe\TestTraits\HasMockStripeAccounts;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
+use Give\Tests\Unit\Framework\PaymentGateways\Returns\HasDonationLocks;
 use Give\Tests\Unit\PaymentGateways\Stripe\Webhooks\Support\UsesFakeStripeApi;
 use Stripe\Event;
 use Stripe\Exception\ApiConnectionException;
@@ -22,6 +26,7 @@ use Stripe\Stripe;
  */
 final class StripeWebhookResponseTest extends TestCase
 {
+    use HasDonationLocks;
     use HasMockStripeAccounts;
     use RefreshDatabase;
     use UsesFakeStripeApi;
@@ -184,6 +189,51 @@ final class StripeWebhookResponseTest extends TestCase
             remove_action($hook, $processEvent);
             remove_filter($disableExit, '__return_true');
         }
+    }
+
+    /**
+     * The request holding the donation may stop before it saves, so Stripe has to send the event again.
+     *
+     * @since TBD
+     */
+    public function testBusyDonationAsksStripeToRetryAFailedPayment(): void
+    {
+        $this->addMockStripeAccounts();
+        $donation = Donation::factory()->create([
+            'gatewayId' => CreditCardGateway::id(),
+            'gatewayTransactionId' => self::INTENT_ID,
+            'status' => DonationStatus::PROCESSING(),
+        ]);
+        $body = $this->eventBody('payment_intent.payment_failed');
+        $event = Event::constructFrom($body);
+        $this->lockDonationFromAnotherRequest($donation->id);
+
+        $this->stripe->queue(200, $body);
+        $this->assertSame(503, $this->responseStatus($event));
+        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+
+        $this->closeOtherRequests();
+
+        $this->stripe->queue(200, $body);
+        $this->assertSame(200, $this->responseStatus($event));
+        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testBusyDonationLetsThePaymentElementListenerAskStripeToRetry(): void
+    {
+        $this->addMockStripeAccounts();
+        $donation = Donation::factory()->create([
+            'gatewayId' => StripePaymentElementGateway::id(),
+            'gatewayTransactionId' => self::INTENT_ID,
+            'status' => DonationStatus::PROCESSING(),
+        ]);
+        $this->lockDonationFromAnotherRequest($donation->id);
+        $this->expectException(DonationBusy::class);
+
+        (new PaymentIntentPaymentFailed())(Event::constructFrom($this->eventBody('payment_intent.payment_failed')));
     }
 
     /**

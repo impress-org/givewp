@@ -10,6 +10,7 @@ use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
 use Give\Framework\PaymentGateways\Actions\FailPaymentAttempt;
 use Give\Framework\PaymentGateways\Actions\FailUnpaidDonation;
 use Give\Framework\PaymentGateways\Actions\HoldSubscriptionOfFailedFirstPayment;
+use Give\Framework\PaymentGateways\Exceptions\DonationBusy;
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Give\Tests\TestCase;
@@ -131,14 +132,17 @@ class TestFailingADonation extends TestCase
     /**
      * @since TBD
      */
-    public function testShouldLeaveTheDonationToTheRequestThatHoldsIt()
+    public function testShouldTellTheCallerWhenAnotherRequestHoldsTheDonation()
     {
         $donation = $this->createDonation(DonationStatus::PROCESSING());
         $this->lockDonationFromAnotherRequest($donation->id);
+        $this->expectException(DonationBusy::class);
 
-        (new ChangeDonationExclusively(0))->unlessBusy($donation->id, new FailUnpaidDonation());
-
-        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+        try {
+            (new ChangeDonationExclusively(0))->unlessBusy($donation->id, new FailUnpaidDonation());
+        } finally {
+            $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+        }
     }
 
     /**

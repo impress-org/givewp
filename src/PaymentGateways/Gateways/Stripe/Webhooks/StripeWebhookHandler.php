@@ -3,6 +3,7 @@
 namespace Give\PaymentGateways\Gateways\Stripe\Webhooks;
 
 use Exception;
+use Give\Framework\PaymentGateways\Exceptions\DonationBusy;
 use Give\Log\Log;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Exceptions\RetryableEventFetchException;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\ChargeRefunded;
@@ -20,6 +21,7 @@ final class StripeWebhookHandler
     /**
      * Send the HTTP status and return the message for a parsed Stripe event.
      *
+     * @since TBD Ask Stripe to retry while another request holds the donation.
      * @since 4.21.0
      */
     public function respondToEvent(Event $event, callable $process): string
@@ -46,6 +48,9 @@ final class StripeWebhookHandler
                 'event_type' => $event->type,
                 'stripe_error' => get_class($e->getPrevious() ?? $e),
             ]);
+        } catch (DonationBusy $e) {
+            $status = 503;
+            $message = __('The donation is being changed by another request. Please retry.', 'give');
         } catch (Exception $e) {
             $message = sprintf(
                 'Unable to process %1$s event on %2$s. Error: %3$s',

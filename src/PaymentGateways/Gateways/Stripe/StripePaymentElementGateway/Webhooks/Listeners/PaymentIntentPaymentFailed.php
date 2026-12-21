@@ -4,6 +4,7 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webho
 
 use Exception;
 use Give\Framework\PaymentGateways\Actions\FailPaymentAttempt;
+use Give\Framework\PaymentGateways\Exceptions\DonationBusy;
 use Stripe\Event;
 use Stripe\PaymentIntent;
 
@@ -21,6 +22,7 @@ class PaymentIntentPaymentFailed
      *
      * @see https://stripe.com/docs/api/events/types#event_types-payment_intent.payment_failed
      *
+     * @since TBD Pass a busy donation on, so Stripe sends the event again.
      * @since 3.0.4 Add exit statement only when the event is successfully processed.
      * @since 3.0.0
      *
@@ -33,6 +35,9 @@ class PaymentIntentPaymentFailed
             if ($this->processEvent($event)) {
                 exit;
             }
+        } catch (DonationBusy $busy) {
+            // Stripe sends the event again; the request holding the donation may stop before it saves.
+            throw $busy;
         } catch (Exception $exception) {
             $this->logWebhookError($event, $exception);
         }

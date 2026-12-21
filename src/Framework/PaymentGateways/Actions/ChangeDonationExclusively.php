@@ -6,6 +6,7 @@ use Exception;
 use Give\Donations\Models\Donation;
 use Give\Framework\Database\DB;
 use Give\Framework\Database\Exceptions\DatabaseQueryException;
+use Give\Framework\PaymentGateways\Exceptions\DonationBusy;
 use Give\Log\Log;
 
 /**
@@ -32,10 +33,12 @@ class ChangeDonationExclusively
      * For a failure: whichever request holds the donation is already saving its outcome.
      *
      * Webhooks and the donor's return often arrive together; without this, both send the
-     * "Failed Donation" email.
+     * "Failed Donation" email. The caller still hears about it, since the request that holds the
+     * donation may stop before it saves.
      *
      * @since TBD
      *
+     * @throws DonationBusy
      * @throws Exception
      */
     public function unlessBusy(int $donationId, callable $change): void
@@ -43,7 +46,7 @@ class ChangeDonationExclusively
         $lockName = $this->getLockName($donationId);
 
         if ($this->acquire($lockName) === self::LOCK_HELD_ELSEWHERE) {
-            return;
+            throw new DonationBusy('Another request is changing the donation.');
         }
 
         $this->changeAndRelease($donationId, $lockName, $change);
