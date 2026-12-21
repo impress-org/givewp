@@ -2,6 +2,7 @@
 
 namespace Give\Tests\Unit\Framework\PaymentGateways\Returns;
 
+use Error;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\Database\DB;
@@ -13,6 +14,7 @@ use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
+use wpdb;
 
 /**
  * @since TBD
@@ -160,7 +162,7 @@ class TestFailingADonation extends TestCase
      *
      * @since TBD
      */
-    public function testShouldNotSaveAFailureOverAPaymentThatArrivedMeanwhile()
+    public function testShouldNotSaveAFailureOverAStatusThatChangedSinceItWasRead()
     {
         $subscription = $this->createSubscription(SubscriptionStatus::ACTIVE(), DonationStatus::PROCESSING());
         $donation = $subscription->initialDonation();
@@ -174,6 +176,76 @@ class TestFailingADonation extends TestCase
         $this->assertTrue(Donation::find($donation->id)->status->isComplete());
         $this->assertSame($noteCount, $donation->notes()->count());
         $this->assertTrue(Subscription::find($subscription->id)->status->isActive());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldHoldTheStoredDonationWhileTheFailureIsSaved()
+    {
+        $donation = $this->createDonation(DonationStatus::PROCESSING());
+        $paymentWasWritten = null;
+        add_action('givewp_donation_updating_in_transaction', function () use ($donation, &$paymentWasWritten) {
+            $paymentWasWritten = $this->completeFromAnotherRequest($donation->id);
+        }, 20);
+
+        (new FailUnpaidDonation())($donation);
+
+        $this->assertFalse($paymentWasWritten);
+        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldOnlyGuardTheSaveOfTheFailure()
+    {
+        $donation = $this->createDonation(DonationStatus::PROCESSING());
+        add_action('givewp_donation_updated', static function (Donation $updated) {
+            if ($updated->company !== 'Saved again') {
+                $updated->company = 'Saved again';
+                $updated->save();
+            }
+        });
+
+        (new FailUnpaidDonation())($donation);
+
+        $this->assertTrue($donation->status->isFailed());
+        $this->assertSame('Saved again', Donation::find($donation->id)->company);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldRollBackWhenAListenerThrowsAnError()
+    {
+        $donation = $this->createDonation(DonationStatus::PROCESSING());
+        add_action('givewp_donation_updating_in_transaction', static function () {
+            throw new Error('Broken listener.');
+        });
+        $this->expectExceptionMessage('Failed updating a donation');
+
+        (new FailUnpaidDonation())($donation);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @return bool Whether the write got through; a locked row makes it time out.
+     */
+    private function completeFromAnotherRequest(int $donationId): bool
+    {
+        $otherRequest = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $otherRequest->suppress_errors(true);
+        $otherRequest->query('SET SESSION innodb_lock_wait_timeout = 1');
+        $written = $otherRequest->update(
+            DB::prefix('posts'),
+            ['post_status' => DonationStatus::COMPLETE],
+            ['ID' => $donationId]
+        );
+        $otherRequest->close();
+
+        return $written === 1;
     }
 
     /**

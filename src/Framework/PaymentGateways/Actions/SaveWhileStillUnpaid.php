@@ -29,10 +29,14 @@ class SaveWhileStillUnpaid
      */
     public function __invoke(Donation $donation, callable $save): bool
     {
-        $stopUnlessUnpaid = function (Donation $updating) use ($donation) {
-            if ($updating->id === $donation->id) {
-                $this->lockUnpaidDonation($donation->id);
+        $stopUnlessUnpaid = function (Donation $updating) use ($donation, &$stopUnlessUnpaid) {
+            if ($updating->id !== $donation->id) {
+                return;
             }
+
+            // Only this save: a later one, from a listener of it, finds the donation already failed.
+            remove_action(self::HOOK, $stopUnlessUnpaid);
+            $this->lockUnpaidDonation($donation->id);
         };
 
         add_action(self::HOOK, $stopUnlessUnpaid);
