@@ -172,8 +172,11 @@ request holds the donation. A success listener must take the same lock with `eve
 even if the wait times out, so a failure cannot overwrite it.
 
 The Stripe check uses the account and the live or test mode of the donation, not the current
-settings. Inside an external embed the donor stays on the receipt, which says the donation failed
-even if that could not be saved (`VerifiedFailedReturns`).
+settings. Inside an external embed the donor stays on the receipt. If a verified failure cannot be
+saved, the receipt still says the donation failed, now and on later loads (`VerifiedFailedReturns`).
+
+The lock can time out, so the failure is also saved only while the stored donation is still unpaid,
+checked with a row lock inside the repository's transaction (`SaveWhileStillUnpaid`).
 
 ## Webhooks and inbound data
 
