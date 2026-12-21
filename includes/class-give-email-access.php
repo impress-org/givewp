@@ -284,6 +284,7 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid token?
 	 *
+	 * @since 4.20.0.1 Require the generated token format.
 	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  4.16.7 Only accept non-empty string tokens.
 	 * @since  1.0
@@ -297,8 +298,7 @@ class Give_Email_Access {
 
 		global $wpdb;
 
-		// A crafted give_nl[]= parameter arrives as an array; reject non-string and empty tokens.
-		if ( ! is_string( $token ) || '' === $token ) {
+		if ( ! give_is_valid_email_access_token( $token ) ) {
 			return false;
 		}
 
@@ -306,7 +306,7 @@ class Give_Email_Access {
 		$expires = gmdate( 'Y-m-d H:i:s', time() - $this->token_expiration );
 
 		$email = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
-			$wpdb->prepare( "SELECT email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_throttle >= %s LIMIT 1", $token, $expires )
+			$wpdb->prepare( "SELECT email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_key <> '' AND verify_throttle >= %s LIMIT 1", $token, $expires )
 		);
 
 		if ( ! empty( $email ) ) {
@@ -366,6 +366,7 @@ class Give_Email_Access {
 	/**
 	 * Is this a valid verify key?
 	 *
+	 * @since 4.20.0.1 Require the generated token format.
 	 * @since 4.19.1 Use gmdate() instead of date().
 	 * @since  4.18.0 Verify keys expire with the same window as access tokens.
 	 * @since  4.16.7 Only accept non-empty string tokens.
@@ -380,8 +381,7 @@ class Give_Email_Access {
 		/* @var WPDB $wpdb */
 		global $wpdb;
 
-		// A crafted give_nl[]= parameter arrives as an array; reject non-string and empty tokens.
-		if ( ! is_string( $token ) || '' === $token ) {
+		if ( ! give_is_valid_email_access_token( $token ) ) {
 			return false;
 		}
 
@@ -391,7 +391,7 @@ class Give_Email_Access {
 
 		// See if the verify_key exists.
 		$row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- GiveWP custom table; WordPress has no cache layer for it.
-			$wpdb->prepare( "SELECT id, email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_throttle >= %s LIMIT 1", $token, $expires )
+			$wpdb->prepare( "SELECT id, email FROM {$wpdb->donors} WHERE verify_key = %s AND verify_key <> '' AND verify_throttle >= %s LIMIT 1", $token, $expires )
 		);
 
 		$now = gmdate( 'Y-m-d H:i:s' );

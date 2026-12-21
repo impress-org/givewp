@@ -10,6 +10,7 @@ trait BECSMandateForm
     use FormFieldMarkup;
 
     /**
+     * @since 4.21.0 Pass the form ID to the mandate acceptance text.
      * @since 4.19.1 Escape output.
      */
     public function getMandateFormHTML( $form_id, $args ) {
@@ -52,7 +53,7 @@ trait BECSMandateForm
                 <div class="form-row form-row-responsive give-stripe-becs-mandate-acceptance-text">
                     <?php
                     if ( give_is_setting_enabled( give_get_option( 'stripe_becs_mandate_acceptance_option', 'enabled' ) ) ) {
-                        echo wp_kses_post( give_stripe_get_mandate_acceptance_text( 'becs' ) );
+                        echo wp_kses_post( give_stripe_get_mandate_acceptance_text( 'becs', $form_id ) );
                     }
                     ?>
                 </div>

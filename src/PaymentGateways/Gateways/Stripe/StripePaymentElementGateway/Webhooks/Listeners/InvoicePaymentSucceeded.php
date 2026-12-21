@@ -12,7 +12,9 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\De
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 use Stripe\Event;
+use Stripe\Exception\ApiErrorException;
 use Stripe\Invoice;
+use Stripe\Subscription as StripeSubscription;
 
 /**
  * @since 3.0.0
@@ -146,12 +148,31 @@ class InvoicePaymentSucceeded
     }
 
     /**
+     * Stops the subscription in Stripe without marking it cancelled in Give, so a subscription that
+     * finished its installments is only completed and sends no cancellation emails.
+     *
+     * @since 4.21.1 Cancel the subscription in Stripe only, instead of cancelling it in Give.
      * @since 3.0.0
-     * @throws \Exception
+     * @throws Exception
      */
     protected function cancelSubscription(SubscriptionModelDecorator $subscriptionModel)
     {
-        $subscriptionModel->cancelSubscription();
+        $subscription = $subscriptionModel->subscription;
+
+        try {
+            StripeSubscription::retrieve(
+                $subscription->gatewaySubscriptionId,
+                $this->getStripeRequestOptions($subscription->donationFormId)
+            )->cancel();
+        } catch (ApiErrorException $exception) {
+            throw new Exception(
+                sprintf(
+                    'Failed to cancel finished subscription %s in Stripe: %s',
+                    esc_html($subscription->gatewaySubscriptionId),
+                    $exception->getMessage() // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by __invoke() and only logged via Log::error(), never displayed.
+                )
+            );
+        }
     }
 
     /**

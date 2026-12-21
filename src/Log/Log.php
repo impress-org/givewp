@@ -5,6 +5,7 @@ namespace Give\Log;
 use Exception;
 use Give\Log\Helpers\Environment;
 use Give\Log\ValueObjects\LogType;
+use Throwable;
 
 /**
  * Class Log
@@ -66,6 +67,13 @@ use Give\Log\ValueObjects\LogType;
  */
 class Log
 {
+    /**
+     * Context nested deeper than this is replaced with a marker.
+     *
+     * @since 4.21.0
+     */
+    private const MAX_DEPTH = 10;
+
     public function __call($name, $arguments)
     {
         list ($message, $context) = array_pad($arguments, 2, null);
@@ -111,9 +119,13 @@ class Log
     /**
      * Takes the context array, serializes it, and redacts sensitive data.
      *
+     * @since 4.21.0 Stop at object cycles and at MAX_DEPTH, and log a Throwable by its details instead of casting it.
      * @since 2.20.0
+     *
+     * @param array<int, true> $path IDs of the objects that contain this context, used to stop at a cycle.
+     * @param array<int, true> $seen IDs of every object already written for this log entry.
      */
-    private function serializeAndRedactContext(array $context): array
+    private function serializeAndRedactContext(array $context, array $path = [], int $depth = 0, array &$seen = []): array
     {
         $redactedData = [];
 
@@ -125,21 +137,90 @@ class Log
                 }
             }
 
-            if (is_array($value)) {
-                $value = $this->serializeAndRedactContext($value);
-            } elseif (is_object($value)) {
-                $value = $this->serializeAndRedactContext(
-                    array_merge(
-                        ['Object Class' => get_class($value)],
-                        (array)$value
-                    )
-                );
+            if (is_array($value) || is_object($value)) {
+                $value = $this->serializeValue($value, $path, $depth + 1, $seen);
             }
 
             $redactedData[$key] = $value;
         }
 
         return $redactedData;
+    }
+
+    /**
+     * Serializes an array or object from the context, replacing a cycle, an object already written for this entry, or
+     * anything past MAX_DEPTH with a marker. Writing each object once keeps a large shared object graph from growing
+     * the entry past what memory allows.
+     *
+     * @since 4.21.0
+     *
+     * @param array|object     $value
+     * @param array<int, true> $path
+     * @param array<int, true> $seen
+     *
+     * @return array|string
+     */
+    private function serializeValue($value, array $path, int $depth, array &$seen)
+    {
+        $type = is_object($value) ? get_class($value) : 'array';
+
+        if ($depth > self::MAX_DEPTH) {
+            return "[[max depth: $type]]";
+        }
+
+        if (is_array($value)) {
+            return $this->serializeAndRedactContext($value, $path, $depth, $seen);
+        }
+
+        $id = spl_object_id($value);
+
+        if (isset($path[$id])) {
+            return "[[recursion: $type]]";
+        }
+
+        if (isset($seen[$id])) {
+            return "[[repeated: $type]]";
+        }
+
+        $path[$id] = true;
+        $seen[$id] = true;
+
+        /*
+         * Casting a Throwable would pull in its whole trace, call arguments included, so log its details and a trace without arguments instead.
+         */
+        $data = $value instanceof Throwable
+            ? [
+                'Message' => $value->getMessage(),
+                'Code' => $value->getCode(),
+                'File' => $value->getFile(),
+                'Line' => $value->getLine(),
+                'Trace' => $this->traceWithoutArguments($value),
+            ]
+            : (array)$value;
+
+        return $this->serializeAndRedactContext(array_merge(['Object Class' => $type], $data), $path, $depth, $seen);
+    }
+
+    /**
+     * Writes the trace one frame per line like getTraceAsString(), without call arguments, which can hold donor
+     * details that key-based redaction can't see.
+     *
+     * @since 4.21.0
+     */
+    private function traceWithoutArguments(Throwable $throwable): string
+    {
+        $lines = [];
+
+        foreach ($throwable->getTrace() as $index => $frame) {
+            $location = isset($frame['file']) ? "{$frame['file']}({$frame['line']})" : '[internal function]';
+            $function = ($frame['class'] ?? '') . ($frame['type'] ?? '') . ($frame['function'] ?? '');
+
+            $lines[] = "#$index $location: $function()";
+        }
+
+        $lines[] = '#' . count($lines) . ' {main}';
+
+        return implode("\n", $lines);
     }
 
     /**

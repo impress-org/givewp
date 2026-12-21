@@ -17,6 +17,7 @@ use Give\PaymentGateways\Stripe\Models\AccountDetail;
 final class GetStripeAccountsForMode
 {
     /**
+     * @since 4.21.0.1 Skip a key that cannot be decrypted.
      * @since 4.20.0
      *
      * @param string $mode "live" or "test"
@@ -39,7 +40,7 @@ final class GetStripeAccountsForMode
             }
 
             /* A manual account from the give-stripe add-on can hold keys for one mode only. */
-            if ('live' === $mode ? $account->liveSecretKey : $account->testSecretKey) {
+            if ($account->secretKey($mode)) {
                 $accounts[$slug] = $account;
             }
         }

@@ -197,6 +197,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Show message after the Core Settings Imported
 		 *
+		 * @since 4.21.0.1 Keep the current settings when the saved copy is missing.
 		 * @since 4.19.1 Escape output. Verify a nonce before reverting the imported settings.
 		 * @since 1.8.17
 		 */
@@ -234,7 +235,11 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 			} else {
 				if ( $undo ) {
 					$host_give_options = get_option( 'give_settings_old', array() );
-					update_option( 'give_settings', $host_give_options, false );
+
+					// Without the saved copy there is nothing to revert to, and saving it would empty the settings.
+					if ( is_array( $host_give_options ) && $host_give_options ) {
+						update_option( 'give_settings', $host_give_options, false );
+					}
 					$title = __( 'Successfully Reverted Settings Import', 'give' );
 				} else {
 					$title = __( 'Failed to Import', 'give' );

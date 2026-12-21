@@ -1,0 +1,37 @@
+@use '@givewp/css/Safe-Rem/functions' as *;
+
+.statusBadge {
+    --color: var(--givewp-shades-white);
+    --bg-color: var(--givewp-shades-black);
+
+    align-items: center;
+    background-color: var(--bg-color);
+    border-radius: 0.75rem;
+    color: var(--color);
+    display: inline-flex;
+    font-size: safe-rem(0.75);
+    font-weight: 600;
+    justify-content: center;
+    line-height: safe-rem(1.125);
+    padding: var(--givewp-spacing-1) var(--givewp-spacing-3);
+    text-transform: capitalize;
+    transform: translateY(0.075rem);
+    width: fit-content;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.statusBadge--active {
+    --bg-color: var(--givewp-green-100);
+    --color: var(--givewp-green-900);
+}
+
+.statusBadge--archived {
+    --bg-color: var(--givewp-grey-100);
+    --color: var(--givewp-grey-900);
+}
+
+.statusBadge--draft {
+    --bg-color: var(--givewp-orange-100);
+    --color: var(--givewp-orange-900);
+}

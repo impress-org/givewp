@@ -107,6 +107,7 @@ class Settings
     }
 
     /**
+     * @since 4.21.0.1 Replace a saved account with the same slug whose secret key cannot be decrypted.
      * @since 2.13.0
      * @throws StripeAccountAlreadyConnected
      * @throws DuplicateStripeAccountName|InvalidPropertyName
@@ -115,6 +116,14 @@ class Settings
     {
         $allAccounts = give_stripe_get_all_accounts();
         $accountSlug = $stripeAccount->accountSlug;
+
+        /* Connecting an account again is the way to replace a secret key that cannot be decrypted. */
+        if (
+            isset($allAccounts[$accountSlug])
+            && AccountDetailModel::fromArray($allAccounts[$accountSlug])->hasUnreadableSecretKey()
+        ) {
+            unset($allAccounts[$accountSlug]);
+        }
 
         if (!$this->isUniqueAccountName($stripeAccount->accountName, $allAccounts)) {
             throw new DuplicateStripeAccountName(esc_html__('Stripe account already exist with same name.', 'give'));

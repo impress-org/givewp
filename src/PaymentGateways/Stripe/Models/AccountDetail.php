@@ -3,6 +3,7 @@
 namespace Give\PaymentGateways\Stripe\Models;
 
 use Exception;
+use Give\Framework\Support\Encryption;
 use Give\Helpers\ArrayDataSet;
 use Give\PaymentGateways\Exceptions\InvalidPropertyName;
 use Give\PaymentGateways\Stripe\Traits\HasStripeStatementDescriptorText;
@@ -91,6 +92,31 @@ class AccountDetail
             'test_publishable_key' => $this->testPublishableKey,
             'statement_descriptor' => $this->statementDescriptor,
         ];
+    }
+
+    /**
+     * Returns the secret key for a mode, or an empty string when the stored key cannot be decrypted.
+     * The liveSecretKey and testSecretKey properties hold the key as stored.
+     *
+     * @since 4.21.0.1
+     *
+     * @param string $mode "live" or "test"
+     */
+    public function secretKey(string $mode): string
+    {
+        $key = 'live' === $mode ? $this->liveSecretKey : $this->testSecretKey;
+
+        return is_string($key) && !Encryption::isEncrypted($key) ? $key : '';
+    }
+
+    /**
+     * Whether a secret key of this account is stored encrypted but cannot be decrypted.
+     *
+     * @since 4.21.0.1
+     */
+    public function hasUnreadableSecretKey(): bool
+    {
+        return Encryption::isEncrypted($this->liveSecretKey) || Encryption::isEncrypted($this->testSecretKey);
     }
 
     /**

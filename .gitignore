@@ -9,6 +9,8 @@
 !/bin/replace-since-tags.php
 !/bin/write-changelog.sh
 !/bin/release-prep.sh
+!/bin/list-table-bundle-size.mjs
+!/bin/lib/
 !/bin/convert-changelog-format.js
 
 # Numerous always-ignore extensions
@@ -88,6 +90,10 @@ build
 # Playwright
 artifacts/
 playwright-report/
+
+# Local environment files, gateway sandbox credentials among them
+.env
+.env.e2e
 
 # Add-on release zips unpacked for e2e runs
 addons/

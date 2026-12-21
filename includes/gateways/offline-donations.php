@@ -129,6 +129,7 @@ function give_get_default_offline_donation_content() {
  *
  * Gets the default offline donation email content
  *
+ * @since 4.21.0 Add the give_default_offline_donation_email_content filter.
  * @since 2.14.0 Remove unnecessary sprintf
  *
  * @return string
@@ -150,7 +151,17 @@ function give_get_default_offline_donation_email_content() {
 	$default_text .= '<p>' . esc_html__( 'Thanks in advance!', 'give' ) . '</p>';
 	$default_text .= '<p>{sitename}</p>';
 
-	return apply_filters( 'give_default_offline_donation_content', $default_text );
+	/* The instructions filter ran here first, so it stays for sites that already use it to change the email. */
+	$default_text = apply_filters( 'give_default_offline_donation_content', $default_text );
+
+	/**
+	 * Filters the default offline donation email content, without changing the offline donation instructions.
+	 *
+	 * @since 4.21.0
+	 *
+	 * @param string $default_text
+	 */
+	return apply_filters( 'give_default_offline_donation_email_content', $default_text );
 }
 
 /**

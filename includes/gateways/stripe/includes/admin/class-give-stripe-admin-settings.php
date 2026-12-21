@@ -707,7 +707,7 @@ if ( ! class_exists( 'Give_Stripe_Admin_Settings' ) ) {
 							echo wp_kses_post( sprintf(
 								/* translators: 1. Documentation on webhook setup. */
 								__( 'See our <a href="%1$s" target="_blank">documentation</a> for more information.', 'give' ),
-								esc_url( 'https://docs.nexcess.com/software/give/setting-up-webhooks/' )
+								esc_url( 'https://docs.nexcess.com/software/give/setting-up-stripe-gateway/#webhooks' )
 							) );
 							?>
 						</p>

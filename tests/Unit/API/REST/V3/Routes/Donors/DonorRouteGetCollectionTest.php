@@ -656,6 +656,159 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchEmailWhenUserCannotViewDonors()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+
+        $this->assertCount(0, $this->searchDonors('zebra'));
+        $this->assertCount(0, $this->searchDonors('zebra.walker@example.com'));
+
+        $data = $this->searchDonors('A A');
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+        $this->assertEquals('', $data[0]['email']);
+    }
+
+    /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchEmailForSubscriber()
+    {
+        wp_set_current_user($this->factory()->user->create(['role' => 'subscriber']));
+
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+
+        $this->assertCount(0, $this->searchDonors('zebra'));
+    }
+
+    /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldMatchEmailWhenUserCanViewDonors()
+    {
+        wp_set_current_user($this->factory()->user->create(['role' => 'administrator']));
+
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'zebra.walker@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation();
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        $data = $this->searchDonors('zebra');
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+    }
+
+    /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldTreatPercentAndUnderscoreAsPlainCharacters()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation();
+        $donor2->name = 'B_%B';
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        foreach (['%', '_'] as $search) {
+            $data = $this->searchDonors($search);
+            $this->assertCount(1, $data, "Search: $search");
+            $this->assertEquals($donor2->id, $data[0]['id'], "Search: $search");
+        }
+
+        wp_set_current_user($this->factory()->user->create(['role' => 'administrator']));
+
+        foreach (['%', '_'] as $search) {
+            $data = $this->searchDonors($search);
+            $this->assertCount(1, $data, "Admin search: $search");
+            $this->assertEquals($donor2->id, $data[0]['id'], "Admin search: $search");
+        }
+    }
+
+    /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchRedactedAnonymousDonorsWhenUserCannotViewDonors()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation(0, true);
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        $this->assertCount(2, $this->searchDonors('', ['anonymousDonors' => 'redact']));
+        $this->assertCount(0, $this->searchDonors('B', ['anonymousDonors' => 'redact']));
+
+        $data = $this->searchDonors('A', ['anonymousDonors' => 'redact']);
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+
+        wp_set_current_user($this->factory()->user->create(['role' => 'administrator']));
+
+        $data = $this->searchDonors('B', ['anonymousDonors' => 'redact']);
+        $this->assertCount(1, $data);
+        $this->assertEquals(__('anonymous', 'give'), $data[0]['name']);
+    }
+
+    /**
+     * @since 4.21.0.2
+     *
+     * @throws Exception
+     */
+    public function testGetDonorsSearchShouldNotMatchRedactedAnonymousDonorsWhenOnlyWithDonationsIsFalse()
+    {
+        Donation::query()->delete();
+
+        $donor1 = $this->createDonor1WithDonation();
+        $donor1->email = 'donorone@example.com';
+        $donor1->save();
+        $donor2 = $this->createDonor2WithDonation(0, true);
+        $donor2->email = 'donortwo@example.com';
+        $donor2->save();
+
+        $params = ['anonymousDonors' => 'redact', 'onlyWithDonations' => false];
+
+        $ids = array_column($this->getDonors($params), 'id');
+        $this->assertContains($donor1->id, $ids);
+        $this->assertContains(0, $ids);
+        $this->assertCount(0, $this->searchDonors('B', $params));
+
+        $data = $this->searchDonors('A', $params);
+        $this->assertCount(1, $data);
+        $this->assertEquals($donor1->id, $data[0]['id']);
+    }
+
+    /**
      * @since 4.19.0.1
      *
      * @throws Exception
@@ -834,6 +987,7 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
     }
 
     /**
+     * @since 4.21.0 Add test-mode donations so MariaDB plans the campaign filter the same way on every run.
      * @since 4.14.0 Update createdAt comparison to expect string format instead of DateTime object
      * @since 4.0.0
      *
@@ -864,6 +1018,13 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         $donor1 = $this->createDonor1WithDonation($campaign1->id);
         $donor2 = $this->createDonor2WithDonation($campaign1->id);
         $donor3 = $this->createDonor3WithDonation($campaign2->id);
+
+        /*
+         * With only three donors, MariaDB can plan the campaign filter as a semi-join that drops a
+         * donor, so the test failed at random. Test-mode donations are left out of this live-mode
+         * list but give MariaDB enough rows to choose its usual plan.
+         */
+        $this->createTestModeDonations($campaign1->id, 20);
 
         $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE;
         $request = new WP_REST_Request(WP_REST_Server::READABLE, $route);
@@ -1110,5 +1271,42 @@ class DonorRouteGetCollectionTest extends RestApiTestCase
         }
 
         return Donor::find($donor3->id);
+    }
+
+    /**
+     * @since 4.21.0.2
+     */
+    private function searchDonors(string $search, array $params = []): array
+    {
+        return $this->getDonors(array_merge($search === '' ? [] : ['search' => $search], $params));
+    }
+
+    /**
+     * @since 4.21.0.2
+     */
+    private function getDonors(array $params): array
+    {
+        $route = '/' . DonorRoute::NAMESPACE . '/' . DonorRoute::BASE;
+        $request = new WP_REST_Request(WP_REST_Server::READABLE, $route);
+        $request->set_query_params($params);
+
+        $response = $this->dispatchRequest($request);
+        $this->assertEquals(200, $response->get_status());
+
+        return $response->get_data();
+    }
+
+    /**
+     * @since 4.21.0
+     */
+    private function createTestModeDonations(int $campaignId, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            Donation::factory()->create([
+                'campaignId' => $campaignId,
+                'mode' => DonationMode::TEST(),
+                'status' => DonationStatus::COMPLETE(),
+            ]);
+        }
     }
 }
