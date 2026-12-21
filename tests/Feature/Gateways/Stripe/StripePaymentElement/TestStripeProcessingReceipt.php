@@ -181,22 +181,24 @@ class TestStripeProcessingReceipt extends TestCase
 
     /**
      * @test
+     *
+     * @dataProvider statusesSavedJustBeforeTheRelease
      */
-    public function aDonationFailedJustBeforeTheReleaseGetsNoReceipt(): void
+    public function aStatusSavedJustBeforeTheReleaseDecidesTheReceipt(string $status, int $receipts): void
     {
         $donation = $this->createProcessingDonation();
         $hold = new HoldProcessingReceipt();
         $mock = $this->createMock(HoldProcessingReceipt::class);
         $mock->method('isHeld')->willReturnCallback([$hold, 'isHeld']);
         $failed = false;
-        $mock->method('release')->willReturnCallback(function (int $id) use ($hold, $donation, &$failed) {
+        $mock->method('release')->willReturnCallback(function (int $id) use ($hold, $donation, $status, &$failed) {
             if ($failed) {
                 return false;
             }
 
             $failed = true;
             $failedDonation = Donation::find($donation->id);
-            $failedDonation->status = DonationStatus::FAILED();
+            $failedDonation->status = new DonationStatus($status);
             $failedDonation->save();
 
             return $hold->release($id);
@@ -205,7 +207,15 @@ class TestStripeProcessingReceipt extends TestCase
 
         $this->getAction(['status' => 'succeeded'])(Donation::find($donation->id));
 
-        self::assertSame(0, $this->countProcessingReceipts());
+        self::assertSame($receipts, $this->countProcessingReceipts());
+    }
+
+    public function statusesSavedJustBeforeTheRelease(): array
+    {
+        return [
+            'failed sends nothing' => [DonationStatus::FAILED, 0],
+            'complete still sends one' => [DonationStatus::COMPLETE, 1],
+        ];
     }
 
     /**
