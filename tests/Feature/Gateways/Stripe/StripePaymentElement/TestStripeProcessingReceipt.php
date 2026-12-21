@@ -251,7 +251,7 @@ class TestStripeProcessingReceipt extends TestCase
     {
         $donation = $this->createProcessingDonation();
 
-        give(HoldProcessingReceipt::class)->onStatusChange(['id' => $donation->id]);
+        give(SendHeldProcessingReceipt::class)->onStatusChange(['id' => $donation->id]);
 
         self::assertTrue((new HoldProcessingReceipt())->isHeld($donation->id));
     }

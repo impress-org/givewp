@@ -6,6 +6,7 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\Sen
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Exceptions\RetryableEventFetchException;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
 use Stripe\Event;
+use Stripe\Exception\ApiErrorException;
 
 /**
  * Handles `payment_intent.processing` and `payment_intent.requires_action`.

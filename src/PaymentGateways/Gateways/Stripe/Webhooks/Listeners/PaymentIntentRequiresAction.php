@@ -3,6 +3,7 @@
 namespace Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners;
 
 use Give\Donations\Models\Donation;
+use Give\PaymentGateways\Gateways\Stripe\Actions\PaymentIntentMatchesDonation;
 use Give\PaymentGateways\Gateways\Stripe\Actions\RecordMicrodepositVerification;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
 use Stripe\Event;
@@ -24,6 +25,7 @@ use Stripe\PaymentIntent;
 class PaymentIntentRequiresAction extends StripeEventListener
 {
     /**
+     * @since TBD Use the shared PaymentIntent and donation amount check.
      * @since 4.19.2
      *
      * @return void
@@ -45,27 +47,10 @@ class PaymentIntentRequiresAction extends StripeEventListener
 
         $donation = $this->getDonation($event);
 
-        if ( ! $donation || ! $this->matchesDonationAmount($paymentIntent, $donation)) {
+        if ( ! $donation || ! give(PaymentIntentMatchesDonation::class)($paymentIntent, $donation)) {
             return;
         }
 
         give(RecordMicrodepositVerification::class)($donation, $hostedVerificationUrl);
-    }
-
-    /**
-     * The gateways create the PaymentIntent from the donation amount, so any difference means the
-     * PaymentIntent is not the one this donation was charged with.
-     *
-     * @since 4.19.2
-     *
-     * @param PaymentIntent $paymentIntent The PaymentIntent from the Stripe event.
-     * @param Donation      $donation      The donation linked to the PaymentIntent ID.
-     *
-     * @return bool Whether the PaymentIntent amount and currency equal the donation's.
-     */
-    private function matchesDonationAmount(PaymentIntent $paymentIntent, Donation $donation): bool
-    {
-        return (int)$paymentIntent->amount === (int)$donation->amount->formatToMinorAmount()
-            && strtoupper((string)$paymentIntent->currency) === $donation->amount->getCurrency()->getCode();
     }
 }

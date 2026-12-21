@@ -4,8 +4,10 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actio
 
 use DateTime;
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Email\Notifications\DonationProcessingReceipt;
 use Give\Log\Log;
+use Give\PaymentGateways\Gateways\Stripe\Actions\PaymentIntentMatchesDonation;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\StripeWebhookListenerRepository;
 use Stripe\Exception\ApiErrorException;
 use Stripe\HttpClient\CurlClient;
@@ -64,13 +66,34 @@ class SendHeldProcessingReceipt
         if (
             !$current
             || !$current->status->isProcessing()
-            || !$this->matchesDonationAmount($paymentIntent, $current)
+            || !give(PaymentIntentMatchesDonation::class)($paymentIntent, $current)
             || !$hold->release($current->id)
         ) {
             return;
         }
 
-        DonationProcessingReceipt::get_instance()->sendHeldReceipt($current->id);
+        DonationProcessingReceipt::get_instance()->sendHeldReceipt($current);
+    }
+
+    /**
+     * The hold ends when the donation leaves Processing. A completed donation still gets the receipt,
+     * so a success webhook that beats the donor's return does not swallow it.
+     *
+     * The parameters have no types: Give lets a URL trigger this hook.
+     *
+     * @since TBD
+     */
+    public function onStatusChange($donationId, $newStatus = '', $oldStatus = ''): void
+    {
+        if ($oldStatus !== DonationStatus::PROCESSING || !give(HoldProcessingReceipt::class)->release((int)$donationId)) {
+            return;
+        }
+
+        $donation = Donation::find((int)$donationId);
+
+        if ($newStatus === DonationStatus::COMPLETE && $donation) {
+            DonationProcessingReceipt::get_instance()->sendHeldReceipt($donation);
+        }
     }
 
     /**
@@ -104,18 +127,6 @@ class SendHeldProcessingReceipt
             && $donation->gatewayTransactionId
             && $donation->status->isProcessing()
             && $hold->isHeld($donation->id);
-    }
-
-    /**
-     * The gateway creates the PaymentIntent from the donation amount, so any difference means the
-     * PaymentIntent is not the one this donation was charged with.
-     *
-     * @since TBD
-     */
-    private function matchesDonationAmount(PaymentIntent $paymentIntent, Donation $donation): bool
-    {
-        return (int)$paymentIntent->amount === (int)$donation->amount->formatToMinorAmount()
-            && strtoupper((string)$paymentIntent->currency) === $donation->amount->getCurrency()->getCode();
     }
 
     /**

@@ -3,8 +3,6 @@
 namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions;
 
 use Give\Donations\Models\Donation;
-use Give\Donations\ValueObjects\DonationStatus;
-use Give\Email\Notifications\DonationProcessingReceipt;
 use Give\Framework\Database\DB;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
 
@@ -30,25 +28,6 @@ class HoldProcessingReceipt
     {
         if ($donation->gatewayId === StripePaymentElementGateway::id()) {
             give_update_meta($donation->id, self::META_KEY, '1');
-        }
-    }
-
-    /**
-     * The hold ends when the donation leaves Processing. A completed donation still gets the receipt,
-     * so a success webhook that beats the donor's return does not swallow it.
-     *
-     * The parameters have no types: Give lets a URL trigger this hook.
-     *
-     * @since TBD
-     */
-    public function onStatusChange($donationId, $newStatus = '', $oldStatus = ''): void
-    {
-        if ($oldStatus !== DonationStatus::PROCESSING || !$this->release((int)$donationId)) {
-            return;
-        }
-
-        if ($newStatus === DonationStatus::COMPLETE) {
-            DonationProcessingReceipt::get_instance()->sendHeldReceipt((int)$donationId);
         }
     }
 

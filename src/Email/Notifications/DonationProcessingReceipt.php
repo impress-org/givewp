@@ -86,31 +86,25 @@ class DonationProcessingReceipt extends Give_Email_Notification
                 return;
             }
 
-            $this->sendReceipt($donation->id);
+            $this->sendReceipt($donation);
         }
     }
 
     /**
      * @since TBD
      */
-    public function sendHeldReceipt(int $donationId)
+    public function sendHeldReceipt(Donation $donation)
     {
         if ('disabled' != $this->get_notification_status()) {
-            $this->sendReceipt($donationId);
+            $this->sendReceipt($donation);
         }
     }
 
     /**
      * @since TBD
      */
-    private function sendReceipt(int $donationId)
+    private function sendReceipt(Donation $donation)
     {
-        $donation = Donation::find($donationId);
-
-        if ( ! $donation) {
-            return;
-        }
-
         $this->recipient_email = $donation->email;
 
         $this->send_email_notification(

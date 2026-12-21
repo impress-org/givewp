@@ -16,6 +16,8 @@ use Give\PaymentGateways\Gateways\Stripe\Actions\AddExtraMetadataToPaymentIntent
 use Give\PaymentGateways\Gateways\Stripe\LegacyStripeAdapter;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\AddStripeAttributesToNewForms;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\EnqueueStripeFormBuilderScripts;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\HoldProcessingReceipt;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\SendHeldProcessingReceipt;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\UpdateStripeFormBuilderSettingsMeta;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\ChargeRefunded;
@@ -27,10 +29,8 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Li
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\InvoicePaymentSucceeded;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentPaymentFailed;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentSucceeded;
-use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentRequiresAction;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentInProgress;
-use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\HoldProcessingReceipt;
-use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\SendHeldProcessingReceipt;
+use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentRequiresAction;
 use Give\PaymentGateways\Gateways\TestGateway\TestGateway;
 use Give\PaymentGateways\Gateways\TestOffsiteGateway\TestOffsiteGateway;
 use Give\ServiceProviders\ServiceProvider as ServiceProviderInterface;
@@ -124,7 +124,7 @@ class ServiceProvider implements ServiceProviderInterface
 
         // The processing receipt waits until Stripe accepts the payment.
         Hooks::addAction('givewp_donate_controller_donation_created', HoldProcessingReceipt::class, '__invoke', 10, 2);
-        Hooks::addAction('give_update_payment_status', HoldProcessingReceipt::class, 'onStatusChange', 10, 3);
+        Hooks::addAction('give_update_payment_status', SendHeldProcessingReceipt::class, 'onStatusChange', 10, 3);
         Hooks::addAction('givewp_donation_confirmation_receipt_showing', SendHeldProcessingReceipt::class, 'onDonorReturn');
         Hooks::addAction('give_stripe_event_payment_intent.processing', PaymentIntentInProgress::class);
         Hooks::addAction('give_stripe_event_payment_intent.requires_action', PaymentIntentInProgress::class);
