@@ -7,6 +7,7 @@ use Give\DonationForms\DataTransferObjects\DonateControllerData;
 use Give\DonationForms\Models\DonationForm;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\Support\ValueObjects\Money;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\HoldProcessingReceipt;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\SendHeldProcessingReceipt;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
@@ -117,6 +118,28 @@ class TestStripeProcessingReceipt extends TestCase
             'declined' => [['status' => 'requires_payment_method']],
             'redirect' => [['status' => 'requires_action', 'next_action' => ['type' => 'redirect_to_url']]],
             'canceled' => [['status' => 'canceled']],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider differentAmounts
+     */
+    public function aPaymentIntentWithAnotherAmountOrCurrencyKeepsTheReceiptHeld(array $intent): void
+    {
+        $donation = $this->createProcessingDonation();
+
+        $this->getAction(array_merge(['status' => 'succeeded'], $intent))($donation);
+
+        self::assertSame(0, $this->countProcessingReceipts());
+        self::assertTrue(give(HoldProcessingReceipt::class)->isHeld($donation->id));
+    }
+
+    public function differentAmounts(): array
+    {
+        return [
+            'another amount' => [['amount' => 500]],
+            'another currency' => [['currency' => 'eur']],
         ];
     }
 
@@ -273,6 +296,7 @@ class TestStripeProcessingReceipt extends TestCase
             'gatewayId' => $gatewayId ?? StripePaymentElementGateway::id(),
             'status' => DonationStatus::PENDING(),
             'gatewayTransactionId' => 'pi_test',
+            'amount' => new Money(1000, 'USD'),
         ]);
 
         (new HoldProcessingReceipt())(null, $donation);
@@ -295,7 +319,10 @@ class TestStripeProcessingReceipt extends TestCase
             ->onlyMethods(['retrievePaymentIntent'])
             ->getMock();
         $action->method('retrievePaymentIntent')
-            ->willReturn(PaymentIntent::constructFrom(array_merge(['id' => 'pi_test'], $intent)));
+            ->willReturn(PaymentIntent::constructFrom(array_merge(
+                ['id' => 'pi_test', 'amount' => 1000, 'currency' => 'usd'],
+                $intent
+            )));
 
         return $action;
     }

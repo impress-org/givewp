@@ -48,7 +48,13 @@ class SendHeldProcessingReceipt
     {
         $hold = give(HoldProcessingReceipt::class);
 
-        if (!$this->isWaiting($donation, $hold) || !$this->isAccepted($this->retrievePaymentIntent($donation))) {
+        if (!$this->isWaiting($donation, $hold)) {
+            return;
+        }
+
+        $paymentIntent = $this->retrievePaymentIntent($donation);
+
+        if (!$this->isAccepted($paymentIntent) || !$this->matchesDonationAmount($paymentIntent, $donation)) {
             return;
         }
 
@@ -93,6 +99,18 @@ class SendHeldProcessingReceipt
             && $donation->gatewayTransactionId
             && $donation->status->isProcessing()
             && $hold->isHeld($donation->id);
+    }
+
+    /**
+     * The gateway creates the PaymentIntent from the donation amount, so any difference means the
+     * PaymentIntent is not the one this donation was charged with.
+     *
+     * @since TBD
+     */
+    private function matchesDonationAmount(PaymentIntent $paymentIntent, Donation $donation): bool
+    {
+        return (int)$paymentIntent->amount === (int)$donation->amount->formatToMinorAmount()
+            && strtoupper((string)$paymentIntent->currency) === $donation->amount->getCurrency()->getCode();
     }
 
     /**
