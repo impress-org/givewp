@@ -457,7 +457,7 @@ The shared workflow has these jobs. They show in GiveWP as `plugin-check / Plugi
 - **Plugin Check start** posts the "in progress" comment.
 - **Plugin Check plan** decides whether the target branch has to be built too.
 - **Plugin Check run (head)** and **(base)** build the pull request and its target branch, in
-  parallel, and run the action on each. They have a read-only token, because they run a third-party
+  parallel (**base** is skipped when saved results are reused), and run the action on each. They have a read-only token, because they run a third-party
   action. The action also tries to post its own comment, and with this token that fails (the log
   shows "Failed to post PR comment"), so the only comment is the shared workflow's.
 - **Plugin Check** (the check to watch) compares the two results and replaces the comment with the
@@ -480,8 +480,8 @@ takes changes through pull requests, so a committed file needed a pull request o
 current, and when it fell behind, pull requests were blamed for findings that were already on
 `develop`. Without it:
 
-- A **pull request** is compared with the real results of its target branch. That costs a second
-  build and check.
+- A **pull request** is compared with the real results of its target branch. It reuses the results
+  saved when that commit was pushed. When there are none, it builds and checks the target branch too.
 - A **push** to `develop` or `master` has nothing to compare with, so it passes with a warning.
   Errors that two pull requests only add together are not caught, and later pull requests treat them
   as already there.
@@ -495,14 +495,15 @@ There is no switch to accept new errors. Fix them, or, when a finding is a false
 
 **Running it by hand.** In the Actions tab, pick "Plugin Check", then "Run workflow". `Branch to
 check` is what gets built and checked. `Branch to compare with` is built and checked
-too. There is no pull request, so no comment is written. The result is in
+too, unless it still has a `.plugin-check-baseline.json`, as an older branch may. Then its saved
+counts are used and it is not built. There is no pull request, so no comment is written. The result is in
 the run's summary page and in the `plugin-check-report` artifact, and the run fails by the same rule
 as a pull request. From the terminal:
 `gh workflow run plugin-check.yml -f head-ref=my-branch -f base-ref=develop`.
 
 **Plugin Check version.** The action always installs the latest Plugin Check, so a new release can
-add rules and raise counts with no code change. A pull request checks both branches with the same
-release, so new rules do not fail it.
+add rules and raise counts with no code change. The two branches install it separately, so a release
+that lands between them can fail a pull request on a new rule. Run the check again.
 
 Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
 any error, without comparing.
