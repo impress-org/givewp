@@ -393,7 +393,7 @@ class GiveWPDonationForm extends HTMLElement {
      *
      * @since TBD
      */
-    forwardPaymentResult(params: URLSearchParams, url: URL) {
+    forwardPaymentResult(params: URLSearchParams, url: URL): void {
         if (!params.has('payment_intent')) {
             return;
         }

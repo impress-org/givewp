@@ -1,4 +1,13 @@
-import {Element, Field, Gateway, Group, ReceiptDetail, Section as SectionType, SelectOption, ReceiptOutcome} from '@givewp/forms/types';
+import {
+    Element,
+    Field,
+    Gateway,
+    Group,
+    ReceiptDetail,
+    Section as SectionType,
+    SelectOption,
+    ReceiptOutcome,
+} from '@givewp/forms/types';
 import {FieldErrors, UseFormRegisterReturn} from 'react-hook-form';
 import {FC, FormHTMLAttributes, ReactNode} from 'react';
 
