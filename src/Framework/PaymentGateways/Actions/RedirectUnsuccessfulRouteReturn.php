@@ -13,6 +13,8 @@ use Give\Framework\PaymentGateways\PaymentGateway;
 class RedirectUnsuccessfulRouteReturn
 {
     /**
+     * Only a signed route tells us reliably which donation the donor is returning from.
+     *
      * @since TBD
      *
      * @param mixed $response What the gateway's route method returned.
@@ -21,7 +23,7 @@ class RedirectUnsuccessfulRouteReturn
      */
     public function __invoke($response, PaymentGateway $gateway, GatewayRouteData $data)
     {
-        if (!$response instanceof RedirectResponse || !$this->isSignedRoute($gateway, $data)) {
+        if (!$response instanceof RedirectResponse || !$gateway->isSecureRouteMethod($data->gatewayMethod)) {
             return $response;
         }
 
@@ -38,16 +40,6 @@ class RedirectUnsuccessfulRouteReturn
         }
 
         return new RedirectResponse($this->filterUrl($failurePageUrl, $donation, $response));
-    }
-
-    /**
-     * Only a signed route tells us reliably which donation the donor is returning from.
-     *
-     * @since TBD
-     */
-    private function isSignedRoute(PaymentGateway $gateway, GatewayRouteData $data): bool
-    {
-        return in_array($data->gatewayMethod, $gateway->secureRouteMethods, true);
     }
 
     /**
