@@ -306,7 +306,7 @@ class GenerateConfirmationPageReceipt
      */
     private function fillSettings(DonationReceipt $receipt)
     {
-        $unsuccessfulContent = (new GetUnsuccessfulReceiptContent())($receipt->donation->status);
+        $unsuccessfulContent = (new GetUnsuccessfulReceiptContent())($receipt->donation);
         $content = $unsuccessfulContent ?? $this->getSuccessfulContent($receipt);
 
         $receipt->settings->addSetting('heading', $content['heading']);

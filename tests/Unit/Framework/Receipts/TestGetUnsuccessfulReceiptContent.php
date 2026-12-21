@@ -2,15 +2,32 @@
 
 namespace Give\Framework\Receipts;
 
+use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\VerifiedFailedReturns;
 use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\Tests\TestCase;
+use Give\Tests\TestTraits\RefreshDatabase;
 
 /**
  * @since TBD
  */
 class TestGetUnsuccessfulReceiptContent extends TestCase
 {
+    use RefreshDatabase;
+
+    /**
+     * Verified failures live as long as a request; donation ids come back after a rollback.
+     *
+     * @since TBD
+     */
+    public function tearDown(): void
+    {
+        give()->singleton(VerifiedFailedReturns::class);
+
+        parent::tearDown();
+    }
+
     /**
      * @since TBD
      *
@@ -18,7 +35,7 @@ class TestGetUnsuccessfulReceiptContent extends TestCase
      */
     public function testShouldDescribeAnUnsuccessfulDonation(DonationStatus $status, string $outcome, string $heading)
     {
-        $content = (new GetUnsuccessfulReceiptContent())($status);
+        $content = (new GetUnsuccessfulReceiptContent())($this->createDonation($status));
 
         $this->assertSame($outcome, $content['outcome']);
         $this->assertSame($heading, $content['heading']);
@@ -45,7 +62,7 @@ class TestGetUnsuccessfulReceiptContent extends TestCase
      */
     public function testShouldReturnNothingForOtherDonations(DonationStatus $status)
     {
-        $this->assertNull((new GetUnsuccessfulReceiptContent())($status));
+        $this->assertNull((new GetUnsuccessfulReceiptContent())($this->createDonation($status)));
     }
 
     /**
@@ -59,5 +76,30 @@ class TestGetUnsuccessfulReceiptContent extends TestCase
             'complete' => [DonationStatus::COMPLETE()],
             'refunded' => [DonationStatus::REFUNDED()],
         ];
+    }
+
+    /**
+     * A failure the provider confirmed cannot turn a paid donation into a failed receipt.
+     *
+     * @since TBD
+     */
+    public function testShouldShowAVerifiedFailureOnlyWhileTheDonationIsUnpaid()
+    {
+        foreach ([[DonationStatus::PROCESSING(), 'failed'], [DonationStatus::COMPLETE(), null]] as [$status, $outcome]) {
+            $donation = $this->createDonation($status);
+            give(VerifiedFailedReturns::class)->add($donation->id);
+
+            $content = (new GetUnsuccessfulReceiptContent())($donation);
+
+            $this->assertSame($outcome, $content['outcome'] ?? null);
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    private function createDonation(DonationStatus $status): Donation
+    {
+        return Donation::factory()->create(['status' => $status]);
     }
 }

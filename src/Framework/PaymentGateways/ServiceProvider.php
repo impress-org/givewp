@@ -42,6 +42,7 @@ class ServiceProvider implements ServiceProviderInterface
      */
     private function registerUnsuccessfulReturnHandler()
     {
+        give()->singleton(VerifiedFailedReturns::class);
         Hooks::addAction('template_redirect', HandleUnsuccessfulReturn::class, '__invoke', 1);
     }
 

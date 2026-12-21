@@ -11,6 +11,9 @@ use Give\Framework\PaymentGateways\Actions\GetPublishedFailurePageUrl;
 use Give\Framework\PaymentGateways\Actions\HandleUnsuccessfulReturn;
 use Give\Framework\PaymentGateways\Actions\RedirectUnsuccessfulRouteReturn;
 use Give\Framework\PaymentGateways\DataTransferObjects\GatewayRouteData;
+use Give\Framework\PaymentGateways\SubscriptionModule;
+use Give\Framework\PaymentGateways\VerifiedFailedReturns;
+use Give\Framework\Receipts\Actions\GetUnsuccessfulReceiptContent;
 use Give\PaymentGateways\Gateways\PayPalStandard\PayPalStandard;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
@@ -45,6 +48,8 @@ class TestGatewayReturns extends TestCase
     public function tearDown(): void
     {
         give()->gateways->unregisterGateway(FakeReturnVerifiableGateway::id());
+        // Verified failures live as long as a request; donation ids come back after a rollback.
+        give()->singleton(VerifiedFailedReturns::class);
 
         parent::tearDown();
     }
@@ -122,26 +127,22 @@ class TestGatewayReturns extends TestCase
     }
 
     /**
-     * The receipt of an embed would still read as a success if the failure could not be saved.
+     * The embed stays on the receipt, which would still read as a success if the failure could not be saved.
      *
      * @since TBD
      */
-    public function testShouldLeaveAnEmbedForTheFailurePageWhenTheFailureCannotBeSaved()
+    public function testShouldShowTheFailureInAnEmbedEvenWhenItCannotBeSaved()
     {
-        $failurePageUrl = $this->publishFailurePage();
         $donation = $this->createReturnedDonation(DonationStatus::PROCESSING());
         $_GET = ['fake-donation' => $donation->id, 'givewp-external-embed' => '1'];
         add_action('givewp_donation_updating', static function () {
             throw new Exception('The database is down.');
         });
-        // Stops before the redirect ends the test run.
-        add_filter('wp_redirect', static function (string $url) {
-            throw new Exception($url);
-        });
-
-        $this->expectExceptionMessage($failurePageUrl);
 
         (new HandleUnsuccessfulReturn())();
+
+        $content = (new GetUnsuccessfulReceiptContent())(Donation::find($donation->id));
+        $this->assertSame('failed', $content['outcome']);
     }
 
     /**
@@ -198,6 +199,31 @@ class TestGatewayReturns extends TestCase
 
         $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::PENDING()));
         $this->assertSame(self::GATEWAY_URL, $this->redirectTargetFor(DonationStatus::COMPLETE()));
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldSendASignedSubscriptionReturnToTheFailurePage()
+    {
+        $failurePageUrl = $this->publishFailurePage();
+        $subscriptionModule = $this->createMock(SubscriptionModule::class);
+        $subscriptionModule->routeMethods = [];
+        $subscriptionModule->secureRouteMethods = ['handleCanceledSubscriptionReturn'];
+        $routeData = new GatewayRouteData();
+        $routeData->gatewayMethod = 'handleCanceledSubscriptionReturn';
+        $routeData->routeSignatureId = $this->createDonation(
+            DonationStatus::CANCELLED(),
+            ['gatewayId' => PayPalStandard::id()]
+        )->id;
+
+        $response = (new RedirectUnsuccessfulRouteReturn())(
+            new RedirectResponse(self::GATEWAY_URL),
+            new PayPalStandard($subscriptionModule),
+            $routeData
+        );
+
+        $this->assertSame($failurePageUrl, $response->getTargetUrl());
     }
 
     /**

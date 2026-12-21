@@ -2,7 +2,9 @@
 
 namespace Give\Framework\Receipts\Actions;
 
+use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\VerifiedFailedReturns;
 
 /**
  * @since TBD
@@ -17,8 +19,10 @@ class GetUnsuccessfulReceiptContent
      *
      * @return array{outcome: string, badge: string, heading: string, description: string}|null
      */
-    public function __invoke(DonationStatus $status): ?array
+    public function __invoke(Donation $donation): ?array
     {
+        $status = $this->getShownStatus($donation);
+
         if ($status->isFailed()) {
             return [
                 'outcome' => 'failed',
@@ -38,5 +42,16 @@ class GetUnsuccessfulReceiptContent
         }
 
         return null;
+    }
+
+    /**
+     * @since TBD
+     */
+    private function getShownStatus(Donation $donation): DonationStatus
+    {
+        $status = $donation->status;
+        $isUnpaid = $status->isPending() || $status->isProcessing();
+
+        return $isUnpaid && give(VerifiedFailedReturns::class)->has($donation->id) ? DonationStatus::FAILED() : $status;
     }
 }

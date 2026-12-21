@@ -37,7 +37,7 @@ $option = static function ($name) {
 };
 
 $donation = Donation::find((int)$donationId);
-$unsuccessfulContent = $donation ? (new GetUnsuccessfulReceiptContent())($donation->status) : null;
+$unsuccessfulContent = $donation ? (new GetUnsuccessfulReceiptContent())($donation) : null;
 
 $sharingInstructions = $option('sharing_instructions');
 

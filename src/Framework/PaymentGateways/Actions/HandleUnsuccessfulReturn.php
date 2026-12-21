@@ -3,6 +3,7 @@
 namespace Give\Framework\PaymentGateways\Actions;
 
 use Give\Donations\Models\Donation;
+use Give\Framework\PaymentGateways\VerifiedFailedReturns;
 use Give\Log\Log;
 use Throwable;
 
@@ -30,10 +31,11 @@ class HandleUnsuccessfulReturn
             return;
         }
 
-        $isSaved = $this->failDonation($donation);
+        $this->failDonation($donation);
+        give(VerifiedFailedReturns::class)->add($donation->id);
 
-        // Inside an external embed, stay on the receipt, but only if it can say the donation failed.
-        if (empty($queryParams['givewp-external-embed']) || !$isSaved) {
+        // Inside an external embed, stay on the receipt: it now says the donation failed.
+        if (empty($queryParams['givewp-external-embed'])) {
             (new RedirectDonorToFailurePage())();
         }
     }
@@ -41,21 +43,17 @@ class HandleUnsuccessfulReturn
     /**
      * @since TBD
      */
-    private function failDonation(Donation $donation): bool
+    private function failDonation(Donation $donation): void
     {
         try {
             // Also runs for a failed donation, so a still active subscription is moved to pending.
             (new FailPaymentAttempt())($donation->id);
-
-            return true;
         } catch (Throwable $exception) {
             // The payment did fail, so the donor still goes to the Failure Page.
             Log::error('Gateway return: could not mark the donation as failed', [
                 'donation' => $donation->id,
                 'exception' => $exception->getMessage(),
             ]);
-
-            return false;
         }
     }
 }

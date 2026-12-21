@@ -29,7 +29,7 @@ $options = FormTemplateUtils::getOptions();
 $sequoiaTemplate = Give()->templates->getTemplate();
 $receipt = $sequoiaTemplate->getReceiptDetails($donation->ID);
 $donationModel = Donation::find((int)$donation->ID);
-$unsuccessfulContent = $donationModel ? (new GetUnsuccessfulReceiptContent())($donationModel->status) : null;
+$unsuccessfulContent = $donationModel ? (new GetUnsuccessfulReceiptContent())($donationModel) : null;
 
 /* @var LineItem|null $pdfReceiptDownloadLinkDetailItem */
 $pdfReceiptLinkDetailItem = null;
