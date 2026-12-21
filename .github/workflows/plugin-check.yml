@@ -12,7 +12,7 @@ name: Plugin Check
 on:
     pull_request:
     push:
-        branches: [ develop, master ]
+        branches: [ develop, master, test/plugin-check-cache-base ]
     # A manual run: the branch to check, and the branch it is compared with. There is
     # no pull request to comment on, so the result is in the run's summary.
     workflow_dispatch:
