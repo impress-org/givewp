@@ -14,8 +14,11 @@ use Give\Log\Log;
 class ChangeDonationExclusively
 {
     private const LOCK_TIMEOUT_IN_SECONDS = 5;
+    private const LOCK_HELD_ELSEWHERE = '0';
 
     /**
+     * For a failure: whichever request holds the donation is already saving its outcome.
+     *
      * Webhooks and the donor's return often arrive together; without this, both send the
      * "Failed Donation" email.
      *
@@ -23,11 +26,38 @@ class ChangeDonationExclusively
      *
      * @throws Exception
      */
-    public function __invoke(int $donationId, callable $change): void
+    public function unlessBusy(int $donationId, callable $change): void
+    {
+        $lockName = $this->getLockName($donationId);
+
+        if ($this->acquire($lockName) === self::LOCK_HELD_ELSEWHERE) {
+            return;
+        }
+
+        $this->changeAndRelease($donationId, $lockName, $change);
+    }
+
+    /**
+     * For a success: it must never be lost, so it is saved even if the wait for the donation times out.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function evenIfBusy(int $donationId, callable $change): void
     {
         $lockName = $this->getLockName($donationId);
         $this->acquire($lockName);
+        $this->changeAndRelease($donationId, $lockName, $change);
+    }
 
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    private function changeAndRelease(int $donationId, string $lockName, callable $change): void
+    {
         try {
             // Read inside the lock: the other request may have saved while this one waited.
             $donation = Donation::find($donationId);
@@ -51,18 +81,19 @@ class ChangeDonationExclusively
     }
 
     /**
-     * A change is never skipped for lack of a lock: the fresh read prevents nearly every double
-     * change, and an unfailed donation would be worse.
+     * A failing lock query returns null, so a database without locks still gets every change.
      *
      * @since TBD
      */
-    private function acquire(string $lockName): void
+    private function acquire(string $lockName): ?string
     {
         $result = $this->runLockQuery(DB::prepare('SELECT GET_LOCK(%s, %d)', $lockName, self::LOCK_TIMEOUT_IN_SECONDS));
 
         if ($result !== '1') {
             Log::warning('Donation lock not acquired', ['lock' => $lockName]);
         }
+
+        return $result;
     }
 
     /**

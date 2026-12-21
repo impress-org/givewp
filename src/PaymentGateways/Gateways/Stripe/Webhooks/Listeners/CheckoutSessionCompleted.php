@@ -2,7 +2,9 @@
 
 namespace Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners;
 
+use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
 use Stripe\Checkout\Session;
 use Stripe\Event;
@@ -14,6 +16,7 @@ class CheckoutSessionCompleted extends StripeEventListener
 {
 
     /**
+     * @since TBD Take turns with other changes to the donation.
      * @since 2.21.0
      *
      * @inerhitDoc
@@ -27,15 +30,30 @@ class CheckoutSessionCompleted extends StripeEventListener
 
         /* @var Session $checkoutSession */
         $checkoutSession = $event->data->object;
-        $donation = $this->getDonation($event);
+        $donationId = $this->getDonation($event)->id;
 
-        if (!$donation->status->isComplete()) {
-            $donation->status = DonationStatus::COMPLETE();
-            $donation->gatewayTransactionId = $checkoutSession->payment_intent;
-            $donation->save();
+        (new ChangeDonationExclusively())->evenIfBusy(
+            $donationId,
+            function (Donation $donation) use ($checkoutSession) {
+                $this->completeDonation($donation, $checkoutSession->payment_intent);
+            }
+        );
+
+        $this->addSupportForLegacyActionHook($donationId, $event);
+    }
+
+    /**
+     * @since TBD
+     */
+    private function completeDonation(Donation $donation, string $paymentIntentId): void
+    {
+        if ($donation->status->isComplete()) {
+            return;
         }
 
-        $this->addSupportForLegacyActionHook($donation->id, $event);
+        $donation->status = DonationStatus::COMPLETE();
+        $donation->gatewayTransactionId = $paymentIntentId;
+        $donation->save();
     }
 
     /**

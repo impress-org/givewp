@@ -5,6 +5,7 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webho
 use Give\Donations\Models\Donation;
 use Give\Donations\Models\DonationNote;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
 use Give\Framework\Exceptions\Primitives\Exception;
 use Give\Framework\PaymentGateways\Webhooks\EventHandlers\Actions\UpdateSubscriptionStatus;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\UpdateStripeInvoiceMetaData;
@@ -117,6 +118,7 @@ class InvoicePaymentSucceeded
     }
 
     /**
+     * @since TBD Take turns with other changes to the donation.
      * @since 4.20.0 Set a pending subscription to active once its first donation is complete.
      * @since 3.0.0
      *
@@ -126,15 +128,9 @@ class InvoicePaymentSucceeded
     {
         // update initial donation
         // TODO: the payment_intent.succeeded event has this same logic
-        if (!$initialDonation->status->isComplete()) {
-            $initialDonation->status = DonationStatus::COMPLETE();
-            $initialDonation->save();
-
-            DonationNote::create([
-                'donationId' => $initialDonation->id,
-                'content' => __('Payment succeeded in Stripe.', 'give'),
-            ]);
-        }
+        (new ChangeDonationExclusively())->evenIfBusy($initialDonation->id, function (Donation $donation) {
+            $this->completeDonation($donation);
+        });
 
         $subscription = $initialDonation->subscription;
 
@@ -145,6 +141,26 @@ class InvoicePaymentSucceeded
                 __('The subscription was activated because its first payment succeeded in Stripe.', 'give')
             );
         }
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    private function completeDonation(Donation $donation): void
+    {
+        if ($donation->status->isComplete()) {
+            return;
+        }
+
+        $donation->status = DonationStatus::COMPLETE();
+        $donation->save();
+
+        DonationNote::create([
+            'donationId' => $donation->id,
+            'content' => __('Payment succeeded in Stripe.', 'give'),
+        ]);
     }
 
     /**

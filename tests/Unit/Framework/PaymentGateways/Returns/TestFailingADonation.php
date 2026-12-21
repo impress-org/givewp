@@ -18,6 +18,7 @@ use Give\Tests\TestTraits\RefreshDatabase;
  */
 class TestFailingADonation extends TestCase
 {
+    use HasDonationLocks;
     use HasReturnedDonations;
     use RefreshDatabase;
 
@@ -61,7 +62,7 @@ class TestFailingADonation extends TestCase
         $storedDonation->status = DonationStatus::COMPLETE();
         $storedDonation->save();
 
-        (new ChangeDonationExclusively())($staleDonation->id, new FailUnpaidDonation());
+        (new ChangeDonationExclusively())->unlessBusy($staleDonation->id, new FailUnpaidDonation());
 
         $this->assertTrue(Donation::find($staleDonation->id)->status->isComplete());
     }
@@ -73,7 +74,7 @@ class TestFailingADonation extends TestCase
     {
         $wasRun = false;
 
-        (new ChangeDonationExclusively())(999999, static function () use (&$wasRun) {
+        (new ChangeDonationExclusively())->unlessBusy(999999, static function () use (&$wasRun) {
             $wasRun = true;
         });
 
@@ -122,6 +123,35 @@ class TestFailingADonation extends TestCase
         (new HoldSubscriptionOfFailedFirstPayment())($subscription->initialDonation());
 
         $this->assertTrue(Subscription::find($subscription->id)->status->isActive());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldLeaveTheDonationToTheRequestThatHoldsIt()
+    {
+        $donation = $this->createDonation(DonationStatus::PROCESSING());
+        $this->lockDonationFromAnotherRequest($donation->id);
+
+        (new FailPaymentAttempt())($donation->id);
+
+        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testShouldStillRunAChangeThatMustNotBeLost()
+    {
+        $donation = $this->createDonation(DonationStatus::PROCESSING());
+        $this->lockDonationFromAnotherRequest($donation->id);
+        $wasRun = false;
+
+        (new ChangeDonationExclusively())->evenIfBusy($donation->id, static function () use (&$wasRun) {
+            $wasRun = true;
+        });
+
+        $this->assertTrue($wasRun);
     }
 
     /**

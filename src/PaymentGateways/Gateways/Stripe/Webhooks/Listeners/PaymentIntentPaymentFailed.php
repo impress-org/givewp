@@ -26,7 +26,7 @@ class PaymentIntentPaymentFailed extends StripeEventListener
         $donation = $this->getDonation($event);
 
         if ($donation) {
-            (new ChangeDonationExclusively())($donation->id, new FailUnpaidDonation());
+            (new ChangeDonationExclusively())->unlessBusy($donation->id, new FailUnpaidDonation());
         }
 
         $this->addSupportForLegacyActionHook($event);

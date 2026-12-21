@@ -17,7 +17,7 @@ class FailPaymentAttempt
      */
     public function __invoke(int $donationId): void
     {
-        (new ChangeDonationExclusively())($donationId, static function (Donation $donation) {
+        (new ChangeDonationExclusively())->unlessBusy($donationId, static function (Donation $donation) {
             (new FailUnpaidDonation())($donation);
             (new HoldSubscriptionOfFailedFirstPayment())($donation);
         });
