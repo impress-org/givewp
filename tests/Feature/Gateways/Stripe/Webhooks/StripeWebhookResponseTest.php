@@ -189,6 +189,32 @@ final class StripeWebhookResponseTest extends TestCase
     /**
      * @since 4.21.0
      */
+    public function testAnEventWithAnotherTypeInStripeIsNotProcessed(): void
+    {
+        $this->addMockStripeAccounts();
+        $donation = Donation::factory()->create([
+            'gatewayId' => StripePaymentElementGateway::id(),
+            'gatewayTransactionId' => self::INTENT_ID,
+            'status' => DonationStatus::PROCESSING(),
+        ]);
+
+        // Keep the Payment Element listener from ending the PHPUnit process.
+        $hook = 'give_stripe_processing_payment_intent_succeeded';
+        $disableExit = "give_disable_hook-{$hook}:" . PaymentIntentSucceeded::class . '@__invoke';
+        add_filter($disableExit, '__return_true');
+
+        try {
+            $this->stripe->queue(200, $this->eventBody('payment_intent.created'));
+            $this->assertSame(200, $this->responseStatus(Event::constructFrom($this->eventBody())));
+            $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+        } finally {
+            remove_filter($disableExit, '__return_true');
+        }
+    }
+
+    /**
+     * @since TBD
+     */
     private function getPaymentState(int $donationId, int $subscriptionId): array
     {
         $donation = Donation::find($donationId);

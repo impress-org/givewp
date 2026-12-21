@@ -162,6 +162,13 @@ amount, in this currency. Check the payload against your own records.
 Stripe webhook listeners live in
 `Gateways/Stripe/StripePaymentElementGateway/Webhooks/Listeners/` — one class per event.
 
+A Stripe Payment Element donation is set to Processing on the server before the browser confirms the
+payment, so Processing does not mean Stripe accepted anything. The "Donation Processing Receipt" is
+therefore held (`HoldProcessingReceipt`) and sent only once the PaymentIntent read from Stripe is
+accepted (`SendHeldProcessingReceipt`, run on the donor's return and on the
+`payment_intent.processing` and `payment_intent.requires_action` events), or when the donation is
+completed.
+
 Gateway route methods reached by redirect are signed: use `generateSecureGatewayRouteUrl()` rather
 than `generateGatewayRouteUrl()` for anything that mutates state, and see `supportsMethodRoute()`
 and `callRouteMethod()` for how they dispatch. `isSecureRouteMethod()` decides which requests must

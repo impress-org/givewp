@@ -4,6 +4,7 @@ namespace Give\Email\Notifications;
 
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\HoldProcessingReceipt;
 use Give_Email_Notification;
 
 /**
@@ -12,6 +13,7 @@ use Give_Email_Notification;
 class DonationProcessingReceipt extends Give_Email_Notification
 {
     /**
+     * @since TBD Add the action that sends a held receipt.
      * @since 2.24.0
      */
     public function init()
@@ -67,6 +69,7 @@ class DonationProcessingReceipt extends Give_Email_Notification
     }
 
     /**
+     * @since TBD Let the receipt be held back.
      * @since 2.24.0
      */
     public function sendEmailNotificationToDonor(int $donationId, string $newStatus, string $oldStatus)
@@ -79,13 +82,41 @@ class DonationProcessingReceipt extends Give_Email_Notification
                 return;
             }
 
-            $this->recipient_email = $donation->email;
+            if (give(HoldProcessingReceipt::class)->isHeld($donation->id)) {
+                return;
+            }
 
-            $this->send_email_notification(
-                [
-                    'payment_id' => $donation->id,
-                ]
-            );
+            $this->sendReceipt($donation->id);
         }
+    }
+
+    /**
+     * @since TBD
+     */
+    public function sendHeldReceipt(int $donationId)
+    {
+        if ('disabled' != $this->get_notification_status()) {
+            $this->sendReceipt($donationId);
+        }
+    }
+
+    /**
+     * @since TBD
+     */
+    private function sendReceipt(int $donationId)
+    {
+        $donation = Donation::find($donationId);
+
+        if ( ! $donation) {
+            return;
+        }
+
+        $this->recipient_email = $donation->email;
+
+        $this->send_email_notification(
+            [
+                'payment_id' => $donation->id,
+            ]
+        );
     }
 }

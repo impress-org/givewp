@@ -23,6 +23,7 @@ abstract class StripeEventListener implements EventListener
     use CanSetupStripeApp;
 
     /**
+     * @since TBD Process the event only when its type matches the one in Stripe.
      * 4.14.1 Pass connected account ID to Event::retrieve for Stripe Connect support
      * @since 2.21.0
      * @throws Exception
@@ -33,7 +34,13 @@ abstract class StripeEventListener implements EventListener
             $this->setupStripeApp($formId);
             $this->logEventReceiveTime();
 
-            $this->processEvent($this->getEventFromStripe($event->id, $formId));
+            $stripeEvent = $this->getEventFromStripe($event->id, $formId);
+
+            if ($stripeEvent->type !== $event->type) {
+                return;
+            }
+
+            $this->processEvent($stripeEvent);
         }
     }
 
@@ -77,9 +84,10 @@ abstract class StripeEventListener implements EventListener
     }
 
     /**
+     * @since TBD Make it available to child classes.
      * @since 4.21.0
      */
-    private function isRetryableFetchFailure(\Exception $exception): bool
+    protected function isRetryableFetchFailure(\Exception $exception): bool
     {
         if ($exception instanceof ApiConnectionException || $exception instanceof RateLimitException) {
             return true;

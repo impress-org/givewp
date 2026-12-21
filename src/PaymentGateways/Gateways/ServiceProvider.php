@@ -28,6 +28,9 @@ use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Li
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentPaymentFailed;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners\PaymentIntentSucceeded;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentRequiresAction;
+use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentInProgress;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\HoldProcessingReceipt;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Actions\SendHeldProcessingReceipt;
 use Give\PaymentGateways\Gateways\TestGateway\TestGateway;
 use Give\PaymentGateways\Gateways\TestOffsiteGateway\TestOffsiteGateway;
 use Give\ServiceProviders\ServiceProvider as ServiceProviderInterface;
@@ -95,6 +98,7 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since TBD Hold the processing receipt until Stripe accepts the payment.
      * @since 3.0.0
      */
     private function addStripeWebhookListeners()
@@ -117,6 +121,13 @@ class ServiceProvider implements ServiceProviderInterface
             'give_stripe_event_payment_intent.requires_action',
             PaymentIntentRequiresAction::class
         );
+
+        // The processing receipt waits until Stripe accepts the payment.
+        Hooks::addAction('givewp_donate_controller_donation_created', HoldProcessingReceipt::class, '__invoke', 10, 2);
+        Hooks::addAction('give_update_payment_status', HoldProcessingReceipt::class, 'onStatusChange', 10, 3);
+        Hooks::addAction('givewp_donation_confirmation_receipt_showing', SendHeldProcessingReceipt::class, 'onDonorReturn');
+        Hooks::addAction('give_stripe_event_payment_intent.processing', PaymentIntentInProgress::class);
+        Hooks::addAction('give_stripe_event_payment_intent.requires_action', PaymentIntentInProgress::class);
 
         Hooks::addAction(
             'give_stripe_processing_charge_refunded',

@@ -25,10 +25,11 @@ final class WebhookTarget
     /**
      * The events that the Stripe listeners in GiveWP and Give Recurring handle.
      *
-     * payment_intent.requires_action, payment_intent.processing and customer.subscription.paused have no
-     * listener yet. They are subscribed now so existing endpoints already send them when their listeners
-     * ship. The webhook listener answers 200 to event types it does not handle.
+     * customer.subscription.paused has no listener yet. It is subscribed now so existing endpoints
+     * already send it when its listener ships. The webhook listener answers 200 to event types it does
+     * not handle.
      *
+     * @since TBD Correct which events have a listener.
      * @since 4.20.0
      */
     public const REQUIRED_EVENTS = [
