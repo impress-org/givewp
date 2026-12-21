@@ -72,7 +72,15 @@ class SendHeldProcessingReceipt
             return;
         }
 
-        DonationProcessingReceipt::get_instance()->sendHeldReceipt($current);
+        // A failure saved before the release finds no hold and sends nothing, so read the status once
+        // more. A failure saved after this read is a payment that failed after it was accepted.
+        $released = Donation::find($current->id);
+
+        if (!$released || !$released->status->isProcessing()) {
+            return;
+        }
+
+        DonationProcessingReceipt::get_instance()->sendHeldReceipt($released);
     }
 
     /**

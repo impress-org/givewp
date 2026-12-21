@@ -32,18 +32,28 @@ class TestStripeProcessingReceipt extends TestCase
 
     private $subjects = [];
 
+    /** @var array<class-string, object> */
+    private $containerInstances = [];
+
     public function setUp(): void
     {
         parent::setUp();
         $this->addMockStripeAccounts();
 
         $this->subjects = [];
+        foreach ([SendHeldProcessingReceipt::class, HoldProcessingReceipt::class, PaymentIntentInProgress::class, PaymentIntentRequiresAction::class] as $class) {
+            $this->containerInstances[$class] = give($class);
+        }
         add_filter('pre_wp_mail', [$this, 'captureEmail'], 10, 2);
     }
 
     public function tearDown(): void
     {
         remove_filter('pre_wp_mail', [$this, 'captureEmail']);
+
+        foreach ($this->containerInstances as $class => $instance) {
+            give()->instance($class, $instance);
+        }
 
         parent::tearDown();
     }
@@ -172,6 +182,35 @@ class TestStripeProcessingReceipt extends TestCase
     /**
      * @test
      */
+    public function aDonationFailedJustBeforeTheReleaseGetsNoReceipt(): void
+    {
+        $donation = $this->createProcessingDonation();
+        $hold = new HoldProcessingReceipt();
+        $mock = $this->createMock(HoldProcessingReceipt::class);
+        $mock->method('isHeld')->willReturnCallback([$hold, 'isHeld']);
+        $failed = false;
+        $mock->method('release')->willReturnCallback(function (int $id) use ($hold, $donation, &$failed) {
+            if ($failed) {
+                return false;
+            }
+
+            $failed = true;
+            $failedDonation = Donation::find($donation->id);
+            $failedDonation->status = DonationStatus::FAILED();
+            $failedDonation->save();
+
+            return $hold->release($id);
+        });
+        give()->instance(HoldProcessingReceipt::class, $mock);
+
+        $this->getAction(['status' => 'succeeded'])(Donation::find($donation->id));
+
+        self::assertSame(0, $this->countProcessingReceipts());
+    }
+
+    /**
+     * @test
+     */
     public function aDonationCompletedBeforeTheReturnStillGetsOneProcessingReceipt(): void
     {
         $donation = $this->createProcessingDonation();
@@ -251,7 +290,7 @@ class TestStripeProcessingReceipt extends TestCase
     {
         $donation = $this->createProcessingDonation();
 
-        give(SendHeldProcessingReceipt::class)->onStatusChange(['id' => $donation->id]);
+        (new SendHeldProcessingReceipt())->onStatusChange(['id' => $donation->id]);
 
         self::assertTrue((new HoldProcessingReceipt())->isHeld($donation->id));
     }
