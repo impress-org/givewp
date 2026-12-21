@@ -173,7 +173,10 @@ webhook answers 503, so Stripe sends the event again. A success listener must ta
 even if the wait times out, so a failure cannot overwrite it.
 
 The Stripe check uses the account and the live or test mode of the donation, not the current
-settings. Inside an external embed the donor stays on the receipt. If a verified failure cannot be
+settings. A return to a page with a form (`givewp-embed-id`) is not sent to the Failure Page: the
+block loads the form again with `payment-failed=1`, and the form shows an error telling the donor to
+try again or use a different payment method (`useReturnedPaymentFailure`). Inside an external embed
+the donor stays on the receipt, which says the donation failed. If a verified failure cannot be
 saved, the receipt still says the donation failed, now and on later loads (`VerifiedFailedReturns`).
 
 The lock can time out, so the failure is also saved only while the stored donation is still unpaid,
