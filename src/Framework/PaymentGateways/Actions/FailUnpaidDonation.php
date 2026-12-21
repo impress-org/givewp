@@ -19,7 +19,7 @@ class FailUnpaidDonation
      */
     public function __invoke(Donation $donation): void
     {
-        if (!$donation->status->isPending() && !$donation->status->isProcessing()) {
+        if (!$donation->status->isUnpaid()) {
             return;
         }
 

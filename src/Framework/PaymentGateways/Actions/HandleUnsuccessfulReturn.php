@@ -36,7 +36,7 @@ class HandleUnsuccessfulReturn
         // A payment can arrive between the provider's answer and now; that donor must not pay again.
         $status = Donation::find($donation->id)->status;
 
-        if (!$status->isFailed() && !$status->isPending() && !$status->isProcessing()) {
+        if (!$status->isFailed() && !$status->isUnpaid()) {
             return;
         }
 

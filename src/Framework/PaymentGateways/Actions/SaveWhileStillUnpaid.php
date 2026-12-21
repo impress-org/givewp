@@ -71,7 +71,7 @@ class SaveWhileStillUnpaid
             )
         );
 
-        if (!in_array($status, [DonationStatus::PENDING, DonationStatus::PROCESSING], true)) {
+        if (!in_array($status, DonationStatus::unpaid(), true)) {
             throw new DonationNoLongerUnpaid();
         }
     }

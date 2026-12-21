@@ -86,6 +86,26 @@ class DonationStatus extends Enum
     }
 
     /**
+     * The statuses of a donation that still waits for its payment: nothing has been paid or failed yet.
+     *
+     * @since TBD
+     *
+     * @return string[]
+     */
+    public static function unpaid(): array
+    {
+        return [self::PENDING, self::PROCESSING];
+    }
+
+    /**
+     * @since TBD
+     */
+    public function isUnpaid(): bool
+    {
+        return in_array($this->getValue(), self::unpaid(), true);
+    }
+
+    /**
      * @since 4.21.0
      */
     public static function vocabulary(): StatusVocabulary
