@@ -167,7 +167,13 @@ That last return is **not signed**, and it can still change a status. This is th
 the signed route rule below: the request only says which donation to look at. It has to match what
 the site stored, and the status changes only when the processor's API reports a failed attempt.
 `FailPaymentAttempt` fails only pending or processing donations, under a database lock, because the
-webhook often arrives at the same time.
+webhook often arrives at the same time. `ChangeDonationExclusively` skips a failure while another
+request holds the donation. A success listener must take the same lock with `evenIfBusy`, which saves
+even if the wait times out, so a failure cannot overwrite it.
+
+The Stripe check uses the account and the live or test mode of the donation, not the current
+settings. Inside an external embed the donor stays on the receipt, unless the failure could not be
+saved.
 
 ## Webhooks and inbound data
 
