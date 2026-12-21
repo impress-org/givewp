@@ -3,6 +3,7 @@
 namespace Give\Tests\Unit\PaymentGateways\Gateways\Stripe;
 
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationMode;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\PaymentGateways\Actions\FindFailedGatewayReturn;
 use Give\PaymentGateways\Gateways\Stripe\Actions\FindStripeAuthenticationReturnedDonation;
@@ -143,6 +144,29 @@ class TestStripeReturns extends TestCase
         $found = (new FindFailedGatewayReturn())(['payment_intent' => self::INTENT_ID, 'source_type' => 'card']);
 
         $this->assertSame($donation->id, $found->id);
+    }
+
+    /**
+     * The site can change its mode or a form its account while the donor is away.
+     *
+     * @since TBD
+     */
+    public function testShouldCheckThePaymentWithTheAccountAndModeOfTheDonation()
+    {
+        $accounts = give_get_option('_give_stripe_get_all_accounts');
+        $accounts['account_1']['account_id'] = 'acct_of_the_donation';
+        $accounts['account_1']['live_secret_key'] = 'sk_live_of_the_donation';
+        give_update_option('_give_stripe_get_all_accounts', $accounts);
+        $donation = $this->createStripeDonation(CreditCardGateway::id());
+        $donation->mode = DonationMode::LIVE();
+        $donation->save();
+        give_update_meta($donation->id, '_give_stripe_account_slug', 'account_1');
+        $this->stripe->queue(200, ['id' => self::INTENT_ID, 'object' => 'payment_intent', 'status' => 'canceled']);
+
+        (new HasPaymentIntentFailed())(Donation::find($donation->id));
+
+        $this->assertSame('Bearer sk_live_of_the_donation', $this->stripe->header(0, 'Authorization'));
+        $this->assertSame('acct_of_the_donation', $this->stripe->header(0, 'Stripe-Account'));
     }
 
     /**

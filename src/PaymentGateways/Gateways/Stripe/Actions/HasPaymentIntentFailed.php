@@ -3,7 +3,6 @@
 namespace Give\PaymentGateways\Gateways\Stripe\Actions;
 
 use Give\Donations\Models\Donation;
-use Give\PaymentGateways\Gateways\Stripe\Traits\HasStripeRequestOptions;
 use Stripe\Exception\ApiErrorException;
 use Stripe\HttpClient\CurlClient;
 use Stripe\PaymentIntent;
@@ -13,8 +12,6 @@ use Stripe\PaymentIntent;
  */
 class HasPaymentIntentFailed
 {
-    use HasStripeRequestOptions;
-
     private const TIMEOUT_IN_SECONDS = 10;
 
     /**
@@ -52,7 +49,7 @@ class HasPaymentIntentFailed
         try {
             return PaymentIntent::retrieve(
                 $donation->gatewayTransactionId,
-                $this->getStripeRequestOptions($donation->formId)
+                (new GetDonationStripeRequestOptions())($donation)
             );
         } finally {
             $client->setTimeout($previousTimeout);
