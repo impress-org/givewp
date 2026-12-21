@@ -41,6 +41,18 @@ class WebhooksTest extends TestCase
     /**
      * @since TBD
      */
+    public function testHasKeptWebhooksWithAnIdTheSiteSupplies(): void
+    {
+        add_filter('give_paypal_commerce_previous_webhook_ids', static function ($ids) {
+            return array_merge($ids, ['WH-LOST']);
+        });
+
+        $this->assertTrue($this->repository()->hasKeptWebhooks());
+    }
+
+    /**
+     * @since TBD
+     */
     public function testStopAcceptingTheStoredWebhookWhileDisconnectedDeletesItsConfig(): void
     {
         $repository = $this->repository();

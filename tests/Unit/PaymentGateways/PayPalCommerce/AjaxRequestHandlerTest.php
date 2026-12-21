@@ -95,7 +95,7 @@ class AjaxRequestHandlerTest extends TestCase
         $webhooks = $this->webhooksWithStoredConfig($previous);
         $webhooks->expects($this->never())->method('deleteWebhook');
 
-        $this->disconnect($webhooks, 'true');
+        $this->assertDisconnected($this->disconnect($webhooks, 'true'));
     }
 
     /**
@@ -109,7 +109,7 @@ class AjaxRequestHandlerTest extends TestCase
         $webhooks = $this->webhooksWithStoredConfig($previous);
         $webhooks->expects($this->once())->method('deleteWebhook');
 
-        $this->disconnect($webhooks, 'false');
+        $this->assertDisconnected($this->disconnect($webhooks, 'false'));
     }
 
     /**
@@ -122,7 +122,11 @@ class AjaxRequestHandlerTest extends TestCase
         $webhooks = $this->webhooksWithStoredConfig($previous);
         $webhooks->method('deleteWebhook')->willThrowException(new \Exception('already deleted'));
 
-        $this->disconnect($webhooks, 'false');
+        $response = $this->disconnect($webhooks, 'false');
+
+        $this->assertFalse($response['success']);
+        $this->assertSame('already deleted', $response['data']['error']);
+        $this->assertNotFalse(get_option('give_paypal_commerce_sandbox_account'));
     }
 
     /**
@@ -144,7 +148,7 @@ class AjaxRequestHandlerTest extends TestCase
      *
      * @since TBD
      */
-    private function disconnect(Webhooks $webhooks, string $keepWebhooks): void
+    private function disconnect(Webhooks $webhooks, string $keepWebhooks): array
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         $this->connectPayPalAccount();
@@ -160,15 +164,22 @@ class AjaxRequestHandlerTest extends TestCase
             give(PayPalAuth::class)
         );
 
-        ob_start();
         try {
-            $handler->removePayPalAccount();
-        } catch (WPDieException $exception) {
-            // wp_send_json_* ends the request.
+            return $this->invokeAndCatchWpDie(static function () use ($handler) {
+                $handler->removePayPalAccount();
+            });
         } finally {
-            ob_end_clean();
             unset($_REQUEST['_ajax_nonce']);
         }
+    }
+
+    /**
+     * @since TBD
+     */
+    private function assertDisconnected(array $response): void
+    {
+        $this->assertTrue($response['success']);
+        $this->assertFalse(get_option('give_paypal_commerce_sandbox_account'));
     }
 
     /**

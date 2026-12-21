@@ -403,7 +403,7 @@ class Webhooks
      */
     public function hasKeptWebhooks(): bool
     {
-        return $this->getWebhookConfig() !== null || $this->previous()->ids() !== [];
+        return $this->getVerificationWebhookIds() !== [];
     }
 
     /**
