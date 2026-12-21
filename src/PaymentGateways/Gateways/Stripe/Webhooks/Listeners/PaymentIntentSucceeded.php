@@ -2,9 +2,7 @@
 
 namespace Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners;
 
-use Give\Donations\Models\Donation;
-use Give\Donations\ValueObjects\DonationStatus;
-use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
+use Give\PaymentGateways\Gateways\Stripe\Actions\CompleteStripeDonation;
 use Give\PaymentGateways\Gateways\Stripe\Webhooks\StripeEventListener;
 use Stripe\Event;
 use Stripe\PaymentIntent;
@@ -18,7 +16,7 @@ class PaymentIntentSucceeded extends StripeEventListener
     /**
      * @since TBD Take turns with other changes to the donation.
      * @since 2.21.0
-     * @inerhitDoc
+     * @inheritDoc
      */
     public function processEvent(Event $event)
     {
@@ -31,30 +29,14 @@ class PaymentIntentSucceeded extends StripeEventListener
         $paymentIntent = $event->data->object;
 
         if (PaymentIntent::STATUS_SUCCEEDED === $paymentIntent->status) {
-            (new ChangeDonationExclusively())->evenIfBusy(
-                $this->getDonation($event)->id,
-                function (Donation $donation) {
-                    $this->completeDonation($donation);
-                }
-            );
+            $donationId = $this->getDonation($event)->id;
+
+            if ((new CompleteStripeDonation())($donationId)) {
+                give_insert_payment_note($donationId, __('Charge succeeded in Stripe.', 'give'));
+            }
         }
 
         $this->addSupportForLegacyActionHook($event);
-    }
-
-    /**
-     * @since TBD
-     */
-    private function completeDonation(Donation $donation): void
-    {
-        if ($donation->status->isComplete()) {
-            return;
-        }
-
-        $donation->status = DonationStatus::COMPLETE();
-        $donation->save();
-
-        give_insert_payment_note($donation->id, __('Charge succeeded in Stripe.', 'give'));
     }
 
     /**

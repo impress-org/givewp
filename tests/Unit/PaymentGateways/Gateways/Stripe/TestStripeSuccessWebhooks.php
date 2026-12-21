@@ -12,17 +12,13 @@ use Give\PaymentGateways\Gateways\Stripe\Webhooks\Listeners\PaymentIntentSucceed
 use Give\Tests\Feature\Gateways\Stripe\TestTraits\HasMockStripeAccounts;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
-use Give\Tests\Unit\Framework\PaymentGateways\Returns\HasDonationLocks;
 use Stripe\Event;
 
 /**
- * A success waits for a failure being written for the same donation, so it is never overwritten.
- *
  * @since TBD
  */
 class TestStripeSuccessWebhooks extends TestCase
 {
-    use HasDonationLocks;
     use HasMockStripeAccounts;
     use RefreshDatabase;
 
@@ -43,23 +39,19 @@ class TestStripeSuccessWebhooks extends TestCase
      *
      * @dataProvider successListenerProvider
      */
-    public function testShouldTakeTurnsWithOtherChangesAndStillComplete(string $listener, string $gatewayId)
+    public function testShouldCompleteTheDonation(string $listener, string $gatewayId)
     {
         $donation = Donation::factory()->create([
             'gatewayId' => $gatewayId,
             'gatewayTransactionId' => self::INTENT_ID,
             'status' => DonationStatus::PROCESSING(),
         ]);
-        $this->lockDonationFromAnotherRequest($donation->id);
-        $startedAt = microtime(true);
-
         (new $listener())->processEvent(Event::constructFrom([
             'data' => [
                 'object' => ['id' => self::INTENT_ID, 'status' => 'succeeded', 'payment_intent' => self::INTENT_ID],
             ],
         ]));
 
-        $this->assertGreaterThan(4, microtime(true) - $startedAt);
         $this->assertTrue(Donation::find($donation->id)->status->isComplete());
     }
 

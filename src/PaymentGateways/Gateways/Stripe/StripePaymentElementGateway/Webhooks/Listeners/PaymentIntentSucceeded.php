@@ -3,10 +3,6 @@
 namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners;
 
 use Exception;
-use Give\Donations\Models\Donation;
-use Give\Donations\Models\DonationNote;
-use Give\Donations\ValueObjects\DonationStatus;
-use Give\Framework\PaymentGateways\Actions\ChangeDonationExclusively;
 use Stripe\Event;
 use Stripe\PaymentIntent;
 
@@ -15,6 +11,7 @@ use Stripe\PaymentIntent;
  */
 class PaymentIntentSucceeded
 {
+    use CompletesPaymentElementDonations;
     use StripeWebhookListenerRepository;
 
     /**
@@ -58,31 +55,9 @@ class PaymentIntentSucceeded
         }
 
         if ($donation->type->isSingle()) {
-            (new ChangeDonationExclusively())->evenIfBusy($donation->id, function (Donation $donation) {
-                $this->completeDonation($donation);
-            });
+            $this->completePaymentElementDonation($donation->id);
         }
 
         return true;
-    }
-
-    /**
-     * @since TBD
-     *
-     * @throws Exception
-     */
-    private function completeDonation(Donation $donation): void
-    {
-        if ($donation->status->isComplete()) {
-            return;
-        }
-
-        $donation->status = DonationStatus::COMPLETE();
-        $donation->save();
-
-        DonationNote::create([
-            'donationId' => $donation->id,
-            'content' => __('Payment succeeded in Stripe.', 'give'),
-        ]);
     }
 }
