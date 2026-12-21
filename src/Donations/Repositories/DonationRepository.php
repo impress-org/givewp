@@ -20,6 +20,7 @@ use Give\Framework\Support\Facades\DateTime\Temporal;
 use Give\Helpers\Call;
 use Give\Helpers\Hooks;
 use Give\Log\Log;
+use Throwable;
 
 /**
  * @since 2.20.0 update amount type, fee recovered, and exchange rate
@@ -264,7 +265,7 @@ class DonationRepository
     }
 
     /**
-     * @since TBD Add the "givewp_donation_updating_in_transaction" action.
+     * @since TBD Add the "givewp_donation_updating_in_transaction" action, and roll back on any error.
      * @since 4.19.0 Refresh the form title when the donation moves to another form
      * @since 4.18.0 Keep the original error as the previous exception when the write fails.
      * @since 4.6.0 Turn createdAt property updatable
@@ -313,12 +314,13 @@ class DonationRepository
             foreach ($this->getCoreDonationMetaForDatabase($donation) as $metaKey => $metaValue) {
                 give()->payment_meta->update_meta($donation->id, $metaKey, $metaValue);
             }
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
+            // Also for an Error from a listener: an open transaction would keep the row locked.
             DB::query('ROLLBACK');
 
             Log::error('Failed updating a donation', compact('donation'));
 
-            throw new Exception('Failed updating a donation', 0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $exception is the caught Exception object chained as the $previous constructor arg, not string output.
+            throw new Exception('Failed updating a donation', 0, $exception); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $exception is the caught Throwable object chained as the $previous constructor arg, not string output.
         }
 
         $donation->updatedAt = $now;
