@@ -72,7 +72,8 @@ class HoldProcessingReceipt
     {
         $deleted = DB::delete(
             DB::prefix('give_donationmeta'),
-            ['donation_id' => $donationId, 'meta_key' => self::META_KEY]
+            ['donation_id' => $donationId, 'meta_key' => self::META_KEY], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Column name in a delete on the donation meta table, not a query filter.
+            ['%d', '%s']
         );
 
         wp_cache_delete($donationId, 'donation_meta');
