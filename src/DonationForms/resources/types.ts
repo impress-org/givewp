@@ -44,6 +44,7 @@ export interface FormServerExports {
     authUrl: string;
     inlineRedirectRoutes: string[];
     previewMode: boolean;
+    paymentFailed: boolean;
 }
 
 export interface ReceiptDetail {
