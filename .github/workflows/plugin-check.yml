@@ -1,9 +1,9 @@
 name: Plugin Check
 
-# Runs WordPress.org's Plugin Check on the built plugin and compares the error counts with the
-# baseline committed in .plugin-check-baseline.json. GiveWP still has known Plugin Check problems,
-# fixed one ticket at a time; until they are all gone, only a rule with more errors than the baseline
-# fails. See docs/testing.md#plugin-check.
+# Runs WordPress.org's Plugin Check on the built plugin and compares the error counts with those of
+# the target branch, which is built and checked too. GiveWP still has known Plugin Check problems,
+# fixed one ticket at a time; until they are all gone, only a rule with more errors than the target
+# branch fails. See docs/testing.md#plugin-check.
 #
 # The work is in stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml.
 #
@@ -13,7 +13,7 @@ on:
     pull_request:
     push:
         branches: [ develop, master ]
-    # A manual run: the branch to check, and the branch whose baseline it is compared with. There is
+    # A manual run: the branch to check, and the branch it is compared with. There is
     # no pull request to comment on, so the result is in the run's summary.
     workflow_dispatch:
         inputs:
