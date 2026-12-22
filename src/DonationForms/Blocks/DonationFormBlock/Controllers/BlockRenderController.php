@@ -136,6 +136,7 @@ class BlockRenderController
      * Get the iframe URL.
      * This could either be the donation form view or the donation confirmation receipt view.
      *
+     * @since TBD Tell the form when the donor returned from a payment that did not go through.
      * @since 3.0.0
      */
     private function getViewUrl(DonationForm $donationForm, string $embedId): string
@@ -146,15 +147,30 @@ class BlockRenderController
             return (new GenerateDonationConfirmationReceiptViewRouteUrl())($receiptId);
         }
 
-        return $this->getFormViewUrl($donationForm);
+        return $this->getFormViewUrl($donationForm, $this->isFailedPaymentReturn($embedId));
     }
 
     /**
+     * Whether the page loads with the args of DonateControllerData::getFailedUrl() for this embed.
+     *
+     * @since TBD
+     */
+    private function isFailedPaymentReturn(string $embedId): bool
+    {
+        $routeListener = new RouteListener('donation-failed', 'show-donation-form');
+
+        return $routeListener->isValid($_GET, static function ($request) use ($embedId) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only param on a public page that may be cached; it only shows a message and saves nothing.
+            return isset($request['givewp-embed-id']) && $request['givewp-embed-id'] === $embedId;
+        });
+    }
+
+    /**
+     * @since TBD Add the payment failed flag.
      * @since 3.4.0
      */
-    private function getFormViewUrl(DonationForm $donationForm): string
+    private function getFormViewUrl(DonationForm $donationForm, bool $paymentFailed = false): string
     {
-        return (new GenerateDonationFormViewRouteUrl())($donationForm->id);
+        return (new GenerateDonationFormViewRouteUrl())($donationForm->id, $paymentFailed);
     }
 
     /**

@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved an issue where donors whose Stripe payment did not go through were shown a success receipt. They now return to the donation form with a message to try again or use a different payment method.
+timestamp: 2026-12-21T12:00:00.000Z

@@ -5,6 +5,7 @@ namespace Give\DonationForms\DataTransferObjects;
 use Exception;
 use Give\DonationForms\Actions\GenerateDonationConfirmationReceiptUrl;
 use Give\DonationForms\Actions\GenerateDonationConfirmationReceiptViewRouteUrl;
+use Give\DonationForms\Actions\GenerateDonationFormViewRouteUrl;
 use Give\DonationForms\Models\DonationForm;
 use Give\Donations\Models\Donation;
 use Give\Donations\Properties\BillingAddress;
@@ -12,6 +13,7 @@ use Give\Donations\ValueObjects\DonationStatus;
 use Give\Donations\ValueObjects\DonationType;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
+use Give\Framework\Routes\RouteListener;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\ValueObjects\SubscriptionMode;
@@ -227,6 +229,23 @@ class DonateControllerData
     public function getCancelUrl(): string
     {
         return $this->originUrl;
+    }
+
+    /**
+     * Where a gateway sends the donor after a payment that did not go through: back to the form, which
+     * asks them to try again.
+     *
+     * @since TBD
+     */
+    public function getFailedUrl(): string
+    {
+        if (!$this->isEmbed) {
+            return (new GenerateDonationFormViewRouteUrl())($this->formId, true);
+        }
+
+        return (new RouteListener('donation-failed', 'show-donation-form'))->toUrl($this->originUrl, [
+            'givewp-embed-id' => $this->embedId,
+        ]);
     }
 
     /**

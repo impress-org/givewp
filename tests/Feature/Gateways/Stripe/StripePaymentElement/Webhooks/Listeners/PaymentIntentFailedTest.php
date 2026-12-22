@@ -62,6 +62,27 @@ class PaymentIntentFailedTest extends TestCase
     }
 
     /**
+     * Stripe does not promise to send events in order.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    public function testShouldNotFailACompletedDonation()
+    {
+        $this->addMockStripeAccounts();
+        $donation = Donation::factory()->create([
+            'gatewayId' => StripePaymentElementGateway::id(),
+            'gatewayTransactionId' => 'stripe-payment-intent-id',
+            'status' => DonationStatus::COMPLETE(),
+        ]);
+
+        (new PaymentIntentPaymentFailed())->processEvent($this->createPaymentFailedEvent($donation));
+
+        $this->assertTrue(Donation::find($donation->id)->status->isComplete());
+    }
+
+    /**
      * @since 4.20.0
      *
      * @throws Exception

@@ -11,6 +11,7 @@ import getWindowData from '@givewp/forms/app/utilities/getWindowData';
 import NextButton from '@givewp/forms/app/form/MultiStepForm/components/NextButton';
 import useGetGatewayById from '@givewp/forms/app/form/MultiStepForm/hooks/useGetGatewayById';
 import {useDonationFormSettings} from '@givewp/forms/app/store/form-settings';
+import useReturnedPaymentFailure from '@givewp/forms/app/hooks/useReturnedPaymentFailure';
 
 const {donateUrl, inlineRedirectRoutes} = getWindowData();
 const formTemplates = window.givewp.form.templates;
@@ -43,6 +44,8 @@ export default function StepForm({
     const {handleSubmit, setError, control, getValues, trigger} = methods;
 
     const {errors, isSubmitting, isSubmitSuccessful} = useFormState({control});
+
+    useReturnedPaymentFailure(setError);
 
     const formError = errors.hasOwnProperty('FORM_ERROR') ? errors.FORM_ERROR.message : null;
 

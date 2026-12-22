@@ -26,13 +26,14 @@ type DonationFormBlockAppProps = {
 const inlineRedirectRoutes = ['donation-confirmation-receipt-view'];
 
 /**
+ * @since TBD Include the form of a donor who returned from a payment that did not go through.
  * @since 3.4.0
  */
 const isRedirect = (url: string) => {
     const redirectUrl = new URL(url);
     const redirectUrlParams = new URLSearchParams(redirectUrl.search);
 
-    return isRouteInlineRedirect(redirectUrlParams, inlineRedirectRoutes);
+    return redirectUrlParams.has('payment-failed') || isRouteInlineRedirect(redirectUrlParams, inlineRedirectRoutes);
 };
 
 /**

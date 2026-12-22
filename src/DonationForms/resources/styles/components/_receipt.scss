@@ -358,6 +358,13 @@
     font-size: 0.9rem;
     font-weight: 500;
     line-height: 1;
+
+    &--failed,
+    &--cancelled {
+        .givewp-form-secure-badge-icon {
+            color: var(--givewp-red-500);
+        }
+    }
 }
 
 .givewp-form-secure-badge-icon {

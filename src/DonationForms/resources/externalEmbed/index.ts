@@ -35,6 +35,10 @@ type EmbedData = {
         embedIdParam: string;
         receiptIdParam: string;
     };
+    failedReturn: {
+        match: Record<string, string>;
+        embedIdParam: string;
+    };
     i18n: {
         donate: string;
         loading: string;
@@ -263,31 +267,33 @@ class GiveWPDonationForm extends HTMLElement {
 
         const displayStyle = this.getAttribute('display-style') || 'onpage';
         const isReceiptReturn = this.isReceiptReturn();
-        const src = isReceiptReturn ? this.getReceiptViewUrl() : this.getFormViewUrl(formId);
+        const isFailedReturn = this.isReturn(DATA.failedReturn);
+        const isGatewayReturn = isReceiptReturn || isFailedReturn;
+        const src = isReceiptReturn ? this.getReceiptViewUrl() : this.getFormViewUrl(formId, isFailedReturn);
 
         if (displayStyle === 'newTab') {
             this.renderNewTabButton();
         } else if (displayStyle === 'modal') {
             this.renderModalButton(src);
 
-            // A donor returning from a gateway redirect needs their receipt
-            // without having to find the button again.
-            if (isReceiptReturn) {
+            // A donor returning from a gateway redirect needs their receipt, or
+            // the form to try again, without having to find the button again.
+            if (isGatewayReturn) {
                 this.openModal(src);
             }
         } else {
-            this.scrollOnInit = isReceiptReturn;
+            this.scrollOnInit = isGatewayReturn;
             this.renderForm(src, this);
         }
 
-        if (isReceiptReturn) {
+        if (isGatewayReturn) {
             this.consumeReturnParams();
         }
     }
 
     /**
      * The return params are one-time input; leaving them in the address bar
-     * makes the URL ugly to share and replays the receipt on every reload.
+     * makes the URL ugly to share and replays the result on every reload.
      */
     consumeReturnParams() {
         const {match, embedIdParam, receiptIdParam} = DATA.receiptReturn;
@@ -317,8 +323,10 @@ class GiveWPDonationForm extends HTMLElement {
     /**
      * The iframe src for the form, pointed at the donation-form-view route
      * with the host page as origin-url so gateway redirects can come back.
+     *
+     * @since TBD Add the payment failed flag.
      */
-    getFormViewUrl(formId: string): string {
+    getFormViewUrl(formId: string, paymentFailed: boolean = false): string {
         // Origin and pathname only: the page's query string and fragment may
         // carry data that should not be forwarded to the WordPress site, and
         // the offsite return flow appends its own parameters anyway.
@@ -330,6 +338,9 @@ class GiveWPDonationForm extends HTMLElement {
         url.searchParams.set('form-id', formId);
         url.searchParams.set('origin-url', originUrl.toString());
         url.searchParams.set('embed-id', this.embedId);
+        if (paymentFailed) {
+            url.searchParams.set('payment-failed', '1');
+        }
 
         const locale = this.getAttribute('locale');
         if (locale) {
@@ -360,16 +371,25 @@ class GiveWPDonationForm extends HTMLElement {
     /**
      * Mirrors the return-flow params the WordPress block handles server-side
      * (RouteListener), as the site describes them.
+     *
+     * @since TBD
      */
-    isReceiptReturn(): boolean {
-        const {match, embedIdParam, receiptIdParam} = DATA.receiptReturn;
+    isReturn({match, embedIdParam}: EmbedData['failedReturn']): boolean {
         const params = new URLSearchParams(window.location.search);
 
         return (
             Object.entries(match).every(([param, value]) => params.get(param) === value) &&
-            params.get(embedIdParam) === this.embedId &&
-            /^[a-z0-9]{32}$/i.test(params.get(receiptIdParam) || '')
+            params.get(embedIdParam) === this.embedId
         );
+    }
+
+    /**
+     * @since TBD Share the params check with the failed payment return.
+     */
+    isReceiptReturn(): boolean {
+        const receiptId = new URLSearchParams(window.location.search).get(DATA.receiptReturn.receiptIdParam);
+
+        return this.isReturn(DATA.receiptReturn) && /^[a-z0-9]{32}$/i.test(receiptId || '');
     }
 
     /**

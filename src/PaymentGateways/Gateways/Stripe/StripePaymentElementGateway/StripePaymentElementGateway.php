@@ -5,11 +5,15 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway;
 use Exception;
 use Give\Donations\Models\Donation;
 use Give\Donations\Models\DonationNote;
+use Give\Framework\Http\Response\Types\RedirectResponse;
+use Give\Framework\PaymentGateways\CommandHandlers\PaymentFailedHandler;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
+use Give\Framework\PaymentGateways\Commands\PaymentFailed;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
+use Give\Framework\PaymentGateways\Log\PaymentGatewayLog;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\Support\Scripts\Concerns\HasScriptAssetFile;
 use Give\Helpers\Language;
@@ -23,6 +27,15 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
 {
     use StripePaymentElementRepository;
     use HasScriptAssetFile;
+
+    /**
+     * @since TBD
+     *
+     * @inheritDoc
+     */
+    public $secureRouteMethods = [
+        'handlePaymentReturn',
+    ];
 
     /**
      * @inheritDoc
@@ -94,6 +107,7 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
     }
 
     /**
+     * @since TBD Send the donor back through handlePaymentReturn().
      * @since 3.12.1 updated to send billing address details to Stripe
      * @since 3.0.0
      * @inheritDoc
@@ -144,11 +158,11 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
         /**
          * Return response to client.
          * 'clientSecret' is required to confirm payment intent on client side.
-         * 'returnUrl' is required to redirect user to success page.
+         * 'returnUrl' is where Stripe sends the donor back, paid or not.
          */
         return new RespondToBrowser([
             'clientSecret' => $intent->client_secret,
-            'returnUrl' => $stripeGatewayData->successUrl,
+            'returnUrl' => $this->getPaymentReturnUrl($donation, $stripeGatewayData),
             'billingDetails' => [
                 'name' => trim("$donation->firstName $donation->lastName"),
                 'email' => $donation->email,
@@ -162,6 +176,69 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
                 ],
             ],
         ]);
+    }
+
+    /**
+     * The URL Stripe sends the donor back to. Stripe uses the same one whether the payment went through
+     * or not, so it has to be a route that can tell them apart.
+     *
+     * @since TBD
+     */
+    public function getPaymentReturnUrl(Donation $donation, StripeGatewayData $stripeGatewayData): string
+    {
+        return $this->generateSecureGatewayRouteUrl('handlePaymentReturn', $donation->id, [
+            'donation-id' => $donation->id,
+            'success-url' => rawurlencode($stripeGatewayData->successUrl),
+            'failed-url' => rawurlencode($stripeGatewayData->failedUrl),
+        ]);
+    }
+
+    /**
+     * Sends a donor who comes back from Stripe to the receipt, or to the form when the payment did not
+     * go through. Completing the donation stays with the webhook.
+     *
+     * @since TBD
+     *
+     * @throws Exception
+     */
+    protected function handlePaymentReturn(array $queryParams): RedirectResponse
+    {
+        $donation = Donation::find((int)$queryParams['donation-id']);
+
+        if (!$donation || !$this->hasReturnedPaymentFailed($donation)) {
+            return new RedirectResponse(esc_url_raw($queryParams['success-url']));
+        }
+
+        $command = PaymentFailed::make($donation->gatewayTransactionId)
+            ->setPaymentNotes(__('Payment failed in Stripe.', 'give'));
+
+        (new PaymentFailedHandler($command))->handle($donation);
+
+        return new RedirectResponse(esc_url_raw($queryParams['failed-url']));
+    }
+
+    /**
+     * Stripe is asked only while the donation still waits for its payment; the webhook may have been
+     * faster. When Stripe cannot be reached the webhook settles the donation later.
+     *
+     * @since TBD
+     */
+    private function hasReturnedPaymentFailed(Donation $donation): bool
+    {
+        if (!$donation->status->isPending() && !$donation->status->isProcessing()) {
+            return $donation->status->isFailed();
+        }
+
+        try {
+            return $this->hasStripePaymentFailed($donation);
+        } catch (ApiErrorException $exception) {
+            PaymentGatewayLog::error(
+                'Could not read the payment of a donor returning from Stripe.',
+                ['donationId' => $donation->id, 'error' => $exception->getMessage()]
+            );
+
+            return false;
+        }
     }
 
     /**

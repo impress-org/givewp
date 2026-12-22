@@ -257,6 +257,29 @@ test.describe('External donation form embeds', () => {
         });
     });
 
+    test('shows the form with a message when the payment did not go through', async ({page}) => {
+        // The return leg of DonateControllerData::getFailedUrl().
+        const returnParams = new URLSearchParams({
+            'givewp-event': 'donation-failed',
+            'givewp-listener': 'show-donation-form',
+            'givewp-embed-id': 'givewp-embed-external-0',
+        });
+
+        await test.step('Come back to the external page from a failed payment', async () => {
+            await page.goto(`${EXTERNAL_PAGE}?${returnParams}`);
+        });
+
+        await test.step('The form asks the donor to try again', async () => {
+            const form = donationForm(page);
+            await waitForForm(form);
+            await expect(form.getByText('Your payment did not go through.')).toBeVisible();
+        });
+
+        await test.step('The return details are cleared from the address bar', async () => {
+            await expect(page).toHaveURL(EXTERNAL_PAGE);
+        });
+    });
+
     test('opens the form in an overlay with the modal display style', async ({page}) => {
         await test.step('Open an external page with a Give now button', async () => {
             await page.route(`${EXTERNAL_PAGE}*`, (route) =>

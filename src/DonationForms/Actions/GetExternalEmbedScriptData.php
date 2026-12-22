@@ -35,6 +35,7 @@ class GetExternalEmbedScriptData
     private const MAX_FORMS = 10;
 
     /**
+     * @since TBD Add the return after a payment that did not go through.
      * @since 4.17.0
      *
      * @param array $request The query arguments and path id the router matched.
@@ -58,6 +59,17 @@ class GetExternalEmbedScriptData
                 ],
                 'embedIdParam' => 'givewp-embed-id',
                 'receiptIdParam' => 'givewp-receipt-id',
+            ],
+            /*
+             * The return after a payment that did not go through, as
+             * DonateControllerData::getFailedUrl() builds it.
+             */
+            'failedReturn' => [
+                'match' => [
+                    'givewp-event' => 'donation-failed',
+                    'givewp-listener' => 'show-donation-form',
+                ],
+                'embedIdParam' => 'givewp-embed-id',
             ],
             'i18n' => [
                 'donate' => __('Donate', 'give'),

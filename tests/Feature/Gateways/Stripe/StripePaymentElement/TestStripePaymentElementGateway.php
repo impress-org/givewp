@@ -10,6 +10,7 @@ use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
 use Give\Framework\PaymentGateways\Exceptions\PaymentGatewayException;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\PaymentGateways\Gateways\Stripe\Actions\SaveDonationSummary;
+use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\DataTransferObjects\StripeGatewayData;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\DataTransferObjects\StripePaymentIntentData;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
 use Give\Tests\TestCase;
@@ -56,6 +57,7 @@ class TestStripePaymentElementGateway extends TestCase
     }
 
     /**
+     * @since TBD Return through the signed payment return route
      * @since 3.12.1 updated to send billing address details to Stripe
      * @since 3.0.0
      *
@@ -137,7 +139,7 @@ class TestStripePaymentElementGateway extends TestCase
             $response,
             new RespondToBrowser([
                 'clientSecret' => $stripePaymentIntent->client_secret,
-                'returnUrl' => $gatewayData['successUrl'],
+                'returnUrl' => $mockGateway->getPaymentReturnUrl($donation, StripeGatewayData::fromRequest($gatewayData)),
                 'billingDetails' => [
                     'name' => trim("$donation->firstName $donation->lastName"),
                     'email' => $donation->email,

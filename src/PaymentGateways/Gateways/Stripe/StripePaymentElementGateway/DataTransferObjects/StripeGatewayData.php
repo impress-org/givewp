@@ -13,6 +13,12 @@ class StripeGatewayData
      */
     public $successUrl;
     /**
+     * @since TBD
+     *
+     * @var string
+     */
+    public $failedUrl;
+    /**
      * @var string
      */
     public $stripePaymentMethod;
@@ -22,6 +28,7 @@ class StripeGatewayData
     public $stripePaymentMethodIsCreditCard;
 
     /**
+     * @since TBD Add the failed URL.
      * @since 3.0.0
      *
      * @param  array{stripeConnectedAccountKey: string, stripePaymentIntentId: string}  $request
@@ -34,6 +41,7 @@ class StripeGatewayData
         $self->stripePaymentMethodIsCreditCard = $request['stripePaymentMethodIsCreditCard'];
         $self->stripeConnectedAccountId = $request['stripeConnectedAccountId'];
         $self->successUrl = rawurldecode($request['successUrl']);
+        $self->failedUrl = rawurldecode($request['failedUrl'] ?? $request['successUrl']);
 
         return $self;
     }

@@ -146,6 +146,24 @@ multi-step form's `NextButton`. It is a workaround for SDKs that seize the submi
 style. A gateway that submits through the normal donate route already gets server-side validation
 for free and should not add a second round trip.
 
+## Donors coming back from the processor
+
+Every v3 gateway gets three URLs in `$gatewayData`: `successUrl`, `cancelUrl` and `failedUrl`
+(`AddRedirectUrlsToGatewayData`). The failed URL leads back to the form in the embed the donor used,
+which then asks them to try again.
+
+Some processors have one return URL for both results. Stripe is one: `successUrl` must never be given
+to it as the return URL, because a donor whose payment failed then lands on the receipt. Give the
+processor a signed route instead, and let the route method decide:
+`StripePaymentElementGateway::handlePaymentReturn()` reads the payment from Stripe, records a failure
+with the `PaymentFailed` command, and redirects to the success or failed URL. The query args Stripe
+adds, such as `redirect_status`, are not signed and are not read.
+
+Route methods return a response, not a command, so they run the command's handler themselves.
+`PaymentFailedHandler` changes only a donation that is stored as pending or processing. The return and
+the webhook can therefore both report the same failure, in any order, and neither can undo a completed
+donation.
+
 ## Webhooks and inbound data
 
 Anything the processor sends you is attacker-reachable. `PayPalStandardWebhook::verifyEventData()`

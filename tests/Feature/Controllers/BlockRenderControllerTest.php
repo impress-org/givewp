@@ -5,6 +5,7 @@ namespace Give\Tests\Feature\Controllers;
 use Exception;
 use Give\DonationForms\Actions\GenerateDonationFormViewRouteUrl;
 use Give\DonationForms\Blocks\DonationFormBlock\Controllers\BlockRenderController;
+use Give\DonationForms\DataTransferObjects\DonateControllerData;
 use Give\DonationForms\Models\DonationForm;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\RefreshDatabase;
@@ -44,10 +45,13 @@ class BlockRenderControllerTest extends TestCase
     }
 
     /**
+     * @since TBD Reset the request.
      * @since 4.20.0.2
      */
     public function tearDown(): void
     {
+        $_GET = [];
+
         if ($this->createdAssetPlaceholder) {
             unlink(self::EMBED_ASSET_FILE);
         }
@@ -170,6 +174,44 @@ class BlockRenderControllerTest extends TestCase
             ),
             str_replace($blockRenderController->render(['formId' => $donationForm->id, 'blockId' => '123']), " ", '')
         );
+    }
+
+    /**
+     * A donor who comes back from a failed payment gets the form again, with a message, in the embed
+     * they donated with and not in the other embeds of the page.
+     *
+     * @since TBD
+     */
+    public function testShouldTellOnlyTheReturningEmbedThatThePaymentFailed(): void
+    {
+        $formId = DonationForm::factory()->create()->id;
+        $data = new DonateControllerData();
+        $data->formId = $formId;
+        $data->isEmbed = true;
+        $data->embedId = '123';
+        $data->originUrl = 'https://example.org/donate/?givewp-event=donation-completed&givewp-receipt-id=old';
+        parse_str(parse_url($data->getFailedUrl(), PHP_URL_QUERY), $_GET);
+
+        $this->assertSame((new GenerateDonationFormViewRouteUrl())($formId, true), $this->renderSource($formId, '123'));
+        $this->assertSame((new GenerateDonationFormViewRouteUrl())($formId), $this->renderSource($formId, '456'));
+    }
+
+    /**
+     * @since TBD
+     */
+    private function renderSource(int $formId, string $embedId): string
+    {
+        $controller = $this->createMockWithCallback(
+            BlockRenderController::class,
+            function (MockBuilder $mockBuilder) {
+                return $mockBuilder->setMethods(['loadEmbedScript'])->getMock();
+            }
+        );
+
+        $render = $controller->render(['formId' => $formId, 'blockId' => $embedId]);
+        preg_match("/data-src='([^']*)'/", $render, $matches);
+
+        return html_entity_decode($matches[1]);
     }
 
     /**

@@ -214,7 +214,8 @@ set to the host page (origin and path only, never its query string or fragment) 
 `embed-id` that is a DOM-order counter. The counter is deliberate: an offsite gateway returns the
 donor to the host page with the embed id in the URL, and the element whose id matches swaps
 itself to the `donation-confirmation-receipt-view` route. A random id would not survive the round
-trip.
+trip. A payment that did not go through returns the same way (`failedReturn` in the localized object),
+and the matching element loads the form with `payment-failed=1`, which makes the form say so.
 
 ### What the element trusts
 

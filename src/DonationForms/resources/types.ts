@@ -44,6 +44,7 @@ export interface FormServerExports {
     authUrl: string;
     inlineRedirectRoutes: string[];
     previewMode: boolean;
+    paymentFailed: boolean;
 }
 
 export interface ReceiptDetail {
@@ -51,9 +52,16 @@ export interface ReceiptDetail {
     value: any;
 }
 
+/**
+ * @since TBD
+ */
+export type ReceiptOutcome = 'failed' | 'cancelled';
+
 export interface DonationConfirmationReceiptServerExports {
     receipt: {
         settings: {
+            outcome?: ReceiptOutcome;
+            badge?: string;
             heading: string;
             description: string;
             currency: string;

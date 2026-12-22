@@ -56,6 +56,34 @@ trait StripePaymentElementRepository
     }
 
     /**
+     * Whether Stripe says the donor's payment did not go through.
+     *
+     * Only ask this for a donor who came back from Stripe: an intent nobody has tried to pay yet also
+     * has the "requires_payment_method" status.
+     *
+     * @see https://docs.stripe.com/payments/payment-intents/verifying-status
+     *
+     * @since TBD
+     *
+     * @throws ApiErrorException
+     */
+    protected function hasStripePaymentFailed(Donation $donation): bool
+    {
+        $this->setUpStripeAppInfo($donation->formId);
+
+        $intent = PaymentIntent::retrieve(
+            $donation->gatewayTransactionId,
+            array_filter(['stripe_account' => give_stripe_get_connected_account_id($donation->formId)])
+        );
+
+        return in_array(
+            $intent->status,
+            [PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD, PaymentIntent::STATUS_CANCELED],
+            true
+        );
+    }
+
+    /**
      * Get or create Stripe Customer from Donation
      *
      * @since 4.19.1 Add translators comments.
