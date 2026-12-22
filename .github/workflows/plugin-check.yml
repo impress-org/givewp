@@ -46,7 +46,7 @@ jobs:
             pull-requests: write
         # Pinned to a commit, like the other plugin-toolbox calls. Switch to @v1 once plugin-toolbox
         # publishes a release. To take a toolbox change, bump the commit here.
-        uses: stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml@eca92c899b8d1291255cd2389212fd582833893c
+        uses: stellarwp/plugin-toolbox/.github/workflows/plugin-check.yml@ad9a3dbee37ce18660357ebd4ba2e01b5b54c4c2
         with:
             plugin-slug: give
             # The pup release the release build uses (composer.json), so the check builds the same way.
