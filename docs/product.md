@@ -66,7 +66,7 @@ the site's current mode.
 | Status | What it means |
 |:--|:--|
 | Pending | Nothing is confirmed yet. An offline donation stays here until an admin marks it paid. |
-| Processing | Payment has started and we're waiting for the processor's answer. It does not mean the donor was charged. |
+| Processing | Payment has started and we're waiting for the processor's answer. It does not mean the donor was charged. If the donor leaves before confirming, it can stay here. |
 | Completed | The money was received. Stored as `publish`. |
 | Failed | The payment didn't go through. The donor can try again, which makes a new donation. |
 | Abandoned | Pending for over a week, then changed by a weekly job. Offline donations are skipped. |
@@ -87,7 +87,7 @@ People report these as bugs. Don't "fix" one without a maintainer's decision.
 
 - **A donation shows Processing before the donor finishes paying.** The payment has started and the
   webhook brings the final answer. **[Judgement]** The wording of a message may need work. The status
-  doesn't.
+  doesn't. A donation that stays Processing because the donor left is a known gap, not part of the design.
 - **A failed attempt stays in the donations list.** Trying again creates a new donation. Admins need the
   failed one to help a donor or spot fraud.
 - **Donor names appear on public pages.** The Donor Wall and campaign blocks exist for this. The admin
@@ -96,8 +96,10 @@ People report these as bugs. Don't "fix" one without a maintainer's decision.
   campaign it was given to.
 - **v3 forms have no setting for decimals.** Amounts follow the currency
   ([#6544](https://github.com/impress-org/givewp/issues/6544)).
-- **Error logs include what the donor submitted.** Often it's the only evidence of what went wrong. Keys
-  that look like card or secret data are redacted
+- **Error logs include what the donor submitted.** Often it's the only evidence of what went wrong. By
+  default, only values whose key contains `card`, `password`, `secret` or `token` are redacted, so a log
+  can still hold donor details. Don't share one publicly. This is the decision for now: the preferred next step is a
+  limit on how long logs are kept, not removing the data
   ([#8482](https://github.com/impress-org/givewp/pull/8482)).
 
 When a maintainer settles another one, add it here with the reason.
