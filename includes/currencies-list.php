@@ -1885,7 +1885,7 @@ return array(
 			'currency_position'   => 'before',
 			'thousands_separator' => ',',
 			'decimal_separator'   => '.',
-			'number_decimals'     => 6,
+			'number_decimals'     => 2,
 		),
 	),
 	'XOF' => array(
