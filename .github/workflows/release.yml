@@ -1,33 +1,112 @@
 name: Deploy to WordPress.org
 
+# Publishing a GitHub release by hand starts this workflow on the release's tag. That run only starts
+# the workflow again on master, which does the deploy: it checks that the tag is a release on master,
+# then builds and deploys the tag's commit.
+#
+# To start the deploy by hand, for a release that is already published:
+#   gh workflow run release.yml --ref master -f tag=4.21.0
 on:
     release:
         types: [ released ]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'Tag of the published release to deploy, e.g. 4.21.0'
+                required: true
+                type: string
+
+run-name: ${{ inputs.tag && format('Deploy {0} to WordPress.org', inputs.tag) || format('Start the deploy of {0}', github.event.release.tag_name) }}
 
 # One deploy at a time, shared with release-dashboard-deploy.yml: both write to the same WordPress.org
 # SVN. A release this workflow deploys was published by hand; one the dashboard deploys never reaches
 # this workflow, since it is published with a workflow's own token.
 # GitHub keeps one pending run per group and cancels an older pending run when a third arrives;
 # `queue: max` would keep them all, once actionlint accepts the key (rhysd/actionlint#654).
+# The run that only starts the deploy has a group of its own, so it never waits behind one.
 concurrency:
-    group: deploy-wordpress-org
+    group: ${{ inputs.tag && 'deploy-wordpress-org' || format('start-deploy-{0}', github.event.release.tag_name) }}
     cancel-in-progress: false
 
+permissions:
+    contents: read
+
 jobs:
+    start:
+        name: Start the deploy on master
+        if: ${{ github.event_name == 'release' }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            actions: write # starts this workflow on master
+        steps:
+            -   name: Start it
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    GH_REPO: ${{ github.repository }}
+                    TAG: ${{ github.event.release.tag_name }}
+                run: |
+                    gh workflow run release.yml --ref master -f tag="$TAG"
+                    echo "Started the deploy of \`$TAG\` on master. Follow it on the [workflow's page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release.yml)." >> "$GITHUB_STEP_SUMMARY"
+
+    check:
+        name: Check the release
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        outputs:
+            version: ${{ steps.check.outputs.version }}
+            sha: ${{ steps.check.outputs.sha }}
+            release-url: ${{ steps.check.outputs.release-url }}
+        steps:
+            # The whole history and every tag, without file contents: git fetches the two files read below.
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0
+                    filter: blob:none
+                    persist-credentials: false
+
+            -   name: Check that the tag is a release on master
+                id: check
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    TAG: ${{ inputs.tag }}
+                run: |
+                    stop() { echo "::error::$1 Nothing was deployed."; exit 1; }
+                    [ "$GITHUB_REF" = refs/heads/master ] || stop "Start this on master."
+                    [[ "$TAG" =~ ^[0-9]+(\.[0-9]+){2,3}$ ]] || stop "'$TAG' is not a version like 4.21.0."
+                    sha=$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}") || stop "There is no tag $TAG."
+                    # First parents only: the merges into master, not the commits inside a merged branch.
+                    git rev-list --first-parent HEAD | grep -x "$sha" > /dev/null ||
+                        stop "Tag $TAG is at $sha, which is not a merge into master. Publish the release from master."
+                    git show "$sha:give.php" | grep -F "define('GIVE_VERSION', '$TAG')" > /dev/null ||
+                        stop "give.php at tag $TAG holds another version."
+                    git show "$sha:readme.txt" | grep -E "^Stable tag: ${TAG//./\\.}[[:space:]]*$" > /dev/null ||
+                        stop "The Stable tag in readme.txt at tag $TAG is another version."
+                    release=$(gh release view "$TAG" --json url,isDraft,isPrerelease) || stop "There is no published release for $TAG."
+                    [ "$(jq '.isDraft or .isPrerelease' <<< "$release")" = false ] || stop "The release of $TAG is a draft or a pre-release."
+                    {
+                        echo "version=$TAG"
+                        echo "sha=$sha"
+                        echo "release-url=$(jq -r .url <<< "$release")"
+                    } >> "$GITHUB_OUTPUT"
+
     tests:
+        needs: check
         uses: ./.github/workflows/wordpress.yml
 
     release:
         name: New release
         runs-on: blacksmith-4vcpu-ubuntu-2404
         environment: nx1
-        needs: tests
+        needs: [ check, tests ]
         permissions:
             contents: write
         steps:
             -   name: Checkout code
                 uses: actions/checkout@v7
                 with:
+                    ref: ${{ needs.check.outputs.sha }}
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 
@@ -64,6 +143,7 @@ jobs:
                     mkdir -p ~/.subversion
                     printf '[global]\nhttp-timeout = 3600\n' >> ~/.subversion/servers
 
+            # This run is on master, not on a tag, so the action needs the version.
             -   name: WordPress Plugin Deploy
                 id: deploy
                 uses: 10up/action-wordpress-plugin-deploy@stable
@@ -73,15 +153,14 @@ jobs:
                     SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
                     SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
                     SLUG: give
+                    VERSION: ${{ needs.check.outputs.version }}
 
             # actions/upload-release-asset is archived and unmaintained. The GitHub CLI is preinstalled
-            # on the runner and does the same job against the release this run was triggered by.
+            # on the runner and does the same job against the release this run deploys.
             -   name: Upload release asset
                 env:
                     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                    # A tag can legally contain $() or backticks, and this job holds contents: write, so
-                    # the tag reaches the shell as data rather than as part of the command.
-                    TAG: ${{ github.event.release.tag_name }}
+                    TAG: ${{ needs.check.outputs.version }}
                 run: gh release upload "$TAG" "${{ github.workspace }}/give.zip" --clobber
 
             # The readme.txt changelog for the version in a code block, and a link to the release. Shared
@@ -91,8 +170,8 @@ jobs:
                 with:
                     webhook: ${{ secrets.SLACK_ANNOUNCEMENT_WEBHOOK }}
                     name: Give
-                    version: ${{ github.event.release.tag_name }}
-                    release_url: ${{ github.event.release.html_url }}
+                    version: ${{ needs.check.outputs.version }}
+                    release_url: ${{ needs.check.outputs.release-url }}
 
     # Records the release in Linear: a release in the shared Give continuous pipeline, holding the
     # Linear issues referenced since the previous release tag. Give and the add-ons share the pipeline
@@ -103,7 +182,7 @@ jobs:
     linear-release:
         name: Record the release in Linear
         runs-on: blacksmith-4vcpu-ubuntu-2404
-        needs: release
+        needs: [ check, release ]
         continue-on-error: true
         permissions:
             contents: read
@@ -111,7 +190,7 @@ jobs:
             -   uses: stellarwp/plugin-toolbox/.github/actions/linear-release@0c26b6840345dd602e80a9197bdc5d83d93f7840
                 with:
                     access-key: ${{ secrets.LINEAR_ACCESS_KEY }}
-                    version: ${{ github.event.release.tag_name }}
-                    name: Give ${{ github.event.release.tag_name }}
-                    linear-version: give@${{ github.event.release.tag_name }}
-                    release-url: ${{ github.event.release.html_url }}
+                    version: ${{ needs.check.outputs.version }}
+                    name: Give ${{ needs.check.outputs.version }}
+                    linear-version: give@${{ needs.check.outputs.version }}
+                    release-url: ${{ needs.check.outputs.release-url }}
