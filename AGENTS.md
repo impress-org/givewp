@@ -106,7 +106,7 @@ gateway code.
 
 - **Extend the Gateway API, don't build beside it.** Donors return through signed gateway routes.
   Statuses change through commands and their handlers, or the shared webhook events. If the API lacks
-  something a gateway needs, add it to `src/Framework/PaymentGateways/` so every gateway gets it.
+  something a gateway needs, add it to the framework so every gateway gets it.
 
 ## Harbor (licensing)
 

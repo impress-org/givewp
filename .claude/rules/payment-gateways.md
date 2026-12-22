@@ -30,18 +30,13 @@ The security invariants, which are not negotiable:
   the route method reads through it — the signature covers those args, so the method can trust them.
   Parameters the processor appends to the return URL are not covered and stay untrusted.
 
-How the Gateway API is meant to be used:
+How the Gateway API is meant to be used (see "What belongs to the framework" in the doc):
 
-- **Extend the Gateway API, don't build beside it.** If it lacks something a gateway needs, add it to
-  the framework so every gateway gets it.
-- **Statuses change through a command and its handler, or `$this->webhook->events` in a webhook.** A
-  route method must run the handler itself: a command it returns is ignored. Neither path protects a
-  completed donation. Check the stored status first, but a check made before a webhook event is queued
-  can be out of date when its job runs.
-- **Donors return through a signed route.** `successUrl` leads to the receipt, so never give it to a
-  processor that uses one return URL for every result. Ask the processor what happened, then redirect.
-- **Processing before the donor has finished paying is intended.** The webhook settles it, unless
-  the donor leaves without confirming.
+- **Extend the Gateway API, don't build beside it.** What one gateway needs, the next one will too.
+- **Let the framework change statuses**, through commands and handlers or the shared webhook events.
+- **Bring donors back through a signed route.** `successUrl` shows the receipt, so never give it to a
+  processor that uses one return URL for every result.
+- **Processing before the donor has finished paying is intended.** It doesn't mean they were charged.
 
 `handleValidationRequest` is a workaround for SDKs that seize the submit button (PayPal Commerce,
 multi-step `NextButton`), not the default pattern. Gateways submitting through the normal donate
