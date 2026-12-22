@@ -76,9 +76,9 @@ jobs:
                     [ "$GITHUB_REF" = refs/heads/master ] || stop "Start this on master."
                     [[ "$TAG" =~ ^[0-9]+(\.[0-9]+){2,3}$ ]] || stop "'$TAG' is not a version like 4.21.0."
                     sha=$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}") || stop "There is no tag $TAG."
-                    # First parents only: the merges into master, not the commits inside a merged branch.
+                    # First parents only: commits master itself was at, not the ones inside a merged branch.
                     git rev-list --first-parent HEAD | grep -x "$sha" > /dev/null ||
-                        stop "Tag $TAG is at $sha, which is not a merge into master. Publish the release from master."
+                        stop "Tag $TAG is at $sha, which master was never at. Publish the release from master."
                     git show "$sha:give.php" | grep -F "define('GIVE_VERSION', '$TAG')" > /dev/null ||
                         stop "give.php at tag $TAG holds another version."
                     git show "$sha:readme.txt" | grep -E "^Stable tag: ${TAG//./\\.}[[:space:]]*$" > /dev/null ||
@@ -94,6 +94,8 @@ jobs:
     tests:
         needs: check
         uses: ./.github/workflows/wordpress.yml
+        with:
+            ref: ${{ needs.check.outputs.sha }}
 
     release:
         name: New release

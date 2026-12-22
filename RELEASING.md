@@ -84,7 +84,7 @@ gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
 3. Draft a new GitHub release using the version as the tag and title, with the target branch set to `master`. Generate release notes, double-check everything, and publish.
 4. Monitor the [Deploy to WordPress.org](.github/workflows/release.yml) GitHub Action and the Slack notifications. Publishing the release starts a short run, "Start the deploy of 4.16.0", which starts the deploy itself on `master`, "Deploy 4.16.0 to WordPress.org". The deploy waits for a release manager's approval before it uploads anything.
 
-The deploy only accepts a tag that points at a merge into `master` and whose files hold the same version. If it didn't start, or stopped before the upload, start it by hand once the release is published:
+The deploy only accepts a tag on a commit `master` itself was at, not one inside a merged branch, and whose files hold the same version. If it didn't start, or stopped before the upload, start it by hand once the release is published:
 
 ```bash
 gh workflow run release.yml --ref master -f tag=4.16.0
