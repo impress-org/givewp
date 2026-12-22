@@ -22,6 +22,8 @@
  * @since       1.0
  */
 
+use Give\Email\ResetPasswordLink;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -1466,43 +1468,35 @@ function give_211_bc_email_template_tag_param( &$args, $func_args = [] ) {
  * @param array $tag_args   Array of arguments for email tags.
  * @param int   $payment_id Donation ID.
  *
+ * @since 4.21.1.1 Link to the lost password page, and a sample link in previews. The donor registration email adds its own link.
  * @since 2.0
  *
  * @return array
  */
 function give_email_tag_reset_password_link( $tag_args, $payment_id ) {
-	$user_id = 0;
+	// A preview gets a sample link, and skips the filter, since callbacks may build a working link of their own.
+	if ( ! empty( $tag_args['email_preview'] ) ) {
+		$sample_url = add_query_arg(
+			[
+				'action' => 'rp',
+				'key'    => 'sample-key',
+				'login'  => 'sample-user',
+			],
+			wp_login_url()
+		);
 
-	switch ( true ) {
-		case give_check_variable( $tag_args, 'isset', 0, 'payment_id' ):
-			$user_id = give_get_payment_user_id( $tag_args['payment_id'] );
-			break;
+		if ( empty( $tag_args['email_content_type'] ) || 'text/html' === $tag_args['email_content_type'] ) {
+			return sprintf(
+				'<a href="%1$s" target="_blank">%2$s</a>',
+				esc_url( $sample_url ),
+				__( 'Reset your password &raquo;', 'give' )
+			);
+		}
 
-		case give_check_variable( $tag_args, 'isset', 0, 'user_id' ):
-			$user_id = $tag_args['user_id'];
-			break;
-
-		case give_check_variable( $tag_args, 'isset', 0, 'donor_id' ):
-			$user_id = Give()->donors->get_column( 'user_id', $tag_args['donor_id'] );
-			break;
+		return sprintf( '%1$s: %2$s', __( 'Reset your password', 'give' ), esc_url( $sample_url ) );
 	}
 
-	$reset_password_url = give_get_reset_password_url( absint( $user_id ) );
-
-	if ( empty( $tag_args['email_content_type'] ) || 'text/html' === $tag_args['email_content_type'] ) {
-		// Generate link, if Email content type is html.
-		$reset_password_link = sprintf(
-			'<a href="%1$s" target="_blank">%2$s</a>',
-			esc_url( $reset_password_url ),
-			__( 'Reset your password &raquo;', 'give' )
-		);
-	} else {
-		$reset_password_link = sprintf(
-			'%1$s: %2$s',
-			__( 'Reset your password', 'give' ),
-			esc_url( $reset_password_url )
-		);
-	}
+	$reset_password_link = ResetPasswordLink::lostPassword( (string) ( $tag_args['email_content_type'] ?? '' ) );
 
 	/**
 	 * Filter the {reset_password_link} email template tag output.
@@ -1603,6 +1597,7 @@ function give_email_tag_anonymous_status( $tag_args ) {
  *
  * @param $user_id
  *
+ * @since 4.21.1.1 Return an empty string when no reset key can be created for the user, and encode the login.
  * @since 2.0
  *
  * @return mixed|string
@@ -1615,14 +1610,20 @@ function give_get_reset_password_url( $user_id ) {
 
 		// Get User Object Details.
 		$user = get_user_by( 'ID', $user_id );
+		$key  = $user ? get_password_reset_key( $user ) : null;
+
+		// Password resets can be turned off for a user, which returns a WP_Error.
+		if ( ! is_string( $key ) ) {
+			return '';
+		}
 
 		// Prepare Reset Password URL.
 		$reset_password_url = esc_url(
 			add_query_arg(
 				[
 					'action' => 'rp',
-					'key'    => get_password_reset_key( $user ),
-					'login'  => $user->user_login,
+					'key'    => $key,
+					'login'  => rawurlencode( $user->user_login ),
 				],
 				wp_login_url()
 			)

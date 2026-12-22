@@ -4,6 +4,7 @@ namespace Give\Donors;
 
 use Give\Donations\ValueObjects\DonationMetaKeys;
 use Give\Donors\Models\Donor;
+use Give\Donors\ValueObjects\DonorMetaKeys;
 use Give\Framework\Database\DB;
 use Give\Framework\Models\ModelQueryBuilder;
 use Give\Framework\QueryBuilder\JoinQueryBuilder;
@@ -161,6 +162,30 @@ class DonorsQuery
 
         $this->query->whereNotExists($subquery);
         $this->countQuery->whereNotExists($subquery);
+
+        return $this;
+    }
+
+    /**
+     * Matches the first name, for users who cannot view donors.
+     *
+     * @since 4.21.1.1
+     *
+     * @param string $like A LIKE pattern with the search term already escaped.
+     */
+    public function whereDonorFirstNameLike(string $like): self
+    {
+        $subquery = function (QueryBuilder $builder) use ($like) {
+            $builder
+                ->select('1')
+                ->from('give_donormeta', 'firstName')
+                ->where('firstName.meta_key', DonorMetaKeys::FIRST_NAME)
+                ->whereRaw(sprintf('AND firstName.donor_id = %s', $this->query->prefixTable('give_donors.id')))
+                ->whereRaw('AND firstName.meta_value LIKE %s', $like);
+        };
+
+        $this->query->whereExists($subquery);
+        $this->countQuery->whereExists($subquery);
 
         return $this;
     }

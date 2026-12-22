@@ -871,6 +871,7 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 		/**
 		 * Decode preview email template tags.
 		 *
+		 * @since 4.21.1.1 Show a sample reset password link.
 		 * @since 4.20.0 Use wp_rand() instead of rand().
 		 * @since 4.19.1 Use gmdate() instead of date().
 		 * @since 2.14.0 display payment sequential number as id
@@ -957,7 +958,13 @@ if ( ! class_exists( 'Give_Email_Notification' ) ) :
 						) ),
 						__( 'View your donation history &raquo;', 'give' )
 					),
-					'reset_password_link'     => $user_id ? give_email_tag_reset_password_link( array( 'user_id' => $user_id ), $payment_id ) : '',
+					'reset_password_link'     => $user_id ? give_email_tag_reset_password_link(
+						[
+							'user_id'       => $user_id,
+							'email_preview' => true,
+						],
+						$payment_id
+					) : '',
 					'site_url'                => sprintf(
 						'<a href="%1$s">%2$s</a>',
 						get_bloginfo( 'url' ),
