@@ -57,10 +57,12 @@ donor authorizes it in PayPal's own UI. **None of that captures funds.** The cap
 
 A Processing donation is waiting for the processor's final answer. It does not mean the donor was
 charged. The Stripe Payment Element sets it as soon as the server creates the PaymentIntent, before the
-donor confirms, and the webhook later marks the donation complete or failed.
+donor confirms, and the webhook later marks the donation complete or failed. A donor who leaves before
+confirming may trigger no webhook, and the weekly job that abandons old donations only looks at Pending
+ones, so that donation stays Processing.
 
-**[Judgement]** This is intended, even when the card is then declined. Don't add code to one gateway to
-delay the status or hide it until the donor confirms.
+**[Judgement]** Setting Processing this early is intended, even when the card is then declined. Don't
+add code to one gateway to delay the status or hide it until the donor confirms.
 
 ## Commands and handlers
 
@@ -250,9 +252,12 @@ Stripe webhook listeners live in
 
 The framework also has shared webhook events: `$this->webhook->events->donationCompleted()` and its
 siblings queue a background job that finds the donation, changes its status and adds a note. The call
-returns before the status changes, so don't rely on the new status in the same request. The jobs do not
-protect a completed donation: a late "failed" event changes it to failed. Check the stored status first
-if the processor can send events out of order.
+returns before the status changes, so don't rely on the new status in the same request.
+
+The jobs do not protect a completed donation: a late "failed" event changes it to failed. Checking the
+stored status before you queue the event catches a donation that is already complete, but not one that
+completes before the job runs. **[Judgement]** Closing that gap means checking in the shared job, where
+the status is written, not in one gateway.
 
 ## Stripe secret keys are stored encrypted
 

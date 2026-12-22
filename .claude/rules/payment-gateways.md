@@ -36,10 +36,12 @@ How the Gateway API is meant to be used:
   the framework so every gateway gets it.
 - **Statuses change through a command and its handler, or `$this->webhook->events` in a webhook.** A
   route method must run the handler itself: a command it returns is ignored. Neither path protects a
-  completed donation, so check the stored status first.
+  completed donation. Check the stored status first, but a check made before a webhook event is queued
+  can be out of date when its job runs.
 - **Donors return through a signed route.** `successUrl` leads to the receipt, so never give it to a
   processor that uses one return URL for every result. Ask the processor what happened, then redirect.
-- **Processing before the donor has finished paying is intended.** The webhook settles it.
+- **Processing before the donor has finished paying is intended.** The webhook settles it, unless
+  the donor leaves without confirming.
 
 `handleValidationRequest` is a workaround for SDKs that seize the submit button (PayPal Commerce,
 multi-step `NextButton`), not the default pattern. Gateways submitting through the normal donate
