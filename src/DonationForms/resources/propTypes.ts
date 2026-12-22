@@ -1,4 +1,13 @@
-import {Element, Field, Gateway, Group, ReceiptDetail, Section as SectionType, SelectOption} from '@givewp/forms/types';
+import {
+    Element,
+    Field,
+    Gateway,
+    Group,
+    ReceiptBadge,
+    ReceiptDetail,
+    Section as SectionType,
+    SelectOption,
+} from '@givewp/forms/types';
 import {FieldErrors, UseFormRegisterReturn} from 'react-hook-form';
 import {FC, FormHTMLAttributes, ReactNode} from 'react';
 
@@ -226,6 +235,7 @@ export interface DonationReceiptProps {
     description: string;
     donorDashboardUrl: string;
     pdfReceiptLink: string;
+    badge: ReceiptBadge;
     donorDetails: ReceiptDetail[];
     donationDetails: ReceiptDetail[];
     subscriptionDetails: ReceiptDetail[];

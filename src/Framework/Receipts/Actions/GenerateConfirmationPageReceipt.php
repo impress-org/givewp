@@ -12,6 +12,7 @@ use Give\Framework\FieldsAPI\Field;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
 use Give\Framework\Receipts\DonationReceipt;
 use Give\Framework\Receipts\Properties\ReceiptDetail;
+use Give\Framework\Receipts\Properties\ReceiptSettings;
 use Give\Framework\TemplateTags\DonationTemplateTags;
 use Give\Log\Log;
 
@@ -301,6 +302,7 @@ class GenerateConfirmationPageReceipt
     }
 
     /**
+     * @since TBD Tell the donor whether the donation worked or failed.
      * @since 3.0.0
      */
     private function fillSettings(DonationReceipt $receipt)
@@ -324,6 +326,29 @@ class GenerateConfirmationPageReceipt
             'pdfReceiptLink',
             apply_filters('givewp_confirmation_page_receipt_settings_pdfReceiptLink', '', $receipt)
         );
+
+        $receipt->settings->addSetting('badge', ['variant' => 'success', 'label' => __('Success!', 'give')]);
+
+        if ($receipt->donation->status->isFailed()) {
+            $this->replaceWithFailedContent($receipt->settings);
+        }
+    }
+
+    /**
+     * The heading and description of the form thank the donor, so a failed donation cannot use them.
+     *
+     * @since TBD
+     */
+    private function replaceWithFailedContent(ReceiptSettings $settings): void
+    {
+        $settings
+            ->addSetting('badge', ['variant' => 'failed', 'label' => __('Failed', 'give')])
+            ->addSetting('heading', __('Donation Failed', 'give'))
+            ->addSetting(
+                'description',
+                __("We're sorry, your donation failed to process. Please try again or contact site support.", 'give')
+            )
+            ->addSetting('pdfReceiptLink', '');
     }
 
     /**
