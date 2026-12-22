@@ -53,8 +53,7 @@ donor authorizes it in PayPal's own UI. **None of that captures funds.** The cap
 ### What Processing means
 
 A Processing donation is waiting for the processor's final answer. It does not mean the donor was
-charged. A Stripe donation is Processing before the donor confirms, and the webhook later completes or
-fails it.
+charged. A Stripe donation is Processing before the donor confirms.
 
 **[Judgement]** Setting Processing this early is intended, even when the card is then declined. Don't add
 code to one gateway to delay the status or hide it.
