@@ -2,15 +2,20 @@
 
 namespace Give\Tests\Unit\Admin;
 
+use FilesystemIterator;
 use Give\Tests\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use WPDieException;
 
 /**
- * Covers the file name validation added to the core settings import.
+ * Covers how the core settings import keeps and reads the uploaded settings file.
  *
  * @since 4.19.0.1
  *
+ * @covers ::give_store_core_settings_json
  * @covers ::give_get_core_settings_json
+ * @covers ::give_delete_core_settings_json
  * @covers ::give_core_settings_import_callback
  */
 final class CoreSettingsImportPathTest extends TestCase
@@ -71,50 +76,81 @@ final class CoreSettingsImportPathTest extends TestCase
     }
 
     /**
-     * A bare file name inside the uploads directory is still readable.
+     * Stored contents are read back with the token returned when they were stored.
      *
-     * @since 4.19.0.1
+     * @since 4.21.1.1
      */
-    public function testReadsFileInsideUploads(): void
+    public function testReadsStoredContentsWithTheirToken(): void
     {
-        $fileName = 'svul157-valid-settings.json';
-        $contents = '{"currency":"USD"}';
-        file_put_contents($this->uploadDir . '/' . $fileName, $contents);
+        $contents = wp_json_encode(['currency' => 'USD']);
+
+        $token = give_store_core_settings_json($contents);
+
+        $this->assertSame($contents, give_get_core_settings_json($token));
+    }
+
+    /**
+     * Storing the contents does not create a file in the uploads directory.
+     *
+     * @since 4.21.1.1
+     */
+    public function testStoringContentsLeavesTheUploadsDirectoryUnchanged(): void
+    {
+        $uploads = wp_upload_dir();
+        $before = $this->listFiles($uploads['basedir']);
+
+        give_store_core_settings_json(wp_json_encode(['currency' => 'USD']));
+
+        $this->assertSame($before, $this->listFiles($uploads['basedir']));
+    }
+
+    /**
+     * Every token is different, so a token cannot be guessed from an earlier one.
+     *
+     * @since 4.21.1.1
+     */
+    public function testEachStoredFileGetsADifferentToken(): void
+    {
+        $first = give_store_core_settings_json('{}');
+        $second = give_store_core_settings_json('{}');
+
+        $this->assertNotSame($first, $second);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{32}$/', $first);
+    }
+
+    /**
+     * A token that was never issued, a malformed token or a file name is refused.
+     *
+     * @since 4.21.1.1
+     */
+    public function testRejectsTokensThatWereNotIssued(): void
+    {
+        $fileName = 'give-export-settings-12-2026.json';
+        file_put_contents($this->uploadDir . '/' . $fileName, '{"currency":"USD"}');
 
         try {
-            $this->assertSame($contents, give_get_core_settings_json($fileName));
+            $this->assertFalse(give_get_core_settings_json($fileName));
+            $this->assertFalse(give_get_core_settings_json('../' . $fileName));
+            $this->assertFalse(give_get_core_settings_json(str_repeat('a', 32)));
+            $this->assertFalse(give_get_core_settings_json(''));
+            $this->assertFalse(give_get_core_settings_json(null));
         } finally {
             @unlink($this->uploadDir . '/' . $fileName);
         }
     }
 
     /**
-     * A file name containing a path separator is refused.
+     * Deleted contents can no longer be read.
      *
-     * @since 4.19.0.1
+     * @since 4.21.1.1
      */
-    public function testRejectsFileNameWithTraversal(): void
+    public function testDeletedContentsCannotBeRead(): void
     {
-        $fileName = 'svul157-outside-settings.json';
-        file_put_contents(WP_CONTENT_DIR . '/' . $fileName, '{"secret":true}');
+        $token = give_store_core_settings_json('{"currency":"USD"}');
 
-        try {
-            $this->assertFalse(give_get_core_settings_json('../' . $fileName));
-            $this->assertFalse(give_get_core_settings_json('../../' . $fileName));
-        } finally {
-            @unlink(WP_CONTENT_DIR . '/' . $fileName);
-        }
-    }
+        give_delete_core_settings_json($token);
 
-    /**
-     * An empty or non-string file name is refused.
-     *
-     * @since 4.19.0.1
-     */
-    public function testRejectsEmptyFileName(): void
-    {
-        $this->assertFalse(give_get_core_settings_json(''));
-        $this->assertFalse(give_get_core_settings_json(null));
+        $this->assertFalse(give_get_core_settings_json($token));
     }
 
     /**
@@ -124,27 +160,103 @@ final class CoreSettingsImportPathTest extends TestCase
      */
     public function testNonJsonImportDoesNotReplaceSettings(): void
     {
-        $fileName = 'svul157-not-json.txt';
-        file_put_contents($this->uploadDir . '/' . $fileName, 'this is not json');
-
         $settings = ['currency' => 'USD', 'base_country' => 'US'];
         update_option('give_settings', $settings);
 
+        $token = give_store_core_settings_json('this is not json');
+
+        $this->runImport($token, 'replace');
+
+        $this->assertSame($settings, get_option('give_settings'));
+    }
+
+    /**
+     * A successful import saves the settings from the stored contents and discards them.
+     *
+     * @since 4.21.1.1
+     */
+    public function testImportSavesTheStoredSettingsAndDiscardsThem(): void
+    {
+        update_option('give_settings', ['currency' => 'USD', 'base_country' => 'US']);
+
+        $token = give_store_core_settings_json(wp_json_encode(['currency' => 'EUR', 'base_country' => 'US']));
+
+        $this->runImport($token, 'replace');
+
+        $this->assertSame('EUR', get_option('give_settings')['currency']);
+        $this->assertFalse(give_get_core_settings_json($token));
+    }
+
+    /**
+     * A failed import discards the stored contents too.
+     *
+     * @since 4.21.1.1
+     */
+    public function testFailedImportDiscardsTheStoredContents(): void
+    {
+        $token = give_store_core_settings_json('this is not json');
+
+        $this->runImport($token, 'replace');
+
+        $this->assertFalse(give_get_core_settings_json($token));
+    }
+
+    /**
+     * Stored contents are used by one import only.
+     *
+     * @since 4.21.1.1
+     */
+    public function testStoredContentsCannotBeImportedTwice(): void
+    {
+        update_option('give_settings', ['currency' => 'USD', 'base_country' => 'US']);
+
+        $token = give_store_core_settings_json(wp_json_encode(['currency' => 'EUR', 'base_country' => 'US']));
+
+        $this->runImport($token, 'replace');
+        update_option('give_settings', ['currency' => 'GBP', 'base_country' => 'US']);
+        $this->runImport($token, 'replace');
+
+        $this->assertSame('GBP', get_option('give_settings')['currency']);
+    }
+
+    /**
+     * Runs the import step as a user who can manage the settings.
+     *
+     * @since 4.21.1.1
+     */
+    private function runImport(string $token, string $type): void
+    {
         $user = $this->factory->user->create(['role' => 'give_manager']);
         wp_set_current_user($user);
 
         $_POST['_wpnonce'] = $_REQUEST['_wpnonce'] = wp_create_nonce('give_core_settings_import');
-        $_POST['fields'] = 'file_name=' . $fileName . '&type=replace';
+        $_POST['fields'] = 'file_name=' . $token . '&type=' . $type;
 
         try {
             give_core_settings_import_callback();
             $this->fail('Expected the handler to end the request.');
         } catch (WPDieException $e) {
             // Expected: wp_send_json() ends the request.
-        } finally {
-            @unlink($this->uploadDir . '/' . $fileName);
+        }
+    }
+
+    /**
+     * @since 4.21.1.1
+     *
+     * @return string[]
+     */
+    private function listFiles(string $directory): array
+    {
+        $files = [];
+
+        $iterator = new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS);
+
+        foreach (new RecursiveIteratorIterator($iterator) as $file) {
+            $files[] = $file->getPathname();
         }
 
-        $this->assertSame($settings, get_option('give_settings'));
+        sort($files);
+
+        return $files;
     }
 }

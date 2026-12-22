@@ -169,6 +169,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
+     * @since 4.21.1.1 Sort only by what the response shows for users who cannot view donations.
      * @since 4.20.0.2 Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
      * @since 4.8.0
      *
@@ -182,13 +183,23 @@ class SubscriptionController extends WP_REST_Controller
     {
         $page = $request->get_param('page');
         $perPage = $request->get_param('per_page');
-        $sortColumn = $this->getSortColumn($request->get_param('sort'));
+        $sort = $request->get_param('sort');
         $sortDirection = $request->get_param('direction');
         $mode = $request->get_param('mode');
         $status = $request->get_param('status');
         $includeSensitiveData = $request->get_param('includeSensitiveData');
         $donorAnonymousMode = new DonorAnonymousMode($request->get_param('anonymousDonors'));
 
+        // The order of the results must not tell more about a donor than the response shows.
+        if (!UserPermissions::donations()->canView()) {
+            if ($donorAnonymousMode->isRedacted() && in_array($sort, ['donorId', 'firstName', 'lastName'], true)) {
+                $sort = 'id';
+            } elseif ($sort === 'lastName') {
+                $sort = 'firstName';
+            }
+        }
+
+        $sortColumn = $this->getSortColumn($sort);
         $query = new SubscriptionQuery();
         $query->whereMode($mode);
 

@@ -1015,6 +1015,7 @@ add_action( 'wp_ajax_give_subscription_import', 'give_subscription_import_callba
  * Load core settings import ajax callback
  * Fire when importing from JSON start
  *
+ * @since 4.21.1.1 Read the imported settings from a single-use token instead of a file in the uploads directory.
  * @since 4.19.1.1 Reject an imported donor default user role that is not a safe donor role.
  * @since 4.19.1 Unslash the request input.
  * @since 4.19.0.1 Require a valid JSON array before replacing the stored settings.
@@ -1054,7 +1055,11 @@ function give_core_settings_import_callback() {
 		$type = ( ! empty( $fields['type'] ) ? give_clean( $fields['type'] ) : 'merge' );
 
 		// Get the json data from the file and then alter it in array format
-		$json_string   = give_get_core_settings_json( $file_name );
+		$json_string = give_get_core_settings_json( $file_name );
+
+		// The uploaded contents are single use, whether or not the import succeeds.
+		give_delete_core_settings_json( $file_name );
+
 		$json_to_array = json_decode( $json_string, true );
 
 		if ( ! is_array( $json_to_array ) ) {

@@ -427,6 +427,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Run when user click on the submit button.
 		 *
+		 * @since 4.21.1.1 Pass the token of the kept contents to the import step instead of an uploaded file name.
 		 * @since 1.8.17
 		 */
 		public function save() {
@@ -441,16 +442,14 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 				if ( ! empty( $core_settings['error'] ) ) {
 					Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload a valid JSON settings file.', 'give' ) );
 				} else {
-					$file_path = explode( '/', $core_settings['file'] );
-					$count     = ( count( $file_path ) - 1 );
-					$url       = give_import_page_url(
+					$url = give_import_page_url(
 						(array) apply_filters(
 							'give_import_core_settings_importing_url',
 							array(
 								'step'          => '2',
 								'importer-type' => $this->importer_type,
 								'type'          => $type,
-								'file_name'     => $file_path[ $count ],
+								'file_name'     => $core_settings['file'],
 							)
 						)
 					);
@@ -471,74 +470,37 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		}
 
 		/**
-		 * Upload JSON file
+		 * Read the uploaded JSON file and keep its contents for the import step.
 		 *
-		 * @return boolean
+		 * The file is read from its temporary location and never saved in the uploads directory.
+		 *
+		 * @since 4.21.1.1 Keep the contents in a transient instead of saving the file in the uploads directory.
+		 *
+		 * @return array{file?: string, error?: string} Token of the kept contents as "file", or an "error" message.
 		 */
 		public static function upload_widget_settings_file() {
-			$upload = false;
-			if ( isset( $_FILES['json'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; this runs from save().
-				add_filter( 'upload_mimes', array( __CLASS__, 'json_upload_mimes' ) );
-				add_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ), 10, 4 );
+			$error = array( 'error' => __( 'Please upload or provide a valid JSON file.', 'give' ) );
 
-				$upload = wp_handle_upload( $_FILES['json'], array( 'test_form' => false ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; this runs from save().
-
-				remove_filter( 'upload_mimes', array( __CLASS__, 'json_upload_mimes' ) );
-				remove_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ) );
-
-			} else {
-				Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
+			if ( ! isset( $_FILES['json'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; this runs from save().
+				return $error;
 			}
 
-			return $upload;
-		}
+			$upload   = $_FILES['json']; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; only the temporary path PHP assigned to the upload is read, and the contents are validated as JSON below.
+			$tmp_name = is_array( $upload ) && isset( $upload['tmp_name'] ) && is_string( $upload['tmp_name'] ) ? $upload['tmp_name'] : '';
 
-		/**
-		 * Add mime type for JSON
-		 *
-		 * @param array $existing_mimes
-		 *
-		 * @return array
-		 */
-		public static function json_upload_mimes( $existing_mimes = array() ) {
-
-			$existing_mimes['json'] = 'application/json';
-            $existing_mimes['text'] = 'text/plain';
-
-			return $existing_mimes;
-		}
-
-		/**
-		 * Allow for json file type uploads.
-		 *
-		 * https://github.com/impress-org/give/issues/3907
-		 *
-		 * @param $check
-		 * @param $file
-		 * @param $filename
-		 * @param $mimes
-		 *
-		 * @return mixed
-		 */
-		public static function filetype_mod( $check, $file, $filename, $mimes ) {
-			if ( empty( $check['ext'] ) && empty( $check['type'] ) ) {
-				$finfo     = finfo_open( FILEINFO_MIME_TYPE );
-				$real_mime = finfo_file( $finfo, $file );
-				finfo_close( $finfo );
-
-				if ( in_array( $real_mime, array( 'text/plain', 'text/html' ) ) ) {
-					remove_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ) );
-
-					// Allow JSON uploads
-					$secondary_mime = array( 'json' => $real_mime );
-					// Run another check, but only for our secondary mime and not on core mime types.
-					$check = wp_check_filetype_and_ext( $file, $filename, $secondary_mime );
-
-					add_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ), 10, 4 );
-				}
+			if ( '' === $tmp_name || ! isset( $upload['error'] ) || UPLOAD_ERR_OK !== (int) $upload['error'] || ! is_uploaded_file( $tmp_name ) ) {
+				return $error;
 			}
 
-			return $check;
+			$contents = file_get_contents( $tmp_name );
+
+			if ( false === $contents || ! is_array( json_decode( $contents, true ) ) ) {
+				return $error;
+			}
+
+			$token = give_store_core_settings_json( $contents );
+
+			return $token ? array( 'file' => $token ) : $error;
 		}
 	}
 

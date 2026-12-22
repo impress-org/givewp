@@ -110,6 +110,7 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
+     * @since 4.21.1.1 Match and sort by only the name that is shown for users who cannot view donors.
      * @since 4.21.0.2 Match the search on email only for users who can view donors, leave redacted anonymous donors out of their search results, and treat % and _ in the search as plain characters.
      * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
      * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
@@ -125,32 +126,34 @@ class DonorController extends WP_REST_Controller
     {
         $page = $request->get_param('page');
         $perPage = $request->get_param('per_page');
-        $sortColumn = $this->getSortColumn($request->get_param('sort'));
+        $sort = $request->get_param('sort');
         $sortDirection = $request->get_param('direction');
         $includeSensitiveData = $request->get_param('includeSensitiveData');
         $donorAnonymousMode = new DonorAnonymousMode($request->get_param('anonymousDonors'));
 
+        // The order of the results must not tell more about a name than the response shows.
+        if (!DonorPermissions::canView() && in_array($sort, ['name', 'firstName', 'lastName'], true)) {
+            $sort = $donorAnonymousMode->isRedacted() ? 'id' : 'firstName';
+        }
+
+        $sortColumn = $this->getSortColumn($sort);
         $query = new DonorsQuery();
 
         if ($request->get_param('search')) {
             $search = '%' . DB::esc_like($request->get_param('search')) . '%';
-            $canViewDonors = DonorPermissions::canView();
 
-            /*
-             * Group the name/email conditions so the anonymous donor filters below apply to matches on either column.
-             * Only users who can view donors match on email, because the response hides it from everyone else.
-             */
-            $query->where(function ($builder) use ($search, $canViewDonors) {
-                $builder->whereLike('name', $search);
+            if (DonorPermissions::canView()) {
+                // Grouped so the anonymous donor filters below apply to matches on either column.
+                $query->where(function ($builder) use ($search) {
+                    $builder->whereLike('name', $search)->orWhereLike('email', $search);
+                });
+            } else {
+                $query->whereDonorFirstNameLike($search);
 
-                if ($canViewDonors) {
-                    $builder->orWhereLike('email', $search);
+                // Redacted donors hide their name, so a search does not match them.
+                if ($donorAnonymousMode->isRedacted()) {
+                    $query->whereDonorsAreNotAnonymous();
                 }
-            });
-
-            // Redacted donors hide their name, so a search from a user who cannot view donors does not match them.
-            if (!$canViewDonors && $donorAnonymousMode->isRedacted()) {
-                $query->whereDonorsAreNotAnonymous();
             }
         }
 
@@ -604,6 +607,7 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.21.1.1
      * @since 4.21.0.2 Describe which users the search matches on email for.
      * @since 4.8.0 Re-add search parameter
      * @since 4.4.0
@@ -662,7 +666,7 @@ class DonorController extends WP_REST_Controller
                 'default' => 0,
             ],
             'search' => [
-                'description' => __('Search donors by name. Users who can view donors can also search by email.', 'give'),
+                'description' => __('Search donors by first name. Users who can view donors can search by full name and email.', 'give'),
                 'type' => 'string',
             ],
         ];
