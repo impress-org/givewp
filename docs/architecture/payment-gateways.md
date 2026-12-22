@@ -34,9 +34,12 @@ A v3 form donation runs through these steps:
    to merge into the request. **This is not a validation gate.**
 2. The form POSTs to the donate route (`Routes/DonateRoute.php`, signed — see
    `DonateRouteSignature`), which runs full server-side validation and then calls the gateway's
-   PHP `createPayment()` / `createSubscription()`.
+   PHP `createPayment()` / `createSubscription()`. The gateway returns a command, and the framework
+   turns it into a status change and a response. See [Commands and handlers](#commands-and-handlers).
 3. `afterCreatePayment(response)` — JS, optional. Completes whatever the server started, using
    values the server returned.
+4. The donor comes back, if the processor took them to another page. See
+   [Donors coming back from the processor](#donors-coming-back-from-the-processor).
 
 Step 2 is where money moves. Whatever the client did in step 1, the transaction is completed by
 the PHP gateway during the server-side donate request.
@@ -49,6 +52,76 @@ server created and owns.
 PayPal Commerce: the order is created and approved through PayPal's client checkout flow, and the
 donor authorizes it in PayPal's own UI. **None of that captures funds.** The capture happens in
 `PayPalCommerce::createPayment()` on the server — see below.
+
+## Commands and handlers
+
+A gateway method says what happened by returning a command, such as `PaymentComplete`,
+`PaymentProcessing` or `RedirectOffsite`. `HandleGatewayPaymentCommand` and
+`HandleGatewaySubscriptionCommand` pick the handler. The payment handlers set the donation's status and
+transaction id and add the notes, so a gateway that returns one of those commands does not do it again.
+
+- **`RedirectOffsite` and `RespondToBrowser` only send a response.** They leave the donation alone. A
+  gateway that needs a status or transaction id stored before the donor leaves must store it itself, as
+  the Stripe Payment Element does when it creates the PaymentIntent.
+- **Route methods do not run commands.** Creating, refunding and syncing do. A route method returns a
+  response. A command returned from one is ignored without an error, and the donor sees a blank page.
+  To change a status there, run the handler, then return the redirect:
+  `PaymentCompleteHandler::make(PaymentComplete::make($transactionId))->handle($donation)`.
+- **Payment handlers do not check the current status.** They write the new one over whatever is stored.
+  Where two requests can report the same payment, such as a return and a webhook, check the stored
+  donation first.
+
+**[Judgement]** When an outcome has no command, add a command and a handler to the framework, and a
+branch for it in `HandleGatewayPaymentCommand`, which throws on a command it doesn't know. Don't write a
+separate status-change path for one gateway: the next gateway will need the same outcome. Some older
+route methods and webhook listeners set the status themselves. Don't copy that into new code.
+
+## Donors coming back from the processor
+
+Every v3 donation adds `successUrl` and `cancelUrl` to the gateway's `$gatewayData`
+(`AddRedirectUrlsToGatewayData`). `successUrl` leads to the receipt and already accounts for embeds and
+the confirmation page setting. `cancelUrl` leads back to the page the donor gave from. Use them rather
+than building a URL.
+
+Processors differ in how they send donors back:
+
+- **A separate URL for each result**, as with PayPal Standard. Give each one its own signed route.
+- **One URL for every result**, as with Stripe's `return_url`. **[Judgement]** Give the processor a
+  signed route, not `successUrl`. The route method asks the processor what happened to the payment,
+  then redirects. With `successUrl`, a donor whose payment failed lands on the receipt. The Stripe
+  Payment Element still passes `successUrl` directly, so don't copy that part of it.
+
+`TestOffsiteGateway` is the smallest example of a signed return.
+
+**[Judgement]** A return that changes a donation always goes through a signed route. Don't handle it in
+a `template_redirect` or `init` listener: that request is unsigned, so nothing proves the link was made
+for the donation it names, and the gateway ends up building its own protection around it.
+
+### Signed routes
+
+Gateway route methods reached by redirect are signed: use `generateSecureGatewayRouteUrl()` rather
+than `generateGatewayRouteUrl()` for anything that mutates state, and see `supportsMethodRoute()`
+and `callRouteMethod()` for how they dispatch. `isSecureRouteMethod()` decides which requests must
+carry a signature: a method in the gateway's or its subscription module's `secureRouteMethods`, or in
+neither one's `routeMethods`.
+
+The signature covers the args you pass to `generateSecureGatewayRouteUrl()`, so a route method can
+trust the `$queryParams` it declared — the ids it reads to decide which record to act on, and the
+return URLs it redirects to. Editing or dropping one invalidates the signature. Anything the
+processor appends to the return URL on the way back was never signed and is ignored, so read those
+as untrusted input and validate them like any other processor claim. Args may be passed raw or
+rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
+encoded, so a return URL carrying its own query string survives the round trip either way.
+
+A signature is refused unless its id and expiration are all digits.
+
+**The framework owns this check, not the gateway.** `GatewayRoute` verifies the signature before a secure
+method runs. A method reads its signed `$queryParams` as it would its own arguments: it doesn't compare
+them to the signature id, rehash them or check them again some other way. If signing ever turns out to be
+weak, fix it in `RouteSignature` or `GatewayRoute`, where the fix covers every gateway and add-on at once.
+Don't fix it in the route methods of whichever gateway the report names. The method keeps only what it
+alone knows: whether the record it found may make the requested change. For example, a cancel return acts
+only on a pending donation of its own gateway.
 
 ## When the SDK owns the button
 
@@ -162,29 +235,11 @@ amount, in this currency. Check the payload against your own records.
 Stripe webhook listeners live in
 `Gateways/Stripe/StripePaymentElementGateway/Webhooks/Listeners/` — one class per event.
 
-Gateway route methods reached by redirect are signed: use `generateSecureGatewayRouteUrl()` rather
-than `generateGatewayRouteUrl()` for anything that mutates state, and see `supportsMethodRoute()`
-and `callRouteMethod()` for how they dispatch. `isSecureRouteMethod()` decides which requests must
-carry a signature: a method in the gateway's or its subscription module's `secureRouteMethods`, or in
-neither one's `routeMethods`.
-
-The signature covers the args you pass to `generateSecureGatewayRouteUrl()`, so a route method can
-trust the `$queryParams` it declared — the ids it reads to decide which record to act on, and the
-return URLs it redirects to. Editing or dropping one invalidates the signature. Anything the
-processor appends to the return URL on the way back was never signed and is ignored, so read those
-as untrusted input and validate them like any other processor claim. Args may be passed raw or
-rawurlencoded: they are normalized to what the route will receive, signed, and written to the URL
-encoded, so a return URL carrying its own query string survives the round trip either way.
-
-A signature is refused unless its id and expiration are all digits.
-
-**The framework owns this check, not the gateway.** `GatewayRoute` verifies the signature before a secure
-method runs. A method reads its signed `$queryParams` as it would its own arguments: it doesn't compare
-them to the signature id, rehash them or check them again some other way. If signing ever turns out to be
-weak, fix it in `RouteSignature` or `GatewayRoute`, where the fix covers every gateway and add-on at once.
-Don't fix it in the route methods of whichever gateway the report names. The method keeps only what it
-alone knows: whether the record it found may make the requested change. For example, a cancel return acts
-only on a pending donation of its own gateway.
+The framework also has shared webhook events: `$this->webhook->events->donationCompleted()` and its
+siblings queue a background job that finds the donation, changes its status and adds a note. The
+status therefore changes after the webhook request ends, not during it. The jobs do not protect a
+completed donation: a late "failed" event changes it to failed. Check the stored status first if the
+processor can send events out of order.
 
 ## Stripe secret keys are stored encrypted
 
@@ -252,6 +307,10 @@ https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-gi
   arg the route method reads passed through it rather than appended to the URL separately?
 - Does a secure route method trust its signed args and leave the signature to the framework, checking
   only that the record it acts on can take the change?
+- Do status changes go through a command and its handler, or the shared webhook events, rather than a
+  path of the gateway's own?
+- If the processor has one return URL for every result, does it get a signed route that checks the
+  payment, rather than `successUrl`?
 - Are the `supports*` / `can*` flags accurate?
 - Is anything sensitive being logged? `Log::redact()` strips keys containing `card`, `password`,
   `secret`, `token` (filterable via `give_log_redaction_list`) — but only keys it recognizes.

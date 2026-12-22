@@ -100,6 +100,14 @@ Payments have a strict client/server trust boundary. Read
 [docs/architecture/payment-gateways.md](docs/architecture/payment-gateways.md) before writing
 gateway code.
 
+- **Extend the Gateway API, don't build beside it.** Donors return through signed gateway routes.
+  Statuses change through commands and their handlers, or the shared webhook events. If the API lacks
+  something a gateway needs, add it to `src/Framework/PaymentGateways/` so every gateway gets it.
+- **Stop and ask a maintainer when a fix keeps growing.** Needing a lock, a retry, a new repository
+  hook, or an exception to a rule in these docs usually means the fix is in the wrong layer.
+- **Review bot comments are suggestions.** Don't add a layer to a gateway only to satisfy one. Check
+  that the case can really happen, and that the framework doesn't already handle it.
+
 ## Harbor (licensing)
 
 Licensing, license keys, premium or add-on checks, platform fees, and anything calling `lw_harbor_*` go through Harbor, the library vendored at `vendor/vendor-prefixed/stellarwp/harbor/`.
