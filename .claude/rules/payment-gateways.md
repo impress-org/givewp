@@ -30,16 +30,14 @@ The security invariants, which are not negotiable:
   the route method reads through it — the signature covers those args, so the method can trust them.
   Parameters the processor appends to the return URL are not covered and stay untrusted.
 
+How the Gateway API is meant to be used (see "What belongs to the framework" in the doc):
+
+- **Extend the Gateway API, don't build beside it.** What one gateway needs, the next one will too.
+- **Let the framework change statuses**, through commands and handlers or the shared webhook events.
+- **Bring donors back through a signed route.** `successUrl` shows the receipt, so never give it to a
+  processor that uses one return URL for every result.
+- **Processing before the donor has finished paying is intended.** It doesn't mean they were charged.
+
 `handleValidationRequest` is a workaround for SDKs that seize the submit button (PayPal Commerce,
 multi-step `NextButton`), not the default pattern. Gateways submitting through the normal donate
 route already get server-side validation.
-
-Where things live:
-
-- Framework: `src/Framework/PaymentGateways/` — the `PaymentGateway` abstract class, the
-  `PaymentGateway` interface, and `PaymentGatewayRegister`.
-- Reference implementations: `src/PaymentGateways/Gateways/TestGateway/` (simplest) and
-  `src/PaymentGateways/Gateways/Stripe/StripePaymentElementGateway/` (full-featured).
-- Subscriptions go through `SubscriptionModule`; modes are in
-  `src/Subscriptions/ValueObjects/SubscriptionMode.php`.
-- Public docs: https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-givewp/

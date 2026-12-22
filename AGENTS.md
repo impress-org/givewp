@@ -76,6 +76,10 @@ covers who Give serves, what its words mean, and what is working as designed.
 - A new `ServiceProvider` must be added to the `$serviceProviders` array in `give.php` by hand —
   there is no autodiscovery, and a provider missing from it loads nothing and reports no error. See
   [docs/architecture/bootstrapping.md](docs/architecture/bootstrapping.md).
+- **Fix a problem in the layer that owns it.** When several callers share the code at fault, fix it
+  there, not in the one caller the report names.
+- **Stop and ask a maintainer when a fix keeps growing.** Needing a lock, a retry, a new repository
+  hook, or an exception to a rule in these docs usually means the fix is in the wrong layer.
 - PRs target the `develop` branch, never `master`.
 - PR titles are prefixed with the change type: `Feature:`, `Enhancement:`, `Fix:`, `Docs:`, `Tests:` or
   `Chore:`. Use the same type for the changelog entry. A PR that does not add or change production code needs no changelog entry.
@@ -111,6 +115,10 @@ raw `$wpdb` queries. Where things live, and the model event lifecycle, are in
 Payments have a strict client/server trust boundary. Read
 [docs/architecture/payment-gateways.md](docs/architecture/payment-gateways.md) before writing
 gateway code.
+
+- **Extend the Gateway API, don't build beside it.** Donors return through signed gateway routes.
+  Statuses change through commands and their handlers, or the shared webhook events. If the API lacks
+  something a gateway needs, add it to the framework so every gateway gets it.
 
 ## Harbor (licensing)
 
