@@ -82,9 +82,9 @@ the site's current mode.
 
 People report these as bugs. Don't "fix" one without a maintainer's decision.
 
-- **A donation shows Processing before the donor finishes paying.** The payment has started and the
-  webhook brings the final answer. **[Judgement]** The wording of a message may need work. The status
-  doesn't.
+- **A donation shows Processing before the donor finishes paying.** The payment has started and
+  we're waiting for the processor's answer. **[Judgement]** The wording of a message may need work. The
+  status doesn't.
 - **A failed attempt stays in the donations list.** Trying again creates a new donation. Admins need the
   failed one to help a donor or spot fraud.
 - **Donor names appear on public pages.** The Donor Wall and campaign blocks exist for this. The admin
