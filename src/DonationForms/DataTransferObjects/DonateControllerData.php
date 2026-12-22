@@ -12,6 +12,7 @@ use Give\Donations\ValueObjects\DonationStatus;
 use Give\Donations\ValueObjects\DonationType;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
+use Give\Framework\Routes\RouteListener;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\ValueObjects\SubscriptionMode;
@@ -227,6 +228,18 @@ class DonateControllerData
     public function getCancelUrl(): string
     {
         return $this->originUrl;
+    }
+
+    /**
+     * The page the donor came from, marked so its form asks them to try again.
+     *
+     * @since TBD
+     */
+    public function getFailedUrl(): string
+    {
+        return (new RouteListener('donation-failed', 'show-donation-form'))->toUrl($this->originUrl, [
+            'givewp-embed-id' => $this->embedId,
+        ]);
     }
 
     /**
