@@ -70,6 +70,10 @@ transaction id and add the notes, so a gateway that returns one of those command
 - **Payment handlers do not check the current status.** They write the new one over whatever is stored.
   Where two requests can report the same payment, such as a return and a webhook, check the stored
   donation first.
+- **`UpdateDonationStatus` belongs to the webhook events.** Their background jobs call it to change the
+  status, add a note and write a log entry. It does not set the transaction id or check the current
+  status. **[Judgement]** Don't call it from a gateway, as some Stripe webhook listeners do: run a
+  command's handler in a route method, and use `$this->webhook->events` in a webhook.
 
 **[Judgement]** When an outcome has no command, add a command and a handler to the framework, and a
 branch for it in `HandleGatewayPaymentCommand`, which throws on a command it doesn't know. Don't write a
@@ -236,10 +240,10 @@ Stripe webhook listeners live in
 `Gateways/Stripe/StripePaymentElementGateway/Webhooks/Listeners/` — one class per event.
 
 The framework also has shared webhook events: `$this->webhook->events->donationCompleted()` and its
-siblings queue a background job that finds the donation, changes its status and adds a note. The
-status therefore changes after the webhook request ends, not during it. The jobs do not protect a
-completed donation: a late "failed" event changes it to failed. Check the stored status first if the
-processor can send events out of order.
+siblings queue a background job that finds the donation, changes its status and adds a note. The call
+returns before the status changes, so don't rely on the new status in the same request. The jobs do not
+protect a completed donation: a late "failed" event changes it to failed. Check the stored status first
+if the processor can send events out of order.
 
 ## Stripe secret keys are stored encrypted
 

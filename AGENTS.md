@@ -105,8 +105,6 @@ gateway code.
   something a gateway needs, add it to `src/Framework/PaymentGateways/` so every gateway gets it.
 - **Stop and ask a maintainer when a fix keeps growing.** Needing a lock, a retry, a new repository
   hook, or an exception to a rule in these docs usually means the fix is in the wrong layer.
-- **Review bot comments are suggestions.** Don't add a layer to a gateway only to satisfy one. Check
-  that the case can really happen, and that the framework doesn't already handle it.
 
 ## Harbor (licensing)
 
