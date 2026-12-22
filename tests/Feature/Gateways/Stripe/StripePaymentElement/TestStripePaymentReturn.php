@@ -6,12 +6,9 @@ use Give\DonationForms\Models\DonationForm;
 use Give\Donations\Models\Donation;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\Database\DB;
-use Give\Framework\PaymentGateways\Commands\SubscriptionComplete;
 use Give\Framework\PaymentGateways\PaymentGatewayRegister;
-use Give\Framework\PaymentGateways\SubscriptionModule;
 use Give\Framework\PaymentGateways\Routes\GatewayRoute;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\StripePaymentElementGateway;
-use Give\Subscriptions\Models\Subscription;
 use Give\Tests\TestCase;
 use Give\Tests\TestTraits\InterruptsRedirects;
 use Give\Tests\TestTraits\RefreshDatabase;
@@ -247,59 +244,6 @@ class TestStripePaymentReturn extends TestCase
             'another success URL' => ['givewp-success-url', 'https%3A%2F%2Fevil.example'],
             'another failed URL' => ['givewp-failed-url', 'https%3A%2F%2Fevil.example'],
         ];
-    }
-
-    /**
-     * @since TBD
-     */
-    public function testShouldOnlySupportSubscriptionsWhenAModuleIsAttached()
-    {
-        $this->assertFalse((new StripePaymentElementGateway())->supportsSubscriptions());
-        $this->assertTrue((new StripePaymentElementGateway($this->fakeSubscriptionModule()))->supportsSubscriptions());
-    }
-
-    /**
-     * The module hands Stripe whatever success URL it receives, so it must receive the signed route.
-     *
-     * @since TBD
-     */
-    public function testShouldGiveTheSubscriptionModuleTheSignedReturnUrl()
-    {
-        $module = $this->fakeSubscriptionModule();
-        $gateway = new StripePaymentElementGateway($module);
-        $donation = $this->createDonation(DonationStatus::PROCESSING());
-
-        $gateway->createSubscription($donation, Subscription::factory()->createWithDonation(), [
-            'stripeConnectedAccountId' => '',
-            'stripePaymentMethod' => 'card',
-            'stripePaymentMethodIsCreditCard' => true,
-            'successUrl' => rawurlencode(self::SUCCESS_URL),
-            'failedUrl' => rawurlencode(self::FAILED_URL),
-        ]);
-
-        $this->assertStringContainsString('give-gateway-method=handlePaymentReturn', $module->successUrl);
-        $this->assertStringContainsString('give-route-signature=', $module->successUrl);
-    }
-
-    /**
-     * @since TBD
-     */
-    private function fakeSubscriptionModule(): SubscriptionModule
-    {
-        return new class extends SubscriptionModule {
-            public $successUrl;
-
-            public function createSubscription($donation, $subscription, $gatewayData)
-            {
-                $this->successUrl = rawurldecode($gatewayData['successUrl']);
-
-                return new SubscriptionComplete('txn', 'sub');
-            }
-
-            public function cancelSubscription($subscription)
-            {
-            }
-        };
     }
 
     /**

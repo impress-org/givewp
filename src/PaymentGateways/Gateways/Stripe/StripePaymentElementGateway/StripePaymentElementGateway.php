@@ -10,7 +10,6 @@ use Give\Framework\Http\Response\Types\RedirectResponse;
 use Give\Framework\PaymentGateways\CommandHandlers\PaymentFailedHandler;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\PaymentFailed;
-use Give\Subscriptions\Models\Subscription;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
@@ -175,32 +174,6 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
                 ],
             ],
         ]);
-    }
-
-    /**
-     * Having this method makes the base class report subscription support, so it is only true when
-     * a subscription module is attached.
-     *
-     * @since TBD
-     */
-    public function supportsSubscriptions(): bool
-    {
-        return isset($this->subscriptionModule);
-    }
-
-    /**
-     * The first donation of a subscription pays through the same Stripe return as a single donation.
-     *
-     * @since TBD
-     *
-     * @inheritDoc
-     */
-    public function createSubscription(Donation $donation, Subscription $subscription, $gatewayData)
-    {
-        $stripeGatewayData = StripeGatewayData::fromRequest($gatewayData);
-        $gatewayData['successUrl'] = rawurlencode($this->getPaymentReturnUrl($donation, $stripeGatewayData));
-
-        return parent::createSubscription($donation, $subscription, $gatewayData);
     }
 
     /**
