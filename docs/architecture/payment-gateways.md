@@ -53,6 +53,15 @@ PayPal Commerce: the order is created and approved through PayPal's client check
 donor authorizes it in PayPal's own UI. **None of that captures funds.** The capture happens in
 `PayPalCommerce::createPayment()` on the server — see below.
 
+### What Processing means
+
+A Processing donation is waiting for the processor's final answer. It does not mean the donor was
+charged. The Stripe Payment Element sets it as soon as the server creates the PaymentIntent, before the
+donor confirms, and the webhook later marks the donation complete or failed.
+
+**[Judgement]** This is intended, even when the card is then declined. Don't add code to one gateway to
+delay the status or hide it until the donor confirms.
+
 ## Commands and handlers
 
 A gateway method says what happened by returning a command, such as `PaymentComplete`,
