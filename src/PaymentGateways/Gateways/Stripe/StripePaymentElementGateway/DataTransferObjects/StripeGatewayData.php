@@ -15,6 +15,10 @@ class StripeGatewayData
     /**
      * @var string
      */
+    public $failedUrl;
+    /**
+     * @var string
+     */
     public $stripePaymentMethod;
     /**
      * @var bool
@@ -22,9 +26,10 @@ class StripeGatewayData
     public $stripePaymentMethodIsCreditCard;
 
     /**
+     * @since TBD Add the failed URL.
      * @since 3.0.0
      *
-     * @param  array{stripeConnectedAccountKey: string, stripePaymentIntentId: string}  $request
+     * @param array{stripeConnectedAccountId: string, stripePaymentMethod: string, stripePaymentMethodIsCreditCard: bool, successUrl: string, failedUrl?: string} $request
      * @return StripeGatewayData
      */
     public static function fromRequest(array $request): StripeGatewayData
@@ -34,6 +39,10 @@ class StripeGatewayData
         $self->stripePaymentMethodIsCreditCard = $request['stripePaymentMethodIsCreditCard'];
         $self->stripeConnectedAccountId = $request['stripeConnectedAccountId'];
         $self->successUrl = rawurldecode($request['successUrl']);
+        // Only data built outside a donation form has no failed URL.
+        $self->failedUrl = isset($request['failedUrl'])
+            ? rawurldecode($request['failedUrl'])
+            : give_get_failed_transaction_uri();
 
         return $self;
     }

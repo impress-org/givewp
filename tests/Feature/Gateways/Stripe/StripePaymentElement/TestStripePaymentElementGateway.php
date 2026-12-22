@@ -76,7 +76,8 @@ class TestStripePaymentElementGateway extends TestCase
         $mockGateway = $this->getMockGateway([
             'getOrCreateStripeCustomerFromDonation',
             'getPaymentIntentDataFromDonation',
-            'updateDonationMetaFromPaymentIntent'
+            'updateDonationMetaFromPaymentIntent',
+            'getPaymentReturnUrl'
         ]);
 
         $mockCustomer = Customer::constructFrom([
@@ -118,6 +119,10 @@ class TestStripePaymentElementGateway extends TestCase
             ->method('updateDonationMetaFromPaymentIntent')
             ->with($donation, $stripePaymentIntent);
 
+        /** @var MockObject $mockGateway */
+        $mockGateway->method('getPaymentReturnUrl')
+            ->willReturn('https://example.org/signed-return');
+
         $redirectReturnUrl = (new GenerateDonationConfirmationReceiptUrl())(
             $donation,
             'https://givewp.com',
@@ -137,7 +142,7 @@ class TestStripePaymentElementGateway extends TestCase
             $response,
             new RespondToBrowser([
                 'clientSecret' => $stripePaymentIntent->client_secret,
-                'returnUrl' => $gatewayData['successUrl'],
+                'returnUrl' => 'https://example.org/signed-return',
                 'billingDetails' => [
                     'name' => trim("$donation->firstName $donation->lastName"),
                     'email' => $donation->email,

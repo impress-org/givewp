@@ -6,6 +6,7 @@ use Give\Donations\Models\Donation;
 use Give\Donations\Models\DonationNote;
 use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\Exceptions\Primitives\Exception;
+use Give\Framework\PaymentGateways\Log\PaymentGatewayLog;
 use Give\PaymentGateways\Exceptions\InvalidPropertyName;
 use Give\PaymentGateways\Gateways\Stripe\Actions\SaveDonationSummary;
 use Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\DataTransferObjects\StripePaymentIntentData;
@@ -13,7 +14,9 @@ use Give\PaymentGateways\Stripe\ApplicationFee;
 use Stripe\Customer;
 use Stripe\ErrorObject;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\ExceptionInterface;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\HttpClient\CurlClient;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
 
@@ -52,6 +55,53 @@ trait StripePaymentElementRepository
         return Refund::create(
             ['payment_intent' => $donation->gatewayTransactionId],
             $options
+        );
+    }
+
+    /**
+     * Whether Stripe says the payment failed. Other unfinished statuses, such as a bank debit that is
+     * still processing, are not failures. When Stripe cannot be asked, the webhook settles the donation.
+     *
+     * @since TBD
+     */
+    protected function hasStripePaymentFailed(Donation $donation): bool
+    {
+        try {
+            $intent = $this->retrieveStripePaymentIntent($donation);
+        } catch (ExceptionInterface $exception) {
+            PaymentGatewayLog::error('Could not read the Stripe payment of a returning donor.', [
+                'Donation' => $donation->id,
+                'Error' => $exception->getMessage(),
+            ]);
+
+            return false;
+        }
+
+        return in_array(
+            $intent->status,
+            [PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD, PaymentIntent::STATUS_CANCELED],
+            true
+        );
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws ApiErrorException
+     */
+    private function retrieveStripePaymentIntent(Donation $donation): PaymentIntent
+    {
+        $this->setUpStripeAppInfo($donation->formId);
+
+        // A donor is waiting, and the webhook settles the donation if Stripe is slow.
+        CurlClient::instance()->setConnectTimeout(5)->setTimeout(15);
+
+        return PaymentIntent::retrieve(
+            $donation->gatewayTransactionId,
+            array_filter([
+                'stripe_account' => $this->getStripeConnectedAccountKey($donation->formId),
+                'api_key' => give_stripe_get_secret_key($donation->formId),
+            ])
         );
     }
 
