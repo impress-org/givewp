@@ -53,6 +53,18 @@ These are the two things that get missed most often:
    `changelog/`. Commit it with the change. It gets compiled into `readme.txt` and
    `changelog.txt` at release time.
 
+## Product principles
+
+Read [docs/product.md](docs/product.md) before deciding what to build, or whether something is a bug. It
+covers who Give serves, what its words mean, and what is working as designed.
+
+- **Tell donors the truth about their payment**, and never lose a donation record.
+- **Check it's a bug first.** A donation showing Processing before payment is confirmed, for example, is
+  intended.
+- **Match the fix to the problem.** If a small bug seems to need a new system, stop and ask a maintainer.
+- **New form features go in v3 forms.** v2 forms get bug fixes and migration steps only.
+- **Suggest closing a ticket when that's the right answer**, and say why. A maintainer decides.
+
 ## Repository conventions
 
 - **Never pass donor records to `wp_localize_script`.** It inlines them into the page HTML for
