@@ -11,12 +11,14 @@ import getWindowData from '@givewp/forms/app/utilities/getWindowData';
 import NextButton from '@givewp/forms/app/form/MultiStepForm/components/NextButton';
 import useGetGatewayById from '@givewp/forms/app/form/MultiStepForm/hooks/useGetGatewayById';
 import {useDonationFormSettings} from '@givewp/forms/app/store/form-settings';
+import useFailedPaymentMessage from '@givewp/forms/app/hooks/useFailedPaymentMessage';
 
 const {donateUrl, inlineRedirectRoutes} = getWindowData();
 const formTemplates = window.givewp.form.templates;
 
 const MultiStepFormTemplate = withTemplateWrapper(formTemplates.layouts.multiStepForm);
 /**
+ * @since TBD show a failed payment as a form error.
  * @since 3.0.0
  */
 export default function StepForm({
@@ -43,6 +45,8 @@ export default function StepForm({
     const {handleSubmit, setError, control, getValues, trigger} = methods;
 
     const {errors, isSubmitting, isSubmitSuccessful} = useFormState({control});
+
+    useFailedPaymentMessage(setError);
 
     const formError = errors.hasOwnProperty('FORM_ERROR') ? errors.FORM_ERROR.message : null;
 
