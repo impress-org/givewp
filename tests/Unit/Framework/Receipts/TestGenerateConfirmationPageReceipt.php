@@ -5,6 +5,7 @@ namespace Give\Framework\Receipts;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Properties\FormSettings;
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\FieldsAPI\Text;
 use Give\Framework\Receipts\Actions\GenerateConfirmationPageReceipt;
 use Give\Framework\Receipts\Properties\ReceiptDetail;
@@ -104,6 +105,7 @@ class TestGenerateConfirmationPageReceipt extends TestCase
             'currency' => $receipt->donation->amount->getCurrency()->getCode(),
             'donorDashboardUrl' => get_permalink(give_get_option('donor_dashboard_page')),
             'pdfReceiptLink' => '',
+            'badge' => ['variant' => 'success', 'label' => 'Success!'],
         ];
 
         $this->assertSame(
@@ -237,6 +239,7 @@ class TestGenerateConfirmationPageReceipt extends TestCase
             'currency' => $receipt->donation->amount->getCurrency()->getCode(),
             'donorDashboardUrl' => get_permalink(give_get_option('donor_dashboard_page')),
             'pdfReceiptLink' => '',
+            'badge' => ['variant' => 'success', 'label' => 'Success!'],
         ];
 
         $this->assertSame(
@@ -250,6 +253,52 @@ class TestGenerateConfirmationPageReceipt extends TestCase
                 'additionalDetails' => $additionalDetails->toArray(),
             ]
         );
+    }
+
+    /**
+     * @since TBD
+     *
+     * @dataProvider receiptStatusProvider
+     */
+    public function testShouldMatchTheReceiptToTheDonationStatus(
+        string $status,
+        string $badgeVariant,
+        string $heading,
+        bool $hasPdfLink
+    ) {
+        $addPdfLink = static function () {
+            return '<a href="#">PDF</a>';
+        };
+        add_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
+
+        $donationForm = DonationForm::factory()->create([
+            'settings' => FormSettings::fromArray(['receiptHeading' => 'Form heading']),
+        ]);
+        $donation = Donation::factory()->create([
+            'formId' => $donationForm->id,
+            'status' => new DonationStatus($status),
+        ]);
+
+        $settings = (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation))->settings->toArray();
+
+        $this->assertSame($badgeVariant, $settings['badge']['variant']);
+        $this->assertSame($heading, $settings['heading']);
+        $this->assertSame($hasPdfLink, $settings['pdfReceiptLink'] !== '');
+    }
+
+    /**
+     * @since TBD
+     */
+    public function receiptStatusProvider(): array
+    {
+        return [
+            'complete' => [DonationStatus::COMPLETE, 'success', 'Form heading', true],
+            'pending, such as offline' => [DonationStatus::PENDING, 'success', 'Form heading', true],
+            'processing' => [DonationStatus::PROCESSING, 'processing', 'Form heading', true],
+            'failed' => [DonationStatus::FAILED, 'failed', 'Donation Failed', false],
+            'cancelled' => [DonationStatus::CANCELLED, 'cancelled', 'Donation Cancelled', false],
+            'abandoned' => [DonationStatus::ABANDONED, 'cancelled', 'Donation Cancelled', false],
+        ];
     }
 
     /**

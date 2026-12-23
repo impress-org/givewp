@@ -51,6 +51,14 @@ export interface ReceiptDetail {
     value: any;
 }
 
+/**
+ * @since TBD
+ */
+export interface ReceiptBadge {
+    variant: 'success' | 'processing' | 'failed' | 'cancelled';
+    label: string;
+}
+
 export interface DonationConfirmationReceiptServerExports {
     receipt: {
         settings: {
@@ -59,6 +67,7 @@ export interface DonationConfirmationReceiptServerExports {
             currency: string;
             donorDashboardUrl: string;
             pdfReceiptLink: string;
+            badge: ReceiptBadge;
         };
         donorDetails: ReceiptDetail[];
         donationDetails: ReceiptDetail[];

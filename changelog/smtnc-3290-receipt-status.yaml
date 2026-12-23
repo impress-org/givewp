@@ -1,0 +1,4 @@
+significance: patch
+type: fixed
+entry: The donation receipt no longer says "Success!" when the donation failed, was cancelled, or is still being confirmed.
+timestamp: 2026-12-23T16:48:39.000Z
