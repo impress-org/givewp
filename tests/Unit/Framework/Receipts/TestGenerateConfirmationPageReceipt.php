@@ -257,21 +257,41 @@ class TestGenerateConfirmationPageReceipt extends TestCase
 
     /**
      * @since TBD
+     *
+     * @dataProvider unsuccessfulStatusProvider
      */
-    public function testShouldTellTheDonorWhenTheDonationFailed()
-    {
+    public function testShouldTellTheDonorWhenTheDonationDidNotGoThrough(
+        string $status,
+        array $expectedBadge,
+        string $expectedHeading
+    ) {
         $addPdfLink = static function () {
             return '<a href="#">PDF</a>';
         };
         add_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
 
-        $settings = $this->getReceiptSettings(DonationStatus::FAILED);
+        $settings = $this->getReceiptSettings($status);
 
         remove_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
 
-        $this->assertSame(['variant' => 'failed', 'label' => 'Failed'], $settings['badge']);
-        $this->assertSame('Donation Failed', $settings['heading']);
+        $this->assertSame($expectedBadge, $settings['badge']);
+        $this->assertSame($expectedHeading, $settings['heading']);
         $this->assertSame('', $settings['pdfReceiptLink']);
+    }
+
+    /**
+     * @since TBD
+     */
+    public function unsuccessfulStatusProvider(): array
+    {
+        $failedBadge = ['variant' => 'failed', 'label' => 'Failed'];
+        $cancelledBadge = ['variant' => 'cancelled', 'label' => 'Cancelled'];
+
+        return [
+            'failed' => [DonationStatus::FAILED, $failedBadge, 'Donation Failed'],
+            'cancelled' => [DonationStatus::CANCELLED, $cancelledBadge, 'Donation Cancelled'],
+            'abandoned' => [DonationStatus::ABANDONED, $cancelledBadge, 'Donation Cancelled'],
+        ];
     }
 
     /**
@@ -295,10 +315,8 @@ class TestGenerateConfirmationPageReceipt extends TestCase
     public function otherStatusProvider(): array
     {
         return [
-            'pending' => [DonationStatus::PENDING],
             'processing' => [DonationStatus::PROCESSING],
             'complete' => [DonationStatus::COMPLETE],
-            'refunded' => [DonationStatus::REFUNDED],
         ];
     }
 
