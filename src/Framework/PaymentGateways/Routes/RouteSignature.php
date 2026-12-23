@@ -116,12 +116,11 @@ class RouteSignature
     /**
      * Normalizes args to what the request coming back will carry: PHP urldecodes each query value
      * once (%XX to its character, + to a space), and GatewayRoute then runs the request through
-     * cleanArgs(). Signing the raw values instead rejects a genuine return whenever a value
+     * give_clean(). Signing the raw values instead rejects a genuine return whenever a value
      * changes shape in transit — a rawurlencoded return URL being the everyday case.
      *
      * Only URL generation runs this; values arriving on a request have been through the real thing.
      *
-     * @since TBD keep the encoded characters of URLs
      * @since 4.16.8 normalize nested values too, as PHP decodes and give_clean() cleans at every depth
      * @since 4.16.8
      */
@@ -132,31 +131,8 @@ class RouteSignature
                 return self::normalizeArgs($value);
             }
 
-            return is_string($value) ? self::cleanArgs(urldecode($value)) : $value;
+            return is_string($value) ? give_clean(urldecode($value)) : $value;
         }, $args);
-    }
-
-    /**
-     * Cleans the args of a route request. give_clean() removes every %XX, which breaks a return URL
-     * with a non-Latin address or an encoded query string, so URLs get the WordPress URL cleaning.
-     *
-     * @since TBD
-     *
-     * @param mixed $value
-     *
-     * @return mixed
-     */
-    public static function cleanArgs($value)
-    {
-        if (is_array($value)) {
-            return array_map([self::class, 'cleanArgs'], $value);
-        }
-
-        if (is_string($value) && preg_match('#^https?://#i', $value)) {
-            return esc_url_raw(wp_unslash($value));
-        }
-
-        return give_clean($value);
     }
 
     /**

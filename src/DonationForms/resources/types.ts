@@ -51,16 +51,6 @@ export interface ReceiptDetail {
     value: any;
 }
 
-/**
- * What the donation came to, as the server words it.
- *
- * @since TBD
- */
-export interface ReceiptBadge {
-    variant: 'success' | 'failed' | 'cancelled';
-    label: string;
-}
-
 export interface DonationConfirmationReceiptServerExports {
     receipt: {
         settings: {
@@ -69,7 +59,6 @@ export interface DonationConfirmationReceiptServerExports {
             currency: string;
             donorDashboardUrl: string;
             pdfReceiptLink: string;
-            badge: ReceiptBadge;
         };
         donorDetails: ReceiptDetail[];
         donationDetails: ReceiptDetail[];

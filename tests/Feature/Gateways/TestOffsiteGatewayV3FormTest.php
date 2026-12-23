@@ -148,14 +148,13 @@ class TestOffsiteGatewayV3FormTest extends TestCase
     {
         $formData = $this->getMockBuilder('Give\DonationForms\DataTransferObjects\DonateControllerData')
             ->disableOriginalConstructor()
-            ->onlyMethods(['getSuccessUrl', 'getCancelUrl', 'getFailedUrl'])
+            ->onlyMethods(['getSuccessUrl', 'getCancelUrl'])
             ->getMock();
 
         $formData->method('getSuccessUrl')->willReturn(
             home_url('/donation-confirmation/?givewp-event=donation-completed&givewp-receipt-id=' . $donation->purchaseKey)
         );
         $formData->method('getCancelUrl')->willReturn(home_url('/donate/'));
-        $formData->method('getFailedUrl')->willReturn(home_url('/donate/?givewp-event=donation-failed'));
 
         return $formData;
     }

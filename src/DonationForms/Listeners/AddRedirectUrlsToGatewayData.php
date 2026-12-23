@@ -12,7 +12,6 @@ class AddRedirectUrlsToGatewayData
      *
      * This is necessary so gateways can use this value in both legacy and next gen donation forms.
      *
-     * @since TBD Add the failed URL.
      * @since 3.0.0
      *
      * @return void
@@ -21,8 +20,7 @@ class AddRedirectUrlsToGatewayData
     {
         $args = [
             'successUrl' => rawurlencode($formData->getSuccessUrl($donation)),
-            'cancelUrl' => rawurlencode($formData->getCancelUrl()),
-            'failedUrl' => rawurlencode($formData->getFailedUrl()),
+            'cancelUrl' => rawurlencode($formData->getCancelUrl())
         ];
 
         add_filter(

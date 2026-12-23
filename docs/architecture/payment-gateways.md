@@ -211,31 +211,6 @@ Don't fix it in the route methods of whichever gateway the report names. The met
 alone knows: whether the record it found may make the requested change. For example, a cancel return acts
 only on a pending donation of its own gateway.
 
-## Donors coming back from the processor
-
-A redirect-based processor sends the donor to one return URL whether the payment went through or
-not, so a gateway that gives it the receipt URL shows "Success!" for a failed payment. Give the
-processor a signed route instead, and let that route decide where the donor goes. The donor's
-browser is never proof of payment: read the result from the processor.
-
-`StripePaymentElementGateway::handlePaymentReturn()` is the reference. It asks Stripe for the
-PaymentIntent only while the donation is pending or processing, and treats `requires_payment_method`
-and `canceled` as failures. Any other status, or a Stripe error, goes to the receipt and leaves the
-donation to the webhook. On failure it runs the `PaymentFailed` command through `PaymentFailedHandler`,
-the same path the webhook uses, then sends the donor to `failedUrl`, the form with a message to try
-again. The handler only changes pending or processing donations, so the return and the webhook can
-arrive in either order. A gateway can also return `PaymentFailed` from `createPayment()`, which sends
-the donor to the failed donation page.
-
-Route args that are URLs are cleaned as URLs (`RouteSignature::cleanArgs()`), so encoded characters
-survive. Pass them `rawurlencode()`d to `generateSecureGatewayRouteUrl()`.
-
-The signed route only sends donors to this site. A form in an external embed returns straight to its
-own page, where the embed script reads Stripe's `redirect_status` to show the form again instead of
-the receipt. That only changes what the donor sees. The webhook marks the donation as failed. An external page
-on a host the site allows comes back through the signed route instead, and the embed script
-recognizes the failed URL.
-
 ## Stripe secret keys are stored encrypted
 
 The secret key of each Stripe account (for Stripe Connect, the OAuth access token) is stored in

@@ -1,6 +1,5 @@
 import {__} from '@wordpress/i18n';
 import isRouteInlineRedirect from '@givewp/forms/app/utilities/isRouteInlineRedirect';
-import {isFailedPaymentReturn} from '@givewp/forms/app/utilities/failedPaymentReturn';
 import ModalForm from '@givewp/src/Campaigns/Blocks/shared/components/ModalForm';
 import '../editor/styles/index.scss';
 import renderDonationForm from './renderDonationForm';
@@ -37,7 +36,6 @@ const isRedirect = (url: string) => {
 };
 
 /**
- * @since TBD open the modal when the donor comes back from a payment that did not go through.
  * @since 4.17.0 render every format through EmbedFrame for a shared loading and fallback state, with
  *            a skeleton of the form on the on-page format.
  * @since 4.3.0 replace ModalForm with Campaigns ModalForm.
@@ -54,7 +52,7 @@ export default function DonationFormBlockApp({
     formViewUrl,
     skeletonHtml,
 }: DonationFormBlockAppProps) {
-    const isFormRedirect = isRedirect(dataSrc) || isFailedPaymentReturn(window.location.href, embedId);
+    const isFormRedirect = isRedirect(dataSrc);
 
     if (formFormat === 'newTab') {
         return (

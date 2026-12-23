@@ -101,7 +101,6 @@ class TestDonationReceiptBuilder extends TestCase
             'currency' => $receipt->donation->amount->getCurrency()->getCode(),
             'donorDashboardUrl' => get_permalink(give_get_option('donor_dashboard_page')),
             'pdfReceiptLink' => '',
-            'badge' => ['variant' => 'success', 'label' => 'Success!'],
         ];
 
 

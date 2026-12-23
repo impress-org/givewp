@@ -7,7 +7,6 @@ import {Section} from '@givewp/forms/types';
 import {withTemplateWrapper} from '../templates';
 import {useCallback} from 'react';
 import FormSection from './Section';
-import useFailedPaymentMessage from '@givewp/forms/app/hooks/useFailedPaymentMessage';
 
 import {ObjectSchema} from 'joi';
 import DonationFormErrorBoundary from '@givewp/forms/app/errors/boundaries/DonationFormErrorBoundary';
@@ -33,8 +32,6 @@ export default function Form({defaultValues, sections, validationSchema}: PropTy
     const {handleSubmit, setError, control} = methods;
 
     const {errors, isSubmitting, isSubmitSuccessful} = useFormState({control});
-
-    useFailedPaymentMessage(setError);
 
     const formError = errors.hasOwnProperty('FORM_ERROR') ? errors.FORM_ERROR.message : null;
 

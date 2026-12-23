@@ -3,8 +3,8 @@
 namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway\Webhooks\Listeners;
 
 use Exception;
-use Give\Framework\PaymentGateways\CommandHandlers\PaymentFailedHandler;
-use Give\Framework\PaymentGateways\Commands\PaymentFailed;
+use Give\Donations\Models\DonationNote;
+use Give\Donations\ValueObjects\DonationStatus;
 use Stripe\Event;
 use Stripe\PaymentIntent;
 
@@ -40,7 +40,6 @@ class PaymentIntentPaymentFailed
     }
 
     /**
-     * @since TBD Leave a donation that is no longer waiting for its payment as it is.
      * @since 4.20.0 Fail the first donation of a subscription as well as a single donation.
      * @since 3.0.4 Return a bool value.
      * @since 3.0.0
@@ -64,11 +63,14 @@ class PaymentIntentPaymentFailed
             return true;
         }
 
-        if ($donation->type->isSingle()) {
-            $command = PaymentFailed::make($paymentIntent->id)
-                ->setPaymentNotes(__('Payment failed in Stripe.', 'give'));
+        if ($donation->type->isSingle() && !$donation->status->isFailed()) {
+            $donation->status = DonationStatus::FAILED();
+            $donation->save();
 
-            (new PaymentFailedHandler($command))->handle($donation);
+            DonationNote::create([
+                'donationId' => $donation->id,
+                'content' => __('Payment failed in Stripe.', 'give'),
+            ]);
         }
 
         return true;

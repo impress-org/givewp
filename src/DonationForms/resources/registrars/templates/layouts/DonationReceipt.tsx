@@ -1,30 +1,17 @@
 import {__} from '@wordpress/i18n';
-import {ReceiptBadge as ReceiptBadgeProps, ReceiptDetail} from '@givewp/forms/types';
+import {ReceiptDetail} from '@givewp/forms/types';
 import {DonationReceiptProps} from '@givewp/forms/propTypes';
 import {Interweave} from 'interweave';
 
-const BADGE_ICONS = {
-    success: 'fa-circle-check',
-    failed: 'fa-circle-xmark',
-    cancelled: 'fa-circle-xmark',
-};
-
 /**
- * Shows how the donation came out. The server words it, this only draws it.
- *
- * @since TBD show the badge the server sends instead of a fixed success text.
  * @since 4.3.2 include aria-live and role attributes to the secure badge for screen readers.
  * @since 3.0.0
  */
-const ReceiptBadge = ({variant, label}: ReceiptBadgeProps) => {
+const SecureBadge = () => {
     return (
-        <aside
-            className={`givewp-form-secure-badge givewp-form-secure-badge--${variant}`}
-            role="status"
-            aria-live="polite"
-        >
-            <i className={`fa-regular ${BADGE_ICONS[variant]} givewp-form-secure-badge-icon`}></i>
-            {label}
+        <aside className="givewp-form-secure-badge" role="status" aria-live="polite">
+            <i className="fa-regular fa-circle-check givewp-form-secure-badge-icon"></i>
+            {__('Success!', 'give')}
         </aside>
     );
 };
@@ -56,7 +43,6 @@ const Details = ({id, heading, details}: {id: string; heading: string; details: 
     );
 
 /**
- * @since TBD show the badge from the server.
  * @since 4.14.2 replace tagName props to use div tags instead
  * @since 3.0.0
  */
@@ -65,7 +51,6 @@ export default function DonationReceipt({
     description,
     donorDashboardUrl,
     pdfReceiptLink,
-    badge,
     donorDetails,
     donationDetails,
     subscriptionDetails,
@@ -76,7 +61,7 @@ export default function DonationReceipt({
         <article>
             <div className="receipt-header">
                 <div className="receipt-header-top-wrap">
-                    <ReceiptBadge {...badge} />
+                    <SecureBadge />
                     <Interweave tagName="div" className="receipt-header-heading" content={heading} />
                     <Interweave tagName="div" className="receipt-header-description" content={description} />
                 </div>

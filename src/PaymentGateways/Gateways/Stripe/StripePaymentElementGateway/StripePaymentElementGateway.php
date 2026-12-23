@@ -5,11 +5,7 @@ namespace Give\PaymentGateways\Gateways\Stripe\StripePaymentElementGateway;
 use Exception;
 use Give\Donations\Models\Donation;
 use Give\Donations\Models\DonationNote;
-use Give\Donations\ValueObjects\DonationStatus;
-use Give\Framework\Http\Response\Types\RedirectResponse;
-use Give\Framework\PaymentGateways\CommandHandlers\PaymentFailedHandler;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
-use Give\Framework\PaymentGateways\Commands\PaymentFailed;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
 use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
 use Give\Framework\PaymentGateways\Contracts\PaymentGatewayRefundable;
@@ -27,13 +23,6 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
 {
     use StripePaymentElementRepository;
     use HasScriptAssetFile;
-
-    /**
-     * @since TBD
-     *
-     * @inheritDoc
-     */
-    public $secureRouteMethods = ['handlePaymentReturn'];
 
     /**
      * @inheritDoc
@@ -105,7 +94,6 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
     }
 
     /**
-     * @since TBD Return the donor through a signed route that checks the payment first.
      * @since 3.12.1 updated to send billing address details to Stripe
      * @since 3.0.0
      * @inheritDoc
@@ -156,11 +144,11 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
         /**
          * Return response to client.
          * 'clientSecret' is required to confirm payment intent on client side.
-         * 'returnUrl' is where Stripe sends the donor, whether the payment went through or not.
+         * 'returnUrl' is required to redirect user to success page.
          */
         return new RespondToBrowser([
             'clientSecret' => $intent->client_secret,
-            'returnUrl' => $this->getPaymentReturnUrl($donation, $stripeGatewayData),
+            'returnUrl' => $stripeGatewayData->successUrl,
             'billingDetails' => [
                 'name' => trim("$donation->firstName $donation->lastName"),
                 'email' => $donation->email,
@@ -174,68 +162,6 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
                 ],
             ],
         ]);
-    }
-
-    /**
-     * The URLs are encoded here because the route decodes its args once before signing them.
-     *
-     * @since TBD
-     */
-    protected function getPaymentReturnUrl(Donation $donation, StripeGatewayData $stripeGatewayData): string
-    {
-        // The route only sends donors to this site, so a form embedded on another site returns directly.
-        if (!wp_validate_redirect($stripeGatewayData->failedUrl)) {
-            return $stripeGatewayData->successUrl;
-        }
-
-        return $this->generateSecureGatewayRouteUrl('handlePaymentReturn', $donation->id, [
-            'donation-id' => $donation->id,
-            'givewp-success-url' => rawurlencode($stripeGatewayData->successUrl),
-            'givewp-failed-url' => rawurlencode($stripeGatewayData->failedUrl),
-        ]);
-    }
-
-    /**
-     * Stripe has one return URL for every result, so the result is read from Stripe here. The query
-     * args Stripe adds, such as redirect_status, are not signed and are not used.
-     *
-     * @since TBD
-     *
-     * @throws Exception
-     */
-    protected function handlePaymentReturn(array $queryParams): RedirectResponse
-    {
-        $donation = Donation::find((int)$queryParams['donation-id']);
-
-        if (!$donation || !$this->hasPaymentFailed($donation)) {
-            return new RedirectResponse(esc_url_raw($queryParams['givewp-success-url']));
-        }
-
-        $command = PaymentFailed::make($donation->gatewayTransactionId)
-            ->setPaymentNotes(__('Payment failed in Stripe.', 'give'));
-
-        (new PaymentFailedHandler($command))->handle($donation);
-
-        return new RedirectResponse(esc_url_raw($queryParams['givewp-failed-url']));
-    }
-
-    /**
-     * Only an unpaid donation needs an answer from Stripe. This also keeps a reopened link from
-     * sending a request each time.
-     *
-     * @since TBD
-     */
-    private function hasPaymentFailed(Donation $donation): bool
-    {
-        if ($donation->gatewayId !== self::id()) {
-            return false;
-        }
-
-        if ($donation->status->isOneOf(DonationStatus::PENDING(), DonationStatus::PROCESSING())) {
-            return $this->hasStripePaymentFailed($donation);
-        }
-
-        return $donation->status->isFailed();
     }
 
     /**

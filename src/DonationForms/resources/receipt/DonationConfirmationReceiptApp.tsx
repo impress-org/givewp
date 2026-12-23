@@ -68,7 +68,6 @@ function DonationConfirmationReceiptApp() {
             description={receipt.settings.description}
             donorDashboardUrl={receipt.settings.donorDashboardUrl}
             pdfReceiptLink={receipt.settings.pdfReceiptLink}
-            badge={receipt.settings.badge}
             donorDetails={receipt.donorDetails}
             donationDetails={prepareDetails(receipt.donationDetails)}
             subscriptionDetails={prepareDetails(receipt.subscriptionDetails)}

@@ -5,7 +5,6 @@ namespace Give\Framework\Receipts;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Properties\FormSettings;
 use Give\Donations\Models\Donation;
-use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\FieldsAPI\Text;
 use Give\Framework\Receipts\Actions\GenerateConfirmationPageReceipt;
 use Give\Framework\Receipts\Properties\ReceiptDetail;
@@ -105,7 +104,6 @@ class TestGenerateConfirmationPageReceipt extends TestCase
             'currency' => $receipt->donation->amount->getCurrency()->getCode(),
             'donorDashboardUrl' => get_permalink(give_get_option('donor_dashboard_page')),
             'pdfReceiptLink' => '',
-            'badge' => ['variant' => 'success', 'label' => 'Success!'],
         ];
 
         $this->assertSame(
@@ -239,7 +237,6 @@ class TestGenerateConfirmationPageReceipt extends TestCase
             'currency' => $receipt->donation->amount->getCurrency()->getCode(),
             'donorDashboardUrl' => get_permalink(give_get_option('donor_dashboard_page')),
             'pdfReceiptLink' => '',
-            'badge' => ['variant' => 'success', 'label' => 'Success!'],
         ];
 
         $this->assertSame(
@@ -253,84 +250,6 @@ class TestGenerateConfirmationPageReceipt extends TestCase
                 'additionalDetails' => $additionalDetails->toArray(),
             ]
         );
-    }
-
-    /**
-     * @since TBD
-     *
-     * @dataProvider unsuccessfulStatusProvider
-     */
-    public function testShouldTellTheDonorWhenTheDonationDidNotGoThrough(
-        string $status,
-        array $expectedBadge,
-        string $expectedHeading
-    ) {
-        $addPdfLink = static function () {
-            return '<a href="#">PDF</a>';
-        };
-        add_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
-
-        $settings = $this->getReceiptSettings($status);
-
-        remove_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
-
-        $this->assertSame($expectedBadge, $settings['badge']);
-        $this->assertSame($expectedHeading, $settings['heading']);
-        $this->assertSame('', $settings['pdfReceiptLink']);
-    }
-
-    /**
-     * @since TBD
-     */
-    public function unsuccessfulStatusProvider(): array
-    {
-        $failedBadge = ['variant' => 'failed', 'label' => 'Failed'];
-        $cancelledBadge = ['variant' => 'cancelled', 'label' => 'Cancelled'];
-
-        return [
-            'failed' => [DonationStatus::FAILED, $failedBadge, 'Donation Failed'],
-            'cancelled' => [DonationStatus::CANCELLED, $cancelledBadge, 'Donation Cancelled'],
-            'abandoned' => [DonationStatus::ABANDONED, $cancelledBadge, 'Donation Cancelled'],
-        ];
-    }
-
-    /**
-     * Offline and bank debit donations wait in these statuses while nothing is wrong.
-     *
-     * @since TBD
-     *
-     * @dataProvider otherStatusProvider
-     */
-    public function testShouldKeepTheSuccessTextsForOtherDonations(string $status)
-    {
-        $settings = $this->getReceiptSettings($status);
-
-        $this->assertSame(['variant' => 'success', 'label' => 'Success!'], $settings['badge']);
-        $this->assertNotSame('Donation Failed', $settings['heading']);
-    }
-
-    /**
-     * @since TBD
-     */
-    public function otherStatusProvider(): array
-    {
-        return [
-            'processing' => [DonationStatus::PROCESSING],
-            'complete' => [DonationStatus::COMPLETE],
-        ];
-    }
-
-    /**
-     * @since TBD
-     */
-    private function getReceiptSettings(string $status): array
-    {
-        $donation = Donation::factory()->create([
-            'formId' => DonationForm::factory()->create()->id,
-            'status' => new DonationStatus($status),
-        ]);
-
-        return (new GenerateConfirmationPageReceipt())(new DonationReceipt($donation))->settings->toArray();
     }
 
     /**

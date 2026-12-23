@@ -8,7 +8,6 @@ use Give\Framework\FieldsAPI\Exceptions\TypeNotSupported;
 use Give\Framework\Http\Response\Types\JsonResponse;
 use Give\Framework\Http\Response\Types\RedirectResponse;
 use Give\Framework\PaymentGateways\CommandHandlers\PaymentCompleteHandler;
-use Give\Framework\PaymentGateways\CommandHandlers\PaymentFailedHandler;
 use Give\Framework\PaymentGateways\CommandHandlers\PaymentPendingHandler;
 use Give\Framework\PaymentGateways\CommandHandlers\PaymentProcessingHandler;
 use Give\Framework\PaymentGateways\CommandHandlers\PaymentRefundedHandler;
@@ -16,7 +15,6 @@ use Give\Framework\PaymentGateways\CommandHandlers\RedirectOffsiteHandler;
 use Give\Framework\PaymentGateways\CommandHandlers\RespondToBrowserHandler;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\PaymentComplete;
-use Give\Framework\PaymentGateways\Commands\PaymentFailed;
 use Give\Framework\PaymentGateways\Commands\PaymentPending;
 use Give\Framework\PaymentGateways\Commands\PaymentProcessing;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
@@ -32,7 +30,6 @@ class HandleGatewayPaymentCommand
     /**
      * Handle gateway command
      *
-     * @since TBD Handle PaymentFailed command
      * @since 4.19.1 Unslash and sanitize the referer URL.
      * @since 3.0.0 Handle PaymentPending command
      * @since 2.29.0 Handle PaymentRefunded command
@@ -66,14 +63,6 @@ class HandleGatewayPaymentCommand
             $handler->handle($donation);
 
             return new RedirectResponse(give_get_success_page_uri());
-        }
-
-        if ($command instanceof PaymentFailed) {
-            $handler = new PaymentFailedHandler($command);
-
-            $handler->handle($donation);
-
-            return new RedirectResponse(give_get_failed_transaction_uri());
         }
 
         if ($command instanceof PaymentRefunded) {

@@ -301,7 +301,6 @@ class GenerateConfirmationPageReceipt
     }
 
     /**
-     * @since TBD Tell the donor whether the donation worked, failed or was cancelled.
      * @since 3.0.0
      */
     private function fillSettings(DonationReceipt $receipt)
@@ -325,12 +324,6 @@ class GenerateConfirmationPageReceipt
             'pdfReceiptLink',
             apply_filters('givewp_confirmation_page_receipt_settings_pdfReceiptLink', '', $receipt)
         );
-
-        $receipt->settings->addSetting('badge', ['variant' => 'success', 'label' => __('Success!', 'give')]);
-
-        foreach ((new GetUnsuccessfulReceiptSettings())($receipt->donation) as $key => $value) {
-            $receipt->settings->addSetting($key, $value);
-        }
     }
 
     /**

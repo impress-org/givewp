@@ -135,27 +135,11 @@ class SecureRouteArgsTest extends TestCase
     }
 
     /**
-     * The donor gave on a page with an address in a non-Latin script and a space in its query string.
-     *
-     * @since TBD
-     */
-    public function testAReturnUrlWithEncodedCharactersRoundTrips()
-    {
-        $donation = Donation::factory()->create(['status' => DonationStatus::PENDING()]);
-        $successUrl = 'https://example.org/%e5%af%84%e4%bb%98/?utm_campaign=a%20b&givewp-receipt-id=1';
-
-        $request = $this->returnRequestFor($donation, rawurlencode($successUrl));
-
-        $this->assertSame($successUrl, $request['givewp-return-url']);
-        $this->assertTrue($this->signatureFor($request)->isValid($request['give-route-signature']));
-    }
-
-    /**
      * Runs the gateway's real createPayment() and turns the URL it redirects to back into a request.
      *
      * The default successUrl is shaped like a v3 form hands it over: rawurlencoded by
      * AddRedirectUrlsToGatewayData, carrying the confirmation page's own query args. parse_str
-     * urldecodes the way PHP does for $_GET, and cleanArgs is what GatewayRoute applies — so the
+     * urldecodes the way PHP does for $_GET, and give_clean is what GatewayRoute applies — so the
      * value comes back decoded, not as it was signed.
      */
     private function returnRequestFor(Donation $donation, ?string $successUrl = null): array
@@ -170,7 +154,7 @@ class SecureRouteArgsTest extends TestCase
 
         parse_str(parse_url($command->redirectUrl, PHP_URL_QUERY), $request);
 
-        return RouteSignature::cleanArgs($request);
+        return give_clean($request);
     }
 
     /**
