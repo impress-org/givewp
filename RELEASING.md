@@ -49,7 +49,7 @@ Normal releases follow a [gitflow](https://nvie.com/posts/a-successful-git-branc
 5. Pull the branch and review the diff carefully — version strings, replaced TBD tags, and the new changelog entry. Run `composer -- pup check:tbd`, which lists any `TBD` that is left.
 6. Validate `readme.txt` with the [WordPress readme validator](https://wordpress.org/plugins/developers/readme-validator/) and preview it on [WPReadme.com](https://wpreadme.com/).
 7. Run the test suite (`composer test`) and let CI pass on the release branch. The Release Prep commit doesn't start CI by itself: the next push does, or opening the pull request in step 9.
-8. Build a release candidate ZIP for QA by running the [Generate Zip](.github/workflows/zip.yml) GitHub Action against the release branch, with `prerelease` set to `rc` (see [Building a zip with the Generate Zip workflow](#building-a-zip-with-the-generate-zip-workflow)). Attach the ZIP to the release ticket and wait for QA approval. If QA finds a problem, merge the fix into the release branch, run the prep again with the same version, and build a new release candidate.
+8. Build a release candidate ZIP for QA by running the [Generate Zip](.github/workflows/zip.yml) GitHub Action against the release branch, with `prerelease` set to `rc` (see [Building a zip with the Generate Zip workflow](#building-a-zip-with-the-generate-zip-workflow)). Attach the ZIP to the release ticket and wait for QA approval. If QA finds a problem, merge the fix into the release branch, repeat step 3 with the same version (if you prep on your machine, commit and push the result), and build a new release candidate.
 9. Open a PR for the release branch against `master` and get it approved. A new push removes the approval, and someone other than the last person to push has to approve again.
 
 ## Preparing a release with the Release Prep workflow
@@ -148,7 +148,7 @@ gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f bra
 
 ## Hotfixes
 
-For an urgent fix that can't wait for the normal release cycle, branch off `master` instead of `develop`, and name the branch after the version: the current one plus a fourth number, such as `release/4.16.0.1`. Then follow the same steps from step 3 of [Preparing a release](#preparing-a-release), up to and including the pull request from `master` into `develop`.
+For an urgent fix that can't wait for the normal release cycle, branch off `master` instead of `develop`, and name the branch after the version: the current one plus a fourth number, such as `release/4.16.0.1`. If the current version already has a fourth number, raise it: after `4.16.0.1` comes `4.16.0.2`. Then follow the same steps from step 3 of [Preparing a release](#preparing-a-release), up to and including the pull request from `master` into `develop`.
 
 If another release branch is open, merge `master` into it as well, then build it a new release candidate.
 
