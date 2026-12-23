@@ -182,11 +182,8 @@ standalone form: it has no `give_campaign_forms` row and uses its own goal.
   first. The fix location differs completely, and "works on my form" usually means the two of you
   tested different generations.
 
-**[Judgement]** The rest of this section is inferred from the codebase's direction — v2 is
-read-only at the model layer, has a migration pipeline pointing away from it, and receives no new
-capability — not from a stated policy. On that reading: new donor-facing form features go in v3,
-and v2 changes are bug fixes or migration steps rather than features. Confirm with a maintainer
-before acting on it for anything substantial.
+New donor-facing form features go in v3. v2 changes are bug fixes or migration steps. See
+[product.md](../product.md#where-new-work-goes).
 
 ## Related
 

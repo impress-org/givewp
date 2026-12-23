@@ -87,9 +87,9 @@ Note: We use [@wordpress/scripts](https://developer.wordpress.org/block-editor/r
 Every pull request runs WordPress.org's [Plugin Check](https://wordpress.org/plugins/plugin-check/)
 (all categories) on the built plugin, with
 [`wordpress/plugin-check-action`](https://github.com/WordPress/plugin-check-action), and posts a short result comment.
-The job fails when a rule has more errors than the committed baseline,
-[`.plugin-check-baseline.json`](.plugin-check-baseline.json), allows. Warnings are counted too, but
-never fail it. See [docs/testing.md](docs/testing.md#plugin-check) for how it works.
+The job fails when a rule has more errors than on the branch the pull request targets, which is
+built and checked in the same run. Warnings are counted too, but never fail it. See
+[docs/testing.md](docs/testing.md#plugin-check) for how it works.
 
 To run the same check on your local site, from the plugin folder (it reads `.plugin-check.json` there):
 
@@ -105,8 +105,8 @@ node /path/to/plugin-toolbox/.github/actions/plugin-check-report/plugin-check-re
 
 The compare script comes from a checkout of
 [stellarwp/plugin-toolbox](https://github.com/stellarwp/plugin-toolbox). It needs Node 20 or newer,
-and runs from the plugin's root, where it reads `.plugin-check-baseline.json`. It exits 0 when the
-check would pass.
+and runs from the plugin's root. With no baseline file it shows the counts and compares nothing, so
+check out the target branch and run it there too to compare them.
 
 The `--require` flag is needed: without it, WP-CLI does not know the `plugin check` command. A dev
 checkout has files the release zip leaves out (tests, dotfiles, docs), so some `plugin_repo`

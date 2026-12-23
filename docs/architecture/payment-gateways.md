@@ -50,6 +50,31 @@ PayPal Commerce: the order is created and approved through PayPal's client check
 donor authorizes it in PayPal's own UI. **None of that captures funds.** The capture happens in
 `PayPalCommerce::createPayment()` on the server — see below.
 
+### What Processing means
+
+A Processing donation is waiting for the processor's final answer. It does not mean the donor was
+charged. A Stripe donation is Processing before the donor confirms.
+
+**[Judgement]** Setting Processing this early is intended, even when the card is then declined. Don't add
+code to one gateway to delay the status or hide it.
+
+## What belongs to the framework
+
+**[Judgement]** A gateway describes what its processor does. The framework turns that into statuses, notes,
+redirects and receipts. If it lacks something a gateway needs, add it to the framework: the next gateway
+will need it too. Older gateway code doesn't always follow the rules below. Don't copy it.
+
+- **Statuses change through a command and its handler, or the shared webhook events.** A route method has
+  to run the handler itself. A command it returns is ignored without an error.
+- **A late failure must not undo a completed donation.** Processors repeat events and send them out of
+  order, and donors return while a webhook is running. Protection against this belongs in the shared code
+  that writes the status, not in one gateway.
+- **Donors return through a signed route.** `successUrl` shows the receipt, so a donor must never reach it
+  after a failed payment. Some processors, such as Stripe, send every donor to the same URL whatever the
+  result. Give those a signed route that asks the processor what happened and then redirects.
+- **Don't change a donation from an unsigned request**, such as a `template_redirect` listener. Nothing
+  proves the link was made for that donation, and the gateway ends up building its own protection.
+
 ## When the SDK owns the button
 
 PayPal Commerce can't use the flow above, because PayPal's own React buttons intercept the click
@@ -277,6 +302,9 @@ https://givewp.com/documentation/developers/how-to-build-a-gateway-add-on-for-gi
   arg the route method reads passed through it rather than appended to the URL separately?
 - Does a secure route method trust its signed args and leave the signature to the framework, checking
   only that the record it acts on can take the change?
+- Do status changes go through the framework, rather than a path of the gateway's own?
+- If the processor has one return URL for every result, does it get a signed route rather than
+  `successUrl`?
 - Are the `supports*` / `can*` flags accurate?
 - Is anything sensitive being logged? `Log::redact()` strips keys containing `card`, `password`,
   `secret`, `token` (filterable via `give_log_redaction_list`) — but only keys it recognizes.

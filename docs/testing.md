@@ -442,81 +442,71 @@ exist under it, and the whole run dies with `Error: Database Query` (SOFT-4567).
 
 The workflow is a short caller of the shared one in
 [stellarwp/plugin-toolbox](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/workflows/plugin-check.yml),
-so the build, the check, the comment and the baseline logic are the same for every plugin. What is
+so the build, the check, the comment and the comparison logic are the same for every plugin. What is
 GiveWP's own is in the caller's `with:`: the plugin folder `give`, the pup version, the runner and the
 webpack cache path. The excluded checks are in `.plugin-check.json`. The toolbox's
 [plugin-check-report README](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/actions/plugin-check-report/README.md)
-describes every input, and how the comparison and the baseline work. The caller pins a toolbox
+describes every input, and how the comparison works. The caller pins a toolbox
 commit, like GiveWP's other toolbox calls, so a toolbox change reaches GiveWP when that commit is
 bumped.
 
 The shared workflow has these jobs. They show in GiveWP as `plugin-check / Plugin Check start`,
-`plugin-check / Plugin Check plan`, `plugin-check / Plugin Check run (head)` and
-`plugin-check / Plugin Check`. With no baseline file there is also
-`plugin-check / Plugin Check run (base)`:
+`plugin-check / Plugin Check plan`, `plugin-check / Plugin Check run (head)`,
+`plugin-check / Plugin Check run (base)` and `plugin-check / Plugin Check`:
 
 - **Plugin Check start** posts the "in progress" comment.
-- **Plugin Check plan** decides whether the target branch has to be built too (see below).
-- **Plugin Check run (head)** builds the zip and runs the action. It has a read-only token, because it runs
-  a third-party action. The action also tries to post its own comment, and with this token that
-  fails (the log shows "Failed to post PR comment"), so the only comment is the shared workflow's.
-- **Plugin Check** (the check to watch) compares the results with the baseline and replaces the
-  comment with the result.
+- **Plugin Check plan** decides whether the target branch has to be built too.
+- **Plugin Check run (head)** and **(base)** build the pull request and its target branch, in
+  parallel (**base** is skipped when saved results are reused), and run the action on each. They have a read-only token, because they run a third-party
+  action. The action also tries to post its own comment, and with this token that fails (the log
+  shows "Failed to post PR comment"), so the only comment is the shared workflow's.
+- **Plugin Check** (the check to watch) compares the two results and replaces the comment with the
+  result.
 
 GiveWP still has known problems, fixed ticket by ticket, and the action fails on any error. So the
 last job counts instead: it counts errors and warnings per rule code and compares them with the
-baseline:
+target branch:
 
-- a rule with more errors than the baseline fails the check;
+- a rule with more errors than on the target branch fails the check;
 - a rule with more warnings only gets a notice;
 - a rule with fewer errors or warnings passes.
 
 On pull requests from this repository the comment is short: totals, the top rules that went up, and
 links. Pull requests from forks get no comment (their token is read-only), but the job summary shows
-the same text. The full results are in the `plugin-check-report` artifact (the raw results and a
-`baseline.json` made from them).
+the same text. The full results are in the `plugin-check-report` artifact.
 
-**The baseline** is `.plugin-check-baseline.json` at the root: a count for each rule code, with no
-file names or line numbers, so it only changes when a rule gains or loses an error somewhere.
+**There is no baseline file.** GiveWP does not commit a `.plugin-check-baseline.json`. `develop` only
+takes changes through pull requests, so a committed file needed a pull request of its own to stay
+current, and when it fell behind, pull requests were blamed for findings that were already on
+`develop`. Without it:
 
-- A **pull request** is compared with the file in its own checkout, so a pull request that fixes
-  errors lowers the file in the same diff, and one that adds an error on purpose raises it in the
-  same diff, where a reviewer sees it. The comment says so when the pull request changes the file.
-- A **push** to `develop` or `master` is compared with the file at that commit. Two pull requests
-  can each pass on their own and still add errors together once both are merged; this is where that
-  shows up, as a failed check on the branch.
-- With **no baseline file**, a pull request builds and checks the target branch too and compares
-  with that, which is slower, and the comment says to commit the file. A push with no file passes
-  with a warning.
-- A file that is not valid fails the check with the reason.
+- A **pull request** is compared with the real results of its target branch. It reuses the results
+  saved when that commit was pushed. When there are none, it builds and checks the target branch too.
+- A **push** to `develop` or `master` has nothing to compare with, so it passes with a warning.
+  Errors that two pull requests only add together are not caught, and later pull requests treat them
+  as already there.
+- A **release pull request** into `master` is compared with `master`, so it fails for errors added on
+  `develop` since the last release.
 
-To make or lower the file, download the `plugin-check-report` artifact of a run on the branch and copy
-its `baseline.json` to `.plugin-check-baseline.json` (the job summary shows the command with the run
-number filled in), or run `update` locally, as in the toolbox's
-[README](https://github.com/stellarwp/plugin-toolbox/blob/main/.github/actions/plugin-check-report/README.md#running-it-locally).
-The workflow never commits the file itself. After errors are fixed, lower the file in the same pull
-request: when counts go down and the file is not updated, the check passes with a notice and the
-comment asks for the update. If two pull requests change the same count, git reports a conflict:
-merge the target branch, then make the file again from the new run instead of merging the numbers
-by hand.
+The toolbox warns that there is no baseline file and suggests committing one. Ignore that warning.
 
-There is no switch to accept new errors beyond changing the baseline. Fix them, or, when a finding
-is a false positive, add a `phpcs:ignore` comment for that rule with the reason, as the existing
-code does.
+There is no switch to accept new errors. Fix them, or, when a finding is a false positive, add a
+`phpcs:ignore` comment for that rule with the reason, as the existing code does.
 
 **Running it by hand.** In the Actions tab, pick "Plugin Check", then "Run workflow". `Branch to
-check` is what gets built and checked. `Branch to compare with` is where the baseline comes from: its
-`.plugin-check-baseline.json`. There is no pull request, so no comment is written. The result is in
+check` is what gets built and checked. `Branch to compare with` is built and checked
+too, unless it still has a `.plugin-check-baseline.json`, as an older branch may. Then its saved
+counts are used and it is not built. There is no pull request, so no comment is written. The result is in
 the run's summary page and in the `plugin-check-report` artifact, and the run fails by the same rule
 as a pull request. From the terminal:
 `gh workflow run plugin-check.yml -f head-ref=my-branch -f base-ref=develop`.
 
 **Plugin Check version.** The action always installs the latest Plugin Check, so a new release can
-add rules and raise counts with no code change. The check then fails on the new rules. Make the
-baseline file again from a fresh run on the branch.
+add rules and raise counts with no code change. The two branches install it separately, so a release
+that lands between them can fail a pull request on a new rule. Run the check again.
 
 Once every error count is zero, add `mode: strict` to the caller's `with:`. The check then fails on
-any error, with no baseline.
+any error, without comparing.
 
 ### Using the helpers outside this suite
 
