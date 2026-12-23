@@ -148,7 +148,7 @@ gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f bra
 
 ## Hotfixes
 
-For an urgent fix that can't wait for the normal release cycle, branch off `master` instead of `develop`, and name the branch after the version: the current one plus a fourth number, such as `release/4.16.0.1`. If the current version already has a fourth number, raise it: after `4.16.0.1` comes `4.16.0.2`. Then follow the same steps from step 3 of [Preparing a release](#preparing-a-release), up to and including the pull request from `master` into `develop`.
+For an urgent fix that can't wait for the normal release cycle, branch off `master` instead of `develop`, name the branch after the version, and push it. The version is the current one plus a fourth number, such as `release/4.16.0.1`. If the current version already has a fourth number, raise it: after `4.16.0.1` comes `4.16.0.2`. Then follow the same steps from step 3 of [Preparing a release](#preparing-a-release), up to and including the pull request from `master` into `develop`.
 
 If another release branch is open, merge `master` into it as well, then build it a new release candidate.
 
