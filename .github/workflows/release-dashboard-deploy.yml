@@ -1,8 +1,8 @@
 name: Deploy to WordPress.org from the release dashboard
 
 # The deploy step the NX1 release dashboard dispatches for a release of GiveWP. It does what publishing
-# a GitHub release by hand does today, in one run: merges the release branch into master and master
-# back into develop, then runs the same steps as release.yml (build with pup, generate the pot file,
+# a GitHub release by hand does today, in one run: merges the release into master through the release's
+# pull request, then runs the same steps as release.yml (build with pup, generate the pot file,
 # deploy to WordPress.org), publishes the GitHub release for the version at the merged commit with
 # the zip attached, and announces it on Slack.
 #
@@ -10,49 +10,56 @@ name: Deploy to WordPress.org from the release dashboard
 # publishes does not start release.yml: GitHub does not run workflows for events caused by a workflow's
 # own GITHUB_TOKEN, so a release is never deployed twice.
 #
-# The merges run through the shared release-merge action in stellarwp/plugin-toolbox and the release
+# The merge runs through the shared release-merge action in stellarwp/plugin-toolbox and the release
 # through its release-publish action, after the build, so the release is only public once the zip is
 # on it and a failed build or deploy leaves no release behind. Every step is safe to run again after a
-# late failure: a branch that already holds the release merges as a no-op and an existing release is
-# skipped, so a failed deploy is retried as it is.
+# late failure: a master that already holds the release is not merged again and an existing release
+# is skipped, so a failed deploy is retried as it is.
 #
-# The run moves master and develop to their merge commits in one update, so both branches change or
-# neither does. A conflict in the merge into master or in the merge into develop fails the run. Both
-# master and develop stay as they were, and nothing is published. The log has a MERGE_CONFLICT line,
-# which names the branch that could not receive the merge. The dashboard reads that line to show the
-# job as a merge conflict. To resolve a conflict:
+# master only accepts changes through a pull request. So the release needs its pull request, from the
+# release branch into master, approved on GitHub and with its required checks passed. The run merges
+# that pull request with a merge commit, as github-actions[bot]. If the pull request is missing, not
+# approved or has a required check that has not passed, the run fails before anything is published,
+# and its error says which of the three it is. Fix that, then run this workflow again.
 #
-#   1. Merge the release branch into master by hand, without squash or rebase. If this merge
-#      conflicts, resolve the conflict.
-#   2. Merge master into develop. If this merge conflicts, resolve the conflict.
-#   3. Push master and develop.
-#   4. If GitHub deleted the release branch after the push, restore the release branch on its pull
-#      request. The push of master marks that pull request as merged, and this repository deletes the
-#      head branch of a merged pull request. The deploy is started on the release branch, so the
-#      release branch has to exist.
-#   5. Run this workflow again: click Retry on the dashboard, or start the workflow by hand on the
-#      release branch. The new run finds both merges done, merges nothing and goes on with the build.
+# The run does not merge master back into develop, because develop only accepts pull requests too.
+# After the release, open a pull request from master into develop and merge it with a merge commit.
 #
-# Until the GitHub release is published, a retry needs the last commit of master to be the merge of
-# the release branch. The run or a person can have made that merge. Between the merge and the retry,
-# push nothing else to master.
+# A conflict between the release branch and master fails the run. master stays as it was, the pull
+# request stays open and nothing is published. The log has a MERGE_CONFLICT line, which the dashboard
+# reads to show the job as a merge conflict. To resolve a conflict:
 #
-# If the run stopped at a merge conflict and something still has to change after the merge by hand,
-# commit the change to the release branch and push the release branch. Then merge the release branch
-# into master again, merge master into develop, and push master and develop.
+#   1. Merge master into the release branch, without squash or rebase, and resolve the conflict.
+#   2. Push the release branch. The pull request then has no conflict.
+#   3. If the push dismissed the approval of the pull request, approve the pull request again. Wait
+#      for its required checks.
+#   4. Run this workflow again: click Retry on the dashboard, or start the workflow by hand on the
+#      release branch.
+#
+# This repository deletes the head branch of a merged pull request, so GitHub deletes the release
+# branch right after the merge. The rest of the run does not use the branch. A retry does, because the
+# deploy is started on the release branch. So before the retry of a run that failed after the merge,
+# click Restore branch on the pull request. The retry finds the merge done, merges nothing and goes
+# on with the build.
+#
+# Until the GitHub release is published, a retry builds the commit that merged the release branch
+# into master. If master has moved on since the merge, the retry finds the merged pull request of
+# the release branch and builds from that merge commit. Between the merge and the retry, merge
+# nothing else into master.
 #
 # If the run failed after the WordPress.org deploy, retry it with the release branch as it is. The
 # deploy step finds the version on WordPress.org, deploys nothing and makes the zip from the code that
 # WordPress.org has. The retry attaches that zip to the GitHub release. A change made now would be in
 # the tag and not in that zip, so release the change as another version.
 #
-# If master received any other commit after the merge, the retry is refused before anything is built.
-# A commit that is not part of this release is then never published under this version. The error
-# message gives the two ways to go on: finish the release by hand at the merge commit, or release
-# another version.
+# If master has moved on and the retry cannot identify a valid merge commit for this release and
+# version, the retry is refused before anything is built. A commit that is not part of this release
+# is never published under this version. The error message gives the two ways to go on: finish the
+# release by hand at the merge commit, or release another version.
 #
-# The dashboard dispatches this file on the release branch, sending `branch` and `version`. Run it
-# by hand on that branch too (the first step refuses a run started elsewhere):
+# The dashboard dispatches this file on the release branch, sending `branch` and `version`, and
+# `request_id`, which this file declares and puts in `run-name`. Run it by hand on that branch too
+# (the first step refuses a run started elsewhere):
 #   gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f branch=release/M26.jigglypuff -f version=4.19.0
 
 on:
@@ -66,6 +73,16 @@ on:
                 description: 'Version being released, e.g. 4.19.0. Becomes the tag and the title of the GitHub release'
                 required: true
                 type: string
+            # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
+            # return the run id. The input is optional. A run started by hand leaves it empty and keeps
+            # the plain name.
+            request_id:
+                description: 'Set by the release dashboard to find this run'
+                required: false
+                type: string
+                default: ''
+
+run-name: ${{ inputs.request_id && format('Release {0} · {1}', inputs.version, inputs.request_id) || format('Release {0}', inputs.version) }}
 
 # One deploy at a time, shared with release.yml: both write to the same WordPress.org SVN, and two
 # releases prepared with the same version would otherwise merge side by side. Run one after the other,
@@ -97,7 +114,8 @@ jobs:
             version: ${{ steps.merge.outputs.version }}
             release-url: ${{ steps.release.outputs.release-url }}
         permissions:
-            contents: write # release-merge writes its temporary branches and the two merges; release-publish creates the release and attaches the zip
+            contents: write # release-merge writes its temporary branch and merges the pull request; release-publish creates the release and attaches the zip
+            pull-requests: read # release-merge finds the pull request of the release branch
         steps:
             # The environment's branch policy protects the branch the run was started on, not the input,
             # so the two have to be the same branch for the policy to cover what is merged and published.
@@ -110,15 +128,18 @@ jobs:
                         exit 1
                     fi
 
-            # The merges go through the GitHub API, so no checkout is needed before this step. The step makes
-            # each merge on a temporary branch under release-merge/. The step then moves master and develop to
-            # their merge commits in one update, which GitHub applies to both branches or to neither. The step
-            # deletes the temporary branches when it ends, whether it passed or failed. The action is pinned
-            # to the last commit of stellarwp/plugin-toolbox#41, the pull request that added the temporary
-            # branches. Switch to @v1 once plugin-toolbox publishes a release.
-            -   name: Merge the release into master and master back into develop
+            # The merge goes through the GitHub API, so no checkout is needed before this step. The step first
+            # tries the merge on a temporary branch under release-merge/, so a conflict fails the run before
+            # master changes. Then the step merges the pull request of the release branch, and GitHub applies
+            # the rules of master to that pull request. The step deletes the temporary branch when it ends,
+            # whether it passed or failed. develop-branch is empty because develop only accepts pull
+            # requests: the release reaches develop through a pull request from master, opened after the
+            # release. The action is pinned to the last commit of stellarwp/plugin-toolbox#45, the pull
+            # request that added the merge through the pull request. Switch to @v1 once plugin-toolbox
+            # publishes a release.
+            -   name: Merge the release into master through its pull request
                 id: merge
-                uses: stellarwp/plugin-toolbox/.github/actions/release-merge@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
+                uses: stellarwp/plugin-toolbox/.github/actions/release-merge@32417e273f9168e0266ea4d40b2d985c13b3c413
                 with:
                     branch: ${{ inputs.branch }}
                     # The commit the run was started on: the environment's approval may come long
@@ -126,6 +147,7 @@ jobs:
                     head: ${{ github.sha }}
                     version: ${{ inputs.version }}
                     base-branch: master
+                    develop-branch: ''
 
             # The merged commit on master, the one the release is published at: everything below builds
             # the release from it. The version below is the step's output too, not the input: the step
@@ -189,7 +211,7 @@ jobs:
             # write to one list in the job summary.
             -   name: Publish the GitHub release
                 id: release
-                uses: stellarwp/plugin-toolbox/.github/actions/release-publish@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
+                uses: stellarwp/plugin-toolbox/.github/actions/release-publish@32417e273f9168e0266ea4d40b2d985c13b3c413
                 with:
                     version: ${{ steps.merge.outputs.version }}
                     target: ${{ steps.merge.outputs.base-sha }}

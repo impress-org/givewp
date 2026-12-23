@@ -18,7 +18,8 @@ name: Generate Zip
 # The inputs are the interface the packaging bot and the NX1 release dashboard dispatch. The bot sends
 # `ref` and `production`; the dashboard sends those and `prerelease: rc` for its RC build, so dropping
 # `prerelease` fails that build with a 422. `prerelease` and `sequence` name a QA build;
-# `expected_version` refuses a build of the wrong ref.
+# `expected_version` refuses a build of the wrong ref. The dashboard also sends `request_id`, which
+# this file declares and puts in `run-name`. The bot never sends it, and its builds work as before.
 #
 # Run it by hand: `gh workflow run zip.yml -f ref=release/4.19.0 -f prerelease=rc`.
 
@@ -69,6 +70,17 @@ on:
                 description: 'Slack thread to post to'
                 required: false
                 type: string
+            # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
+            # return the run id. The input is optional. A run started by hand leaves it empty and keeps
+            # the plain name.
+            request_id:
+                description: 'Set by the release dashboard to find this run'
+                required: false
+                type: string
+                default: ''
+
+# A scheduled run has no inputs, so it keeps the workflow's name.
+run-name: ${{ inputs.request_id && format('Generate Zip {0} · {1}', inputs.ref, inputs.request_id) || inputs.ref && format('Generate Zip {0}', inputs.ref) || 'Generate Zip' }}
 
 permissions:
     contents: read
