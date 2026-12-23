@@ -98,3 +98,41 @@
 		border-radius: 25px;
 	}
 }
+
+// Earlier PayPal connections whose events are still accepted. Sits inside the settings form table,
+// so the cell rules are repeated here to win over the settings page styles.
+.givewp-paypal-previous-connections {
+	margin-top: var(--givewp-spacing-4, 16px);
+	overflow-x: auto;
+
+	p {
+		margin: 0 0 var(--givewp-spacing-2, 8px);
+	}
+
+	p.description {
+		margin: var(--givewp-spacing-2, 8px) 0 0;
+	}
+
+	&__table {
+		th,
+		td {
+			width: auto;
+			padding: var(--givewp-spacing-2, 8px) var(--givewp-spacing-3, 12px);
+			vertical-align: middle;
+			white-space: nowrap;
+		}
+
+		th {
+			font-weight: 600;
+		}
+
+		td:first-child {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		td:last-child {
+			text-align: right;
+		}
+	}
+}

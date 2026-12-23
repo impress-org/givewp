@@ -133,6 +133,11 @@ class ScriptLoader
                         'give'),
                     'keepWebhooksAfterDisconnectLearnMore' => esc_html__('Learn why this is critically important.',
                             'give') . ' &raquo;',
+                    'forgetWebhookTitle' => esc_html__('Stop accepting events from this connection?', 'give'),
+                    'forgetWebhookWarning' => esc_html__(
+                        'PayPal will keep charging donors on subscriptions made with it, but Give will no longer record renewals or cancellations. A connection with no recent event can still be in use, for example by a yearly subscription. This does not cancel any subscription. This cannot be undone.',
+                        'give'
+                    ),
                     'connectSuccessTitle' => esc_html__('You’re connected to PayPal! Here’s what’s next...', 'give'),
                     'pciWarning' => sprintf(
                         /* translators: %1$s: URL of the GiveWP documentation about PCI compliance */

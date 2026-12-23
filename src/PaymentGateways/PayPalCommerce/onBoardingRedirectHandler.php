@@ -232,6 +232,7 @@ class onBoardingRedirectHandler
     /**
      * Redirects the user to the account connected url
      *
+     * @since TBD Build the URL without HTML escaping, which sent the admin to the forms list.
      * @since 4.19.1 Use a safe redirect.
      * @since 4.13.2 Add nonce to redirect URL for CSRF protection.
      * @since 2.9.0
@@ -241,20 +242,10 @@ class onBoardingRedirectHandler
         $this->refreshAccountStatus();
 
         wp_safe_redirect(
-            wp_nonce_url(
-                add_query_arg(
-                    [
-                        'post_type' => 'give_forms',
-                        'page' => 'give-settings',
-                        'tab' => 'gateways',
-                        'section' => 'paypal',
-                        'group' => 'paypal-commerce',
-                        'paypal-commerce-account-connected' => '1'
-                    ],
-                    admin_url('edit.php')
-                ),
-                'give_paypal_account_connected'
-            )
+            $this->getSettingsPageUrl([
+                'paypal-commerce-account-connected' => '1',
+                '_wpnonce' => wp_create_nonce('give_paypal_account_connected'),
+            ])
         );
 
         exit();
@@ -530,26 +521,37 @@ class onBoardingRedirectHandler
     /**
      * Redirect admin to setting section with error.
      *
+     * @since TBD Build the URL with getSettingsPageUrl().
      * @since 4.19.1 Use a safe redirect.
      * @since 2.9.0
      */
     private function redirectWhenOnBoardingFail()
     {
-        wp_safe_redirect(
-            add_query_arg(
+        wp_safe_redirect($this->getSettingsPageUrl(['paypal-error' => '1']));
+
+        exit();
+    }
+
+    /**
+     * The PayPal Donations settings page. Not escaped, so it can be redirected to.
+     *
+     * @since TBD
+     */
+    private function getSettingsPageUrl(array $args): string
+    {
+        return add_query_arg(
+            array_merge(
                 [
                     'post_type' => 'give_forms',
                     'page' => 'give-settings',
                     'tab' => 'gateways',
                     'section' => 'paypal',
                     'group' => 'paypal-commerce',
-                    'paypal-error' => '1',
                 ],
-                admin_url('edit.php')
-            )
+                $args
+            ),
+            admin_url('edit.php')
         );
-
-        exit();
     }
 
     /**

@@ -2,20 +2,29 @@
 
 namespace Give\PaymentGateways\PayPalCommerce\Webhooks\Listeners\PayPalCommerce;
 
+use Give\Framework\Exceptions\Primitives\Exception;
+use Give\PaymentGateways\PayPalCommerce\Utils;
+
 /**
  * Class PaymentCaptureRefunded
  * @package Give\PaymentGateways\PayPalCommerce\Webhooks\Listeners\PayPalCommerce
  *
- * @sicne 2.9.0
+ * @since 2.9.0
  */
 class PaymentCaptureRefunded extends PaymentEventListener
 {
     /**
      * @inheritDoc
+     *
+     * @since TBD Ignore a refund that does not link to a capture on PayPal.
      */
     public function processEvent($event)
     {
         $paymentId = $this->getPaymentFromRefund($event->resource);
+
+        if ($paymentId === null) {
+            return;
+        }
 
         $donation = $this->paymentsRepository->getDonationByPayment($paymentId);
 
@@ -40,15 +49,14 @@ class PaymentCaptureRefunded extends PaymentEventListener
     }
 
     /**
-     * This uses the links property of the refund to retrieve the refunded Payment from PayPal
+     * The ID of the refunded capture, or null when there is none this account can read on PayPal.
      *
+     * @since TBD Only send the access token to PayPal, and fail the event when the capture cannot be read.
      * @since 2.9.0
      *
-     * @param object $refund
-     *
-     * @return string
+     * @throws Exception So that PayPal sends the event again.
      */
-    private function getPaymentFromRefund($refund)
+    private function getPaymentFromRefund($refund): ?string
     {
         $link = current(
             array_filter(
@@ -59,12 +67,18 @@ class PaymentCaptureRefunded extends PaymentEventListener
             )
         );
 
+        if (! $link || ! Utils::isPayPalUrl($link->href)) {
+            return null;
+        }
+
         $accountDetails = $this->merchantDetails->getDetails();
 
         $response = wp_remote_request(
             $link->href,
             [
                 'method' => $link->method,
+                // A redirect would carry the token elsewhere.
+                'redirection' => 0,
                 'headers' => [
                     'Content-Type' => 'application/json',
                     'Authorization' => "Bearer $accountDetails->accessToken",
@@ -72,8 +86,19 @@ class PaymentCaptureRefunded extends PaymentEventListener
             ]
         );
 
-        $response = json_decode($response['body'], false);
+        $status = wp_remote_retrieve_response_code($response);
 
-        return $response->id;
+        // A capture of an earlier PayPal account: sending the event again would not change the answer.
+        if (in_array($status, [403, 404], true)) {
+            return null;
+        }
+
+        $capture = json_decode(wp_remote_retrieve_body($response), false);
+
+        if (200 !== $status || empty($capture->id)) {
+            throw new Exception('Unable to read the refunded capture from PayPal');
+        }
+
+        return $capture->id;
     }
 }
