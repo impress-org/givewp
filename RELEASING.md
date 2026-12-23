@@ -2,6 +2,11 @@
 
 This document outlines the process for releasing new versions of GiveWP.
 
+## Who does what
+
+* **A person or an agent** can prepare the release, build the release candidate, open the pull requests, draft the GitHub release and check the runs.
+* **Only a person** approves pull requests, merges into `master`, publishes the GitHub release and approves the deploy. An agent stops at each of these steps and asks.
+
 ## During development
 
 Releases are prepared continuously as features and fixes are merged:
@@ -79,12 +84,21 @@ gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
 
 ## Publishing
 
-1. Merge the release branch into `master`.
-2. Manually merge the release branch back into `develop` — this keeps `develop` in sync with the version bumps, compiled changelog, and replaced TBD tags from the release. If there are merge conflicts, resolve them and send a fresh release candidate back through QA.
-3. Draft a new GitHub release using the version as the tag and title, with the target branch set to `master`. Generate release notes, double-check everything, and publish.
+1. Merge the release branch's pull request into `master` with a merge commit, not a squash or a rebase. From here until the release is published, merge nothing else into `master`: the tag is created from its latest commit, so anything merged in between ships too.
+2. Draft a new GitHub release using the version as the tag and title, with the target branch set to `master`. Generate release notes and double-check everything.
+3. Publish the release.
 4. Monitor the [Deploy to WordPress.org](.github/workflows/release.yml) GitHub Action and the Slack notifications. Publishing the release starts a short run, "Start the deploy of 4.16.0", which starts the deploy itself on `master`, "Deploy 4.16.0 to WordPress.org". The deploy waits for a release manager's approval before it uploads anything.
+5. Open a pull request from `master` into `develop` and merge it with a merge commit. This brings the version bumps, compiled changelog and replaced TBD tags into `develop`. If there are conflicts, resolve them on a branch cut from `develop` with `master` merged into it, and open the pull request from that branch.
 
-The deploy only accepts a tag on a commit `master` itself was at, not one inside a merged branch, and whose files hold the same version. If it didn't start, or stopped before the upload, start it by hand once the release is published:
+The deploy only accepts a tag on a commit `master` itself was at, not one inside a merged branch, and whose files hold the same version.
+
+### If the deploy fails
+
+Check whether the version is already on WordPress.org, at `https://plugins.svn.wordpress.org/give/tags/4.16.0/`. Then:
+
+* **It isn't there, or the deploy never started:** fix the cause, then start the deploy by hand with the command below. If the fix is a code change, release a new version instead.
+* **It's there, but a later step failed:** the same command is safe. It uploads nothing to WordPress.org, attaches `give.zip` to the GitHub release and posts to Slack again.
+* **The released code is wrong:** release a new version. Running the deploy again never replaces a version that is already on WordPress.org, so don't move the tag.
 
 ```bash
 gh workflow run release.yml --ref master -f tag=4.16.0
