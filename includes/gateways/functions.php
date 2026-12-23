@@ -102,10 +102,15 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
 /**
  * Checks whether a specified gateway is activated.
  *
- * Before `init` the answer comes from the saved gateway settings alone. Building the gateway list
- * translates every gateway label, and WordPress logs a notice when translations load before
- * `init`. Add-ons commonly ask this from a gateway constructor while Give boots on `plugins_loaded`.
+ * Until the gateways are registered, the answer comes from the saved gateway settings alone. The
+ * gateway list is built from the registered gateways, which Give_Cache_Setting registers through
+ * the `give_register_gateway` filter on `init` at the default priority, so an earlier answer from
+ * the list would report every gateway inactive. Before `init`, building the list would also
+ * translate every gateway label, and WordPress logs a notice when translations load that early.
+ * Add-ons commonly ask this from a gateway constructor while Give boots on `plugins_loaded`, and
+ * Give's offline donation emails ask it on `init` at priority -1 for their default status.
  *
+ * @since TBD Answer from the saved gateway settings until the gateways are registered on init, not only before init.
  * @since 4.21.1 Answer from the saved gateway settings before init, so no gateway label is translated too early.
  * @since 3.0.2 add $version param
  * @since 1.0
@@ -116,12 +121,12 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
  */
 function give_is_gateway_active($gateway, $version = 2)
 {
-    if (!did_action('init')) {
+    if (!did_filter('give_register_gateway')) {
         /*
          * Read the settings directly: give_get_option('gateways') also builds the gateway list,
          * through give_validate_active_gateways(). The list is not consulted, so a gateway saved as
          * enabled counts as active here even if its plugin is gone, and give_enabled_payment_gateways
-         * filters do not run until init.
+         * filters do not run until the gateways are registered.
          */
         $settings = give_get_settings();
         $gateways = [];
