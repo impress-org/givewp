@@ -2,11 +2,25 @@
 
 This document outlines the process for releasing new versions of GiveWP.
 
+## Who does what
+
+* **A person or an agent** can prepare the release, build the release candidate, open the pull requests, draft the GitHub release and check the runs. An agent can also start a failed deploy again when a person asks for it.
+* **Only a person** approves pull requests, merges into `master` or `develop`, publishes the GitHub release, starts the release dashboard's deploy and approves the deploy. An agent stops at each of these steps and asks. The release dashboard's deploy merges and publishes by itself, so starting and approving it covers those steps too.
+
+## Which workflow to run
+
+| To do this | Run |
+|---|---|
+| Prepare the release branch | [`release-prep.yml`](.github/workflows/release-prep.yml) |
+| Build a release candidate | [`zip.yml`](.github/workflows/zip.yml), not `generate-zip.yml` |
+| Deploy to WordPress.org | [`release.yml`](.github/workflows/release.yml), which starts when the GitHub release is published |
+| Update only the readme and images on WordPress.org | [`release-assets.yml`](.github/workflows/release-assets.yml), started on `master` by a person. It waits for a release manager's approval |
+
 ## During development
 
 Releases are prepared continuously as features and fixes are merged:
 
-* **Changelog entries** — every PR adds an entry with `composer run changelog:add`, which drops a YAML file into `./changelog`. These are compiled into `readme.txt` and `changelog.txt` at release time.  WordPress [recommends](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/#file-size) keeping the latest version's changelog in `readme.txt` and the full history in `changelog.txt`. For Give, this means we reset the `readme.txt` changelog during major version releases.
+* **Changelog entries** — every PR that changes production code adds an entry with `composer run changelog:add`, which drops a YAML file into `./changelog`. These are compiled into `readme.txt` and `changelog.txt` at release time.  WordPress [recommends](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/#file-size) keeping the latest version's changelog in `readme.txt` and the full history in `changelog.txt`. For Give, this means we reset the `readme.txt` changelog during major version releases.
 * **Docblocks** — new or changed code uses `@since TBD`, which is replaced with the real version number at release time.
 
 ## Preparing a release
@@ -14,33 +28,33 @@ Releases are prepared continuously as features and fixes are merged:
 Normal releases follow a [gitflow](https://nvie.com/posts/a-successful-git-branching-model/) pattern: features and fixes land in `develop`, and releases are cut from there.
 
 1. Make sure everything intended for the release is merged into `develop` and CI is green.
-2. Create a release branch off `develop` (`release/M26.jigglypuff`: the name carries no version, the files do).
-3. Run the release prep command with the new version number:
+2. Create a release branch off `develop` and push it (`release/M26.jigglypuff`: the name carries no version, the files do). Release names are chosen internally each year, so ask a maintainer for the next one instead of making one up.
+3. Prepare the branch with the [Release Prep](.github/workflows/release-prep.yml) GitHub Action, which commits the result to it (see [Preparing a release with the Release Prep workflow](#preparing-a-release-with-the-release-prep-workflow)):
 
    ```bash
-   composer run release:prep 4.16.0
+   gh workflow run release-prep.yml -f branch=release/M26.jigglypuff -f version=4.16.0
    ```
 
-   This runs the full version-bump pipeline:
+   To do it on your machine instead, run `composer run release:prep 4.16.0`, then commit and push the result. Both run the full version-bump pipeline:
    1. Updates all version strings — `GIVE_VERSION` and the `Version:` plugin header in `give.php`, and `Stable tag:` in `readme.txt`
    2. Replaces all `@since TBD` / `@deprecated TBD` placeholders with the new version
    3. Compiles the pending entries in `./changelog` into the `readme.txt` and `changelog.txt` changelog
 
-   Options: `--date <date>` sets the changelog date (defaults to today); `--dry-run` previews without writing.
+   The local command's options go after `--`, as in `composer run release:prep -- 4.16.0 --dry-run`. `--date YYYY-MM-DD` sets the changelog date (defaults to today). `--dry-run` previews the replaced TBD tags and the changelog without writing, and skips the version strings.
 
 4. Check the plugin requirements — `release:prep` does **not** update these:
    * `Requires at least:` and `Requires PHP:` in the `give.php` plugin header
    * `Requires at least:`, `Tested up to:`, and `Requires PHP:` in `readme.txt` (especially `Tested up to:` when a new WordPress version has shipped)
    * The `= Minimum Requirements =` section in `readme.txt`
-5. Review the diff carefully — version strings, replaced TBD tags, and the new changelog entry.
+5. Pull the branch and review the diff carefully — version strings, replaced TBD tags, and the new changelog entry. Run `composer -- pup check:tbd`, which lists any `TBD` that is left.
 6. Validate `readme.txt` with the [WordPress readme validator](https://wordpress.org/plugins/developers/readme-validator/) and preview it on [WPReadme.com](https://wpreadme.com/).
-7. Run the test suite (`composer test`) and let CI pass on the release branch.
-8. Build a release candidate ZIP for QA by running the [Generate Zip](.github/workflows/zip.yml) GitHub Action against the release branch, with `prerelease` set to `rc` (see [Building a zip with the Generate Zip workflow](#building-a-zip-with-the-generate-zip-workflow)). Attach the ZIP to the release ticket and wait for QA approval.
-9. Open a PR for the release branch against `master` and get it reviewed.
+7. Run the test suite (`composer test`) and let CI pass on the release branch. The Release Prep commit doesn't start CI by itself: the next push does, or opening the pull request in step 9.
+8. Build a release candidate ZIP for QA by running the [Generate Zip](.github/workflows/zip.yml) GitHub Action against the release branch, with `prerelease` set to `rc` (see [Building a zip with the Generate Zip workflow](#building-a-zip-with-the-generate-zip-workflow)). Attach the ZIP to the release ticket and wait for QA approval. If QA finds a problem, merge the fix into the release branch, repeat step 3 with the same version (if you prep on your machine, commit and push the result), and build a new release candidate.
+9. Open a PR for the release branch against `master` and get it approved. A new push removes the approval, and someone other than the last person to push has to approve again.
 
 ## Preparing a release with the Release Prep workflow
 
-Step 3 above can also run in CI, through the [Release Prep](.github/workflows/release-prep.yml) GitHub Action. It runs the same three steps as `composer run release:prep`, with the same `.puprc`, changelog entries and changelogger configuration, through the shared [release-prep action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) in stellarwp/plugin-toolbox. It then commits the result to the release branch as one commit, `Prepare release/M26.jigglypuff (4.16.0)`. Nothing needs to be installed locally.
+Step 3 above runs through the [Release Prep](.github/workflows/release-prep.yml) GitHub Action. It runs the same three steps as `composer run release:prep`, with the same `.puprc`, changelog entries and changelogger configuration, through the shared [release-prep action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) in stellarwp/plugin-toolbox. It then commits the result to the release branch as one commit, `Prepare release/M26.jigglypuff (4.16.0)`. Nothing needs to be installed locally.
 
 The NX1 release dashboard uses this workflow for a release's prepare step. To run it by hand once the release branch exists:
 
@@ -50,7 +64,7 @@ gh workflow run release-prep.yml -f branch=release/M26.jigglypuff -f version=4.1
 
 * `-f date=YYYY-MM-DD` sets the changelog date; it defaults to today, in UTC.
 * The version must be three or four numbers (`4.16.0`, `4.16.0.1`). A pre-release such as `4.16.0-beta.1` is refused before anything changes.
-* Running it again for the same version changes nothing and commits nothing.
+* Running it again for the same version picks up only what the branch gained since: new changelog entries and `TBD` tags. If there is nothing new, it commits nothing.
 * The preparation commit does not trigger CI on its own: GitHub does not run workflows for commits made with a workflow's `GITHUB_TOKEN`. Opening the pull request, or any push after it, runs every check on the whole branch, so the missing run only matters when the preparation is the last commit on the branch: the pull request then keeps the checks of the commit before it. A push after it, even an empty commit, runs them.
 * `branch` is the release branch to prepare, `release/*` or `hotfix/*`. It has to exist already (step 2 above). Its version has to be lower than or equal to the one you pass: preparing `4.16.0` on a branch already at `4.17.0` is refused.
 
@@ -63,7 +77,7 @@ Step 8 above runs through the [Generate Zip](.github/workflows/zip.yml) GitHub A
 The packaging bot (`bot package <branch> for givewp`) and the NX1 release dashboard dispatch this workflow with `ref` and `production`. To run it by hand:
 
 ```bash
-gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
+gh workflow run zip.yml -f ref=release/M26.jigglypuff -f prerelease=rc
 ```
 
 | `production` | `prerelease` | `sequence` | Zip |
@@ -79,12 +93,28 @@ gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
 
 ## Publishing
 
-1. Merge the release branch into `master`.
-2. Manually merge the release branch back into `develop` — this keeps `develop` in sync with the version bumps, compiled changelog, and replaced TBD tags from the release. If there are merge conflicts, resolve them and send a fresh release candidate back through QA.
-3. Draft a new GitHub release using the version as the tag and title, with the target branch set to `master`. Generate release notes, double-check everything, and publish.
-4. Monitor the [Deploy to WordPress.org](.github/workflows/release.yml) GitHub Action and the Slack notifications. Publishing the release starts a short run, "Start the deploy of 4.16.0", which starts the deploy itself on `master`, "Deploy 4.16.0 to WordPress.org". The deploy waits for a release manager's approval before it uploads anything.
+1. Merge the release branch's pull request into `master` with a merge commit, not a squash or a rebase. From here until the release is published, merge nothing else into `master`: the tag is created from its latest commit, so anything merged in between ships too.
+2. Draft a new GitHub release using the version as the tag and title, with the target branch set to `master`. Generate release notes and double-check everything. Don't mark it as a pre-release: a pre-release isn't deployed. From the command line:
 
-The deploy only accepts a tag on a commit `master` itself was at, not one inside a merged branch, and whose files hold the same version. If it didn't start, or stopped before the upload, start it by hand once the release is published:
+   ```bash
+   gh release create 4.16.0 --draft --target master --title 4.16.0 --generate-notes
+   ```
+
+3. Publish the release.
+4. Monitor the [Deploy to WordPress.org](.github/workflows/release.yml) GitHub Action and the Slack notifications. Publishing the release starts a short run, "Start the deploy of 4.16.0", which starts the deploy itself on `master`, "Deploy 4.16.0 to WordPress.org". The deploy waits for a release manager's approval before it uploads anything: open the run, click **Review deployments** and approve it. Whoever starts a deploy by hand can't approve it, so another release manager has to.
+5. Open a pull request from `master` into `develop` and merge it with a merge commit. This brings the version bumps, compiled changelog and replaced TBD tags into `develop`. If there are conflicts, resolve them on a branch cut from `develop` with `master` merged into it, and open the pull request from that branch.
+
+The deploy only accepts a tag on a commit `master` itself was at, not one inside a merged branch, and whose files hold the same version.
+
+### If the deploy fails
+
+Only run the command below for the newest version. For an older one, it can attach the wrong zip or put older code on WordPress.org.
+
+Check whether the version is already on WordPress.org, at `https://plugins.svn.wordpress.org/give/tags/4.16.0/`. Then:
+
+* **It isn't there, or the deploy never started:** fix the cause, then start the deploy by hand with the command below. If the fix is a code change, release a new version instead.
+* **It's there, but a later step failed:** the same command is safe. It uploads nothing to WordPress.org, attaches `give.zip` to the GitHub release and posts to Slack again.
+* **The released code is wrong:** release a new version. Running the deploy again never replaces a version that is already on WordPress.org, so don't move the tag.
 
 ```bash
 gh workflow run release.yml --ref master -f tag=4.16.0
@@ -118,7 +148,9 @@ gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f bra
 
 ## Hotfixes
 
-For urgent fixes that can't wait for the normal release cycle, branch off `master` instead of `develop` (`hotfix/x.y.z`). The rest of the process is the same — run `composer run release:prep`, review, merge to `master`, and publish. Afterwards, merge `master` back into `develop` so the fix isn't lost in the next release.
+For an urgent fix that can't wait for the normal release cycle, branch off `master` instead of `develop`, name the branch after the version, and push it. The version is the current one plus a fourth number, such as `release/4.16.0.1`. If the current version already has a fourth number, raise it: after `4.16.0.1` comes `4.16.0.2`. Then follow the same steps from step 3 of [Preparing a release](#preparing-a-release), up to and including the pull request from `master` into `develop`.
+
+If another release branch is open, merge `master` into it as well, then build it a new release candidate.
 
 ## Post-release verification
 
