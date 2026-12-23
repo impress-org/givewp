@@ -7,6 +7,15 @@ This document outlines the process for releasing new versions of GiveWP.
 * **A person or an agent** can prepare the release, build the release candidate, open the pull requests, draft the GitHub release and check the runs. An agent can also start a failed deploy again when a person asks for it.
 * **Only a person** approves pull requests, merges into `master` or `develop`, publishes the GitHub release, starts the release dashboard's deploy and approves the deploy. An agent stops at each of these steps and asks.
 
+## Which workflow to run
+
+| To do this | Run |
+|---|---|
+| Prepare the release branch | [`release-prep.yml`](.github/workflows/release-prep.yml) |
+| Build a release candidate | [`zip.yml`](.github/workflows/zip.yml), not `generate-zip.yml` |
+| Deploy to WordPress.org | [`release.yml`](.github/workflows/release.yml), which starts when the GitHub release is published |
+| Update only the readme and images on WordPress.org | [`release-assets.yml`](.github/workflows/release-assets.yml), started on `master` by a person. It waits for a release manager's approval |
+
 ## During development
 
 Releases are prepared continuously as features and fixes are merged:
@@ -19,33 +28,33 @@ Releases are prepared continuously as features and fixes are merged:
 Normal releases follow a [gitflow](https://nvie.com/posts/a-successful-git-branching-model/) pattern: features and fixes land in `develop`, and releases are cut from there.
 
 1. Make sure everything intended for the release is merged into `develop` and CI is green.
-2. Create a release branch off `develop` (`release/M26.jigglypuff`: the name carries no version, the files do).
-3. Run the release prep command with the new version number:
+2. Create a release branch off `develop` and push it (`release/M26.jigglypuff`: the name carries no version, the files do).
+3. Prepare the branch with the [Release Prep](.github/workflows/release-prep.yml) GitHub Action, which commits the result to it (see [Preparing a release with the Release Prep workflow](#preparing-a-release-with-the-release-prep-workflow)):
 
    ```bash
-   composer run release:prep 4.16.0
+   gh workflow run release-prep.yml -f branch=release/M26.jigglypuff -f version=4.16.0
    ```
 
-   This runs the full version-bump pipeline:
+   To do it on your machine instead, run `composer run release:prep 4.16.0`, then commit and push the result. Both run the full version-bump pipeline:
    1. Updates all version strings — `GIVE_VERSION` and the `Version:` plugin header in `give.php`, and `Stable tag:` in `readme.txt`
    2. Replaces all `@since TBD` / `@deprecated TBD` placeholders with the new version
    3. Compiles the pending entries in `./changelog` into the `readme.txt` and `changelog.txt` changelog
 
-   Options go after `--`, as in `composer run release:prep -- 4.16.0 --dry-run`. `--date YYYY-MM-DD` sets the changelog date (defaults to today). `--dry-run` previews the replaced TBD tags and the changelog without writing, and skips the version strings.
+   The local command's options go after `--`, as in `composer run release:prep -- 4.16.0 --dry-run`. `--date YYYY-MM-DD` sets the changelog date (defaults to today). `--dry-run` previews the replaced TBD tags and the changelog without writing, and skips the version strings.
 
 4. Check the plugin requirements — `release:prep` does **not** update these:
    * `Requires at least:` and `Requires PHP:` in the `give.php` plugin header
    * `Requires at least:`, `Tested up to:`, and `Requires PHP:` in `readme.txt` (especially `Tested up to:` when a new WordPress version has shipped)
    * The `= Minimum Requirements =` section in `readme.txt`
-5. Review the diff carefully — version strings, replaced TBD tags, and the new changelog entry. Run `composer -- pup check:tbd`, which lists any `TBD` that is left.
+5. Pull the branch and review the diff carefully — version strings, replaced TBD tags, and the new changelog entry. Run `composer -- pup check:tbd`, which lists any `TBD` that is left.
 6. Validate `readme.txt` with the [WordPress readme validator](https://wordpress.org/plugins/developers/readme-validator/) and preview it on [WPReadme.com](https://wpreadme.com/).
-7. Run the test suite (`composer test`) and let CI pass on the release branch.
+7. Run the test suite (`composer test`) and let CI pass on the release branch. The Release Prep commit doesn't start CI by itself: the next push does, or opening the pull request in step 9.
 8. Build a release candidate ZIP for QA by running the [Generate Zip](.github/workflows/zip.yml) GitHub Action against the release branch, with `prerelease` set to `rc` (see [Building a zip with the Generate Zip workflow](#building-a-zip-with-the-generate-zip-workflow)). Attach the ZIP to the release ticket and wait for QA approval. If QA finds a problem, merge the fix into the release branch, run the prep again with the same version, and build a new release candidate.
 9. Open a PR for the release branch against `master` and get it approved. A new push removes the approval, and someone other than the last person to push has to approve again.
 
 ## Preparing a release with the Release Prep workflow
 
-Step 3 above can also run in CI, through the [Release Prep](.github/workflows/release-prep.yml) GitHub Action. It runs the same three steps as `composer run release:prep`, with the same `.puprc`, changelog entries and changelogger configuration, through the shared [release-prep action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) in stellarwp/plugin-toolbox. It then commits the result to the release branch as one commit, `Prepare release/M26.jigglypuff (4.16.0)`. Nothing needs to be installed locally.
+Step 3 above runs through the [Release Prep](.github/workflows/release-prep.yml) GitHub Action. It runs the same three steps as `composer run release:prep`, with the same `.puprc`, changelog entries and changelogger configuration, through the shared [release-prep action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-prep) in stellarwp/plugin-toolbox. It then commits the result to the release branch as one commit, `Prepare release/M26.jigglypuff (4.16.0)`. Nothing needs to be installed locally.
 
 The NX1 release dashboard uses this workflow for a release's prepare step. To run it by hand once the release branch exists:
 
