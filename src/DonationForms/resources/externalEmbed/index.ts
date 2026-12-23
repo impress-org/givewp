@@ -263,7 +263,11 @@ class GiveWPDonationForm extends HTMLElement {
 
         const displayStyle = this.getAttribute('display-style') || 'onpage';
         const isReceiptReturn = this.isReceiptReturn();
-        const src = isReceiptReturn ? this.getReceiptViewUrl() : this.getFormViewUrl(formId);
+        const isFailedReturn = isReceiptReturn && this.hasRedirectFailed();
+        const src =
+            isReceiptReturn && !isFailedReturn
+                ? this.getReceiptViewUrl()
+                : this.getFormViewUrl(formId, isFailedReturn);
 
         if (displayStyle === 'newTab') {
             this.renderNewTabButton();
@@ -317,14 +321,21 @@ class GiveWPDonationForm extends HTMLElement {
     /**
      * The iframe src for the form, pointed at the donation-form-view route
      * with the host page as origin-url so gateway redirects can come back.
+     *
+     * @since TBD mark the page address after a failed payment.
      */
-    getFormViewUrl(formId: string): string {
+    getFormViewUrl(formId: string, paymentFailed: boolean = false): string {
         // Origin and pathname only: the page's query string and fragment may
         // carry data that should not be forwarded to the WordPress site, and
         // the offsite return flow appends its own parameters anyway.
         const originUrl = new URL(window.location.href);
         originUrl.search = '';
         originUrl.hash = '';
+        if (paymentFailed) {
+            // The form shows its failed payment message when its page address says so.
+            originUrl.searchParams.set('givewp-event', 'donation-failed');
+            originUrl.searchParams.set('givewp-embed-id', this.embedId);
+        }
 
         const url = new URL(DATA.formViewUrl);
         url.searchParams.set('form-id', formId);
@@ -355,6 +366,16 @@ class GiveWPDonationForm extends HTMLElement {
         }
 
         return url.toString();
+    }
+
+    /**
+     * Stripe adds this to the address it sends the donor back to. It only picks which view the
+     * donor's own browser shows. The webhook marks the donation as failed.
+     *
+     * @since TBD
+     */
+    hasRedirectFailed(): boolean {
+        return new URLSearchParams(window.location.search).get('redirect_status') === 'failed';
     }
 
     /**

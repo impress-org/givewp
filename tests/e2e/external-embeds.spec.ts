@@ -257,6 +257,31 @@ test.describe('External donation form embeds', () => {
         });
     });
 
+    test('shows the form with a message when an offsite payment fails', async ({page}) => {
+        // The return leg of a failed Stripe payment: the receipt args, plus Stripe's own status.
+        const returnParams = new URLSearchParams({
+            'givewp-event': 'donation-completed',
+            'givewp-listener': 'show-donation-confirmation-receipt',
+            'givewp-embed-id': 'givewp-embed-external-0',
+            'givewp-receipt-id': 'a'.repeat(32),
+            redirect_status: 'failed',
+        });
+
+        await test.step('Come back to the external page from a failed payment', async () => {
+            await page.goto(`${EXTERNAL_PAGE}?${returnParams}`);
+        });
+
+        await test.step('The form asks the donor to try again', async () => {
+            const form = donationForm(page);
+            await waitForForm(form);
+            await expect(form.getByText('Your payment did not go through.')).toBeVisible();
+        });
+
+        await test.step('The return details are cleared from the address bar', async () => {
+            await expect(page).toHaveURL(`${EXTERNAL_PAGE}?redirect_status=failed`);
+        });
+    });
+
     test('opens the form in an overlay with the modal display style', async ({page}) => {
         await test.step('Open an external page with a Give now button', async () => {
             await page.route(`${EXTERNAL_PAGE}*`, (route) =>
