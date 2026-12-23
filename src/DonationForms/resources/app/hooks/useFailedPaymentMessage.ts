@@ -20,15 +20,33 @@ if (failedPaymentMessage) {
 // A multi-step form mounts one form per step, and only the first one shows the message.
 let isWaitingForForm = failedPaymentMessage !== null;
 
+// The page needs a moment to grow an embedded form to its full height.
+const FRAME_RESIZE_TIMEOUT_MS = 3000;
+
 /**
- * A form far down the page keeps the message out of view otherwise.
+ * A form far down the page keeps the message out of view otherwise. An embedded form is still short
+ * when it renders, so it scrolls again when the page resizes its frame.
  *
  * @since TBD
  */
 export function scrollToFormError(): void {
-    requestAnimationFrame(() =>
-        document.querySelector('.givewp-donation-form__errors')?.scrollIntoView({behavior: 'smooth', block: 'center'})
-    );
+    requestAnimationFrame(scrollWhenInReach);
+    window.addEventListener('resize', scrollWhenInReach);
+    setTimeout(() => window.removeEventListener('resize', scrollWhenInReach), FRAME_RESIZE_TIMEOUT_MS);
+}
+
+/**
+ * @since TBD
+ */
+function scrollWhenInReach(): void {
+    const formError = document.querySelector('.givewp-donation-form__errors');
+
+    // A frame that does not reach the message yet would scroll the form inside it, cutting off its top.
+    const isBelowFrame = window.self !== window.top && formError?.getBoundingClientRect().bottom > window.innerHeight;
+
+    if (!isBelowFrame) {
+        formError?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
 }
 
 /**

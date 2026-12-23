@@ -274,7 +274,7 @@ test.describe('External donation form embeds', () => {
         await test.step('The form asks the donor to try again', async () => {
             const form = donationForm(page);
             await waitForForm(form);
-            await expect(form.getByText('Your payment did not go through.')).toBeVisible();
+            await expect(form.getByText('Your payment did not go through.')).toBeInViewport();
         });
 
         await test.step('The return details are cleared from the address bar', async () => {
