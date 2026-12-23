@@ -282,6 +282,36 @@ test.describe('External donation form embeds', () => {
         });
     });
 
+    test('shows the message and opens the overlay after a failed return through the signed route', async ({page}) => {
+        // A page on an allowed host comes back with the args of DonateControllerData::getFailedUrl().
+        const returnParams = new URLSearchParams({
+            'givewp-event': 'donation-failed',
+            'givewp-listener': 'show-donation-form',
+            'givewp-embed-id': 'givewp-embed-external-0',
+        });
+
+        await test.step('Come back to a page that opens the form in an overlay', async () => {
+            await page.route(`${EXTERNAL_PAGE}*`, (route) =>
+                route.fulfill({
+                    contentType: 'text/html',
+                    body: externalPageHtml(formId, 'display-style="modal"'),
+                })
+            );
+
+            await page.goto(`${EXTERNAL_PAGE}?${returnParams}`);
+        });
+
+        await test.step('The overlay is open and the form asks the donor to try again', async () => {
+            const form = donationForm(page);
+            await waitForForm(form);
+            await expect(form.getByText('Your payment did not go through.')).toBeInViewport();
+        });
+
+        await test.step('The return details are cleared from the address bar', async () => {
+            await expect(page).toHaveURL(EXTERNAL_PAGE);
+        });
+    });
+
     test('opens the form in an overlay with the modal display style', async ({page}) => {
         await test.step('Open an external page with a Give now button', async () => {
             await page.route(`${EXTERNAL_PAGE}*`, (route) =>

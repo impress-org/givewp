@@ -1,5 +1,6 @@
 import {iframeResize} from 'iframe-resizer';
 import EMBED_CSS from './styles.scss?inline';
+import {isFailedPaymentReturn} from '../app/utilities/failedPaymentReturn';
 
 /**
  * External embed script for GiveWP donation forms.
@@ -263,7 +264,10 @@ class GiveWPDonationForm extends HTMLElement {
 
         const displayStyle = this.getAttribute('display-style') || 'onpage';
         const isReceiptReturn = this.isReceiptReturn();
-        const isFailedReturn = isReceiptReturn && this.hasRedirectFailed();
+        // A page on a host the site allows comes back through the signed route, which has its own args.
+        const isFailedRouteReturn = isFailedPaymentReturn(window.location.href, this.embedId);
+        const isFailedReturn = isFailedRouteReturn || (isReceiptReturn && this.hasRedirectFailed());
+        const isGatewayReturn = isReceiptReturn || isFailedRouteReturn;
         const src =
             isReceiptReturn && !isFailedReturn
                 ? this.getReceiptViewUrl()
@@ -274,17 +278,17 @@ class GiveWPDonationForm extends HTMLElement {
         } else if (displayStyle === 'modal') {
             this.renderModalButton(src);
 
-            // A donor returning from a gateway redirect needs their receipt
-            // without having to find the button again.
-            if (isReceiptReturn) {
+            // A donor returning from a gateway redirect needs their receipt, or
+            // the form to try again, without having to find the button again.
+            if (isGatewayReturn) {
                 this.openModal(src);
             }
         } else {
-            this.scrollOnInit = isReceiptReturn;
+            this.scrollOnInit = isGatewayReturn;
             this.renderForm(src, this);
         }
 
-        if (isReceiptReturn) {
+        if (isGatewayReturn) {
             this.consumeReturnParams();
         }
     }

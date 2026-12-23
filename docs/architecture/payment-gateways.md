@@ -207,7 +207,9 @@ survive. Pass them `rawurlencode()`d to `generateSecureGatewayRouteUrl()`.
 
 The signed route only sends donors to this site. A form in an external embed returns straight to its
 own page, where the embed script reads Stripe's `redirect_status` to show the form again instead of
-the receipt. That only changes what the donor sees. The webhook marks the donation as failed.
+the receipt. That only changes what the donor sees. The webhook marks the donation as failed. An external page
+on a host the site allows comes back through the signed route instead, and the embed script
+recognizes the failed URL.
 
 ## Stripe secret keys are stored encrypted
 
