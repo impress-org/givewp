@@ -80,7 +80,7 @@ covers who Give serves, what its words mean, and what is working as designed.
   there, not in the one caller the report names.
 - **Stop and ask a maintainer when a fix keeps growing.** Needing a lock, a retry, a new repository
   hook, or an exception to a rule in these docs usually means the fix is in the wrong layer.
-- PRs target the `develop` branch, never `master`.
+- PRs target the `develop` branch, never `master`, except a release's pull request (see [RELEASING.md](RELEASING.md)).
 - PR titles are prefixed with the change type: `Feature:`, `Enhancement:`, `Fix:`, `Docs:`, `Tests:` or
   `Chore:`. Use the same type for the changelog entry. A PR that does not add or change production code needs no changelog entry.
 - No leftover debug code (`var_dump()`, `error_log()`, `console.log()`), and `debug.log` should
