@@ -264,7 +264,8 @@ class TestGenerateConfirmationPageReceipt extends TestCase
         string $status,
         string $badgeVariant,
         string $heading,
-        bool $hasPdfLink
+        bool $hasPdfLink,
+        bool $keepsFormDescription
     ) {
         $addPdfLink = static function () {
             return '<a href="#">PDF</a>';
@@ -272,7 +273,10 @@ class TestGenerateConfirmationPageReceipt extends TestCase
         add_filter('givewp_confirmation_page_receipt_settings_pdfReceiptLink', $addPdfLink);
 
         $donationForm = DonationForm::factory()->create([
-            'settings' => FormSettings::fromArray(['receiptHeading' => 'Form heading']),
+            'settings' => FormSettings::fromArray([
+                'receiptHeading' => 'Form heading',
+                'receiptDescription' => 'Form description',
+            ]),
         ]);
         $donation = Donation::factory()->create([
             'formId' => $donationForm->id,
@@ -284,6 +288,7 @@ class TestGenerateConfirmationPageReceipt extends TestCase
         $this->assertSame($badgeVariant, $settings['badge']['variant']);
         $this->assertSame($heading, $settings['heading']);
         $this->assertSame($hasPdfLink, $settings['pdfReceiptLink'] !== '');
+        $this->assertSame($keepsFormDescription, $settings['description'] === 'Form description');
     }
 
     /**
@@ -292,13 +297,23 @@ class TestGenerateConfirmationPageReceipt extends TestCase
     public function receiptStatusProvider(): array
     {
         return [
-            'complete' => [DonationStatus::COMPLETE, 'success', 'Form heading', true],
-            'pending, such as offline' => [DonationStatus::PENDING, 'success', 'Form heading', true],
-            'processing' => [DonationStatus::PROCESSING, 'processing', 'Form heading', true],
-            'failed' => [DonationStatus::FAILED, 'failed', 'Donation Failed', false],
-            'cancelled' => [DonationStatus::CANCELLED, 'cancelled', 'Donation Cancelled', false],
-            'abandoned' => [DonationStatus::ABANDONED, 'cancelled', 'Donation Cancelled', false],
+            'complete' => [DonationStatus::COMPLETE, 'success', 'Form heading', true, true],
+            'pending, such as offline' => [DonationStatus::PENDING, 'success', 'Form heading', true, true],
+            'processing' => [DonationStatus::PROCESSING, 'processing', 'Form heading', true, true],
+            'failed' => [DonationStatus::FAILED, 'failed', 'Donation Failed', false, false],
+            'cancelled' => [DonationStatus::CANCELLED, 'cancelled', 'Donation Cancelled', false, false],
+            'abandoned' => [DonationStatus::ABANDONED, 'cancelled', 'Donation Cancelled', false, false],
         ];
+    }
+
+    /**
+     * @since TBD
+     */
+    public function testDefaultDescriptionShouldNotSayTheReceiptWasAlreadySent()
+    {
+        $description = FormSettings::fromArray([])->receiptDescription;
+
+        $this->assertStringContainsString('once your payment is complete', $description);
     }
 
     /**

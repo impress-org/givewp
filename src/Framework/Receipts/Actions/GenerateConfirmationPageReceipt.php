@@ -360,11 +360,10 @@ class GenerateConfirmationPageReceipt
             ];
         }
 
-        // Most Stripe donors get here before the webhook, so the form's own heading stays.
+        // Most Stripe donors get here before the webhook, so only the badge changes.
         if ($status->isProcessing()) {
             return [
                 'badge' => ['variant' => 'processing', 'label' => __('Processing', 'give')],
-                'description' => __('You will receive a final receipt in your email once it has been completed.', 'give'),
             ];
         }
 
@@ -406,6 +405,7 @@ class GenerateConfirmationPageReceipt
     }
 
     /**
+     * @since TBD The default text no longer says the receipt was already sent.
      * @since 4.17.0 Declare the nullable parameter explicitly.
      * @since 4.16.8 Apply legacy tags before donor-supplied V3 tag values.
      * @since 3.0.0
@@ -414,7 +414,7 @@ class GenerateConfirmationPageReceipt
     {
         if (!$donationForm) {
             $content = __(
-                "{first_name}, your contribution means a lot and will be put to good use in making a difference. We’ve sent your donation receipt to {email}.",
+                "{first_name}, your contribution means a lot and will be put to good use in making a difference. We’ll send your donation receipt to {email} once your payment is complete.",
                 'give'
             );
         } else {
