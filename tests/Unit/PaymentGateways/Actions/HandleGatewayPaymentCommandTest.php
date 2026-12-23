@@ -4,12 +4,14 @@ namespace Give\Tests\Unit\PaymentGateways\Actions;
 
 use Exception;
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\FieldsAPI\Exceptions\TypeNotSupported;
 use Give\Framework\Http\Response\Types\JsonResponse;
 use Give\Framework\Http\Response\Types\RedirectResponse;
 use Give\Framework\PaymentGateways\Actions\HandleGatewayPaymentCommand;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\PaymentComplete;
+use Give\Framework\PaymentGateways\Commands\PaymentFailed;
 use Give\Framework\PaymentGateways\Commands\PaymentProcessing;
 use Give\Framework\PaymentGateways\Commands\RedirectOffsite;
 use Give\Framework\PaymentGateways\Commands\RespondToBrowser;
@@ -33,6 +35,21 @@ class HandleGatewayPaymentCommandTest extends TestCase {
         $response = new RedirectResponse(give_get_success_page_uri());
 
         $this->assertEquals($action, $response);
+    }
+
+    /**
+     * @since TBD
+     *
+     * @throws TypeNotSupported|Exception
+     */
+    public function testShouldHandlePaymentFailedCommand()
+    {
+        $donation = Donation::factory()->create(['status' => DonationStatus::PENDING()]);
+
+        $response = (new HandleGatewayPaymentCommand())(new PaymentFailed('gateway-transaction-id'), $donation);
+
+        $this->assertEquals(new RedirectResponse(give_get_failed_transaction_uri()), $response);
+        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
     }
 
     /**

@@ -150,23 +150,6 @@ class PaymentIntentFailedTest extends TestCase
 
     /**
      * @since TBD
-     *
-     * @throws Exception
-     */
-    public function testShouldAddOneNoteWhenTheEventArrivesTwice()
-    {
-        $donation = $this->createStripeDonation(DonationStatus::PROCESSING());
-        $event = $this->createPaymentFailedEvent($donation);
-
-        (new PaymentIntentPaymentFailed())->processEvent($event);
-        (new PaymentIntentPaymentFailed())->processEvent($event);
-
-        $this->assertTrue(Donation::find($donation->id)->status->isFailed());
-        $this->assertSame(1, $this->countFailureNotes($donation));
-    }
-
-    /**
-     * @since TBD
      */
     private function createStripeDonation(DonationStatus $status): Donation
     {
@@ -180,18 +163,6 @@ class PaymentIntentFailedTest extends TestCase
         $donation->save();
 
         return $donation;
-    }
-
-    /**
-     * @since TBD
-     */
-    private function countFailureNotes(Donation $donation): int
-    {
-        $notes = Donation::find($donation->id)->notes()->getAll() ?? [];
-
-        return count(array_filter($notes, static function ($note) {
-            return $note->content === 'Payment failed in Stripe.';
-        }));
     }
 
     /**

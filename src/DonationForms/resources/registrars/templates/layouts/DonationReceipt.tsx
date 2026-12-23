@@ -6,6 +6,7 @@ import {Interweave} from 'interweave';
 const BADGE_ICONS = {
     success: 'fa-circle-check',
     failed: 'fa-circle-xmark',
+    cancelled: 'fa-circle-xmark',
 };
 
 /**

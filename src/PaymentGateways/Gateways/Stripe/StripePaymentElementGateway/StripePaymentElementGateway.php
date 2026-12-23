@@ -204,8 +204,7 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
     }
 
     /**
-     * The URLs go in as they are: the route encodes its own args, and encoding them twice breaks
-     * addresses with non-Latin characters.
+     * The URLs are encoded here because the route decodes its args once before signing them.
      *
      * @since TBD
      */
@@ -218,8 +217,8 @@ class StripePaymentElementGateway extends PaymentGateway implements PaymentGatew
 
         return $this->generateSecureGatewayRouteUrl('handlePaymentReturn', $donation->id, [
             'donation-id' => $donation->id,
-            'givewp-success-url' => $stripeGatewayData->successUrl,
-            'givewp-failed-url' => $stripeGatewayData->failedUrl,
+            'givewp-success-url' => rawurlencode($stripeGatewayData->successUrl),
+            'givewp-failed-url' => rawurlencode($stripeGatewayData->failedUrl),
         ]);
     }
 

@@ -1,5 +1,4 @@
 import {createRoot} from '@wordpress/element';
-import {__} from '@wordpress/i18n';
 import getDefaultValuesFromSections from './utilities/getDefaultValuesFromSections';
 import Form from './form/Form';
 import {DonationFormStateProvider} from './store';
@@ -14,14 +13,11 @@ import MultiStepForm from '@givewp/forms/app/form/MultiStepForm';
 import getDonationFormNodeSettings from '@givewp/forms/app/utilities/getDonationFormNodeSettings';
 import {DonationFormSettingsProvider} from '@givewp/forms/app/store/form-settings';
 import useDonationFormPubSub from '@givewp/forms/app/utilities/useDonationFormPubSub';
-import getCurrentFormUrlData from '@givewp/forms/app/utilities/getCurrentFormUrlData';
-import {clearFailedPaymentReturn, isFailedPaymentReturn} from '@givewp/forms/app/utilities/failedPaymentReturn';
 import {useEffect, useState} from 'react';
 import type {Form as DonationForm} from '@givewp/forms/types';
 
 const formTemplates = window.givewp.form.templates;
 const GoalAchievedTemplate = withTemplateWrapper(formTemplates.layouts.goalAchieved);
-const FormErrorTemplate = withTemplateWrapper(formTemplates.layouts.formError);
 
 /**
  * Get data from the server
@@ -160,22 +156,4 @@ function AppPreview() {
 const root = document.getElementById('root-givewp-donation-form');
 const style = document.getElementById('root-givewp-donation-form-style');
 
-const {originUrl, embedId} = getCurrentFormUrlData();
-const paymentFailed = isFailedPaymentReturn(originUrl, embedId);
-
-createRoot(root).render(
-    <>
-        {paymentFailed && (
-            <FormErrorTemplate
-                error={__('Your payment did not go through. Please try again or use a different payment method.', 'give')}
-            />
-        )}
-        {previewMode ? <AppPreview /> : <App form={form} />}
-    </>
-);
-
-if (paymentFailed) {
-    clearFailedPaymentReturn(originUrl);
-    // A form far down the page keeps the message out of view otherwise.
-    root.scrollIntoView({behavior: 'smooth'});
-}
+createRoot(root).render(previewMode ? <AppPreview /> : <App form={form} />);

@@ -3,4 +3,6 @@ type: fixed
 entry: Donors whose Stripe payment did not go through are no longer shown a
   success receipt. They return to the donation form with a message to try again
   or use a different payment method.
+  The receipt of a cancelled or abandoned donation no longer shows success
+  either.
 timestamp: 2026-12-22T13:00:38.179Z

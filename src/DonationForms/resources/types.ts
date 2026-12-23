@@ -57,7 +57,7 @@ export interface ReceiptDetail {
  * @since TBD
  */
 export interface ReceiptBadge {
-    variant: 'success' | 'failed';
+    variant: 'success' | 'failed' | 'cancelled';
     label: string;
 }
 
