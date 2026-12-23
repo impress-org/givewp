@@ -199,7 +199,15 @@ and `canceled` as failures. Any other status, or a Stripe error, goes to the rec
 donation to the webhook. On failure it runs the `PaymentFailed` command through `PaymentFailedHandler`,
 the same path the webhook uses, then sends the donor to `failedUrl`, the form with a message to try
 again. The handler only changes pending or processing donations, so the return and the webhook can
-arrive in either order.
+arrive in either order. A gateway can also return `PaymentFailed` from `createPayment()`, which sends
+the donor to the failed donation page.
+
+Route args that are URLs are cleaned as URLs (`RouteSignature::cleanArgs()`), so encoded characters
+survive. Pass them `rawurlencode()`d to `generateSecureGatewayRouteUrl()`.
+
+The signed route only sends donors to this site. A form in an external embed returns straight to its
+own page, where the embed script reads Stripe's `redirect_status` to show the form again instead of
+the receipt. That only changes what the donor sees. The webhook marks the donation as failed.
 
 ## Stripe secret keys are stored encrypted
 
