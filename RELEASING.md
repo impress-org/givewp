@@ -28,7 +28,7 @@ Releases are prepared continuously as features and fixes are merged:
 Normal releases follow a [gitflow](https://nvie.com/posts/a-successful-git-branching-model/) pattern: features and fixes land in `develop`, and releases are cut from there.
 
 1. Make sure everything intended for the release is merged into `develop` and CI is green.
-2. Create a release branch off `develop` and push it (`release/M26.jigglypuff`: the name carries no version, the files do).
+2. Create a release branch off `develop` and push it (`release/M26.jigglypuff`: the name carries no version, the files do). Release names are chosen internally each year, so ask a maintainer for the next one instead of making one up.
 3. Prepare the branch with the [Release Prep](.github/workflows/release-prep.yml) GitHub Action, which commits the result to it (see [Preparing a release with the Release Prep workflow](#preparing-a-release-with-the-release-prep-workflow)):
 
    ```bash
@@ -77,7 +77,7 @@ Step 8 above runs through the [Generate Zip](.github/workflows/zip.yml) GitHub A
 The packaging bot (`bot package <branch> for givewp`) and the NX1 release dashboard dispatch this workflow with `ref` and `production`. To run it by hand:
 
 ```bash
-gh workflow run zip.yml -f ref=release/4.16.0 -f prerelease=rc
+gh workflow run zip.yml -f ref=release/M26.jigglypuff -f prerelease=rc
 ```
 
 | `production` | `prerelease` | `sequence` | Zip |
