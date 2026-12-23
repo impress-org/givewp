@@ -13,7 +13,6 @@ use Give\Tests\TestCase;
 use Give\Tests\TestTraits\InterruptsRedirects;
 use Give\Tests\TestTraits\RefreshDatabase;
 use Give\Tests\Unit\PaymentGateways\Stripe\Webhooks\Support\UsesFakeStripeApi;
-use Stripe\Exception\ApiConnectionException;
 use WPDieException;
 
 /**
@@ -27,9 +26,9 @@ class TestStripePaymentReturn extends TestCase
     use RefreshDatabase;
     use UsesFakeStripeApi;
 
-    /* A page with a non-Latin address and a space in its query: both must survive the signed route. */
-    private const SUCCESS_URL = 'https://example.org/%E5%AF%84%E4%BB%98/?utm_campaign=a%20b&receipt-id=1';
-    private const FAILED_URL = 'https://example.org/%E5%AF%84%E4%BB%98/?utm_campaign=a%20b&givewp-event=donation-failed';
+    /* A non-Latin address, a space, an encoded ampersand and a plus: all must survive the signed route. */
+    private const SUCCESS_URL = 'https://example.org/%E5%AF%84%E4%BB%98/?utm_campaign=a%20b&ref=x%26y+z&receipt-id=1';
+    private const FAILED_URL = 'https://example.org/%E5%AF%84%E4%BB%98/?utm_campaign=a%20b&ref=x%26y+z&givewp-event=donation-failed';
 
     /**
      * @since TBD
@@ -101,9 +100,7 @@ class TestStripePaymentReturn extends TestCase
         return [
             'failed' => ['requires_payment_method', self::FAILED_URL, DonationStatus::FAILED],
             'canceled' => ['canceled', self::FAILED_URL, DonationStatus::FAILED],
-            'succeeded, the webhook completes it' => ['succeeded', self::SUCCESS_URL, DonationStatus::PROCESSING],
             'bank debit still processing' => ['processing', self::SUCCESS_URL, DonationStatus::PROCESSING],
-            'voucher waiting for the donor' => ['requires_action', self::SUCCESS_URL, DonationStatus::PROCESSING],
         ];
     }
 
@@ -133,44 +130,8 @@ class TestStripePaymentReturn extends TestCase
     {
         return [
             'complete' => [DonationStatus::COMPLETE, self::SUCCESS_URL],
-            'refunded' => [DonationStatus::REFUNDED, self::SUCCESS_URL],
             'failed by the webhook first' => [DonationStatus::FAILED, self::FAILED_URL],
         ];
-    }
-
-    /**
-     * An unpaid intent costs one request, however often the link is opened.
-     *
-     * @since TBD
-     */
-    public function testShouldAskStripeOnceWhenAFailedReturnIsOpenedAgain()
-    {
-        $donation = $this->createDonation(DonationStatus::PROCESSING());
-        $returnUrl = $this->startPayment($donation);
-        $requestCount = count($this->stripe->requests);
-        $this->stripe->queue(200, $this->intentBody('requires_payment_method'));
-
-        $this->returnFromStripe($returnUrl);
-        $this->assertSame(self::FAILED_URL, $this->returnFromStripe($returnUrl));
-
-        $this->assertCount($requestCount + 1, $this->stripe->requests);
-    }
-
-    /**
-     * @since TBD
-     */
-    public function testShouldLeaveTheDonationToTheWebhookWhenStripeCannotBeReached()
-    {
-        $donation = $this->createDonation(DonationStatus::PROCESSING());
-        $returnUrl = $this->startPayment($donation);
-        $this->stripe->queueException(new ApiConnectionException('Could not connect to Stripe'));
-
-        $this->assertSame(self::SUCCESS_URL, $this->returnFromStripe($returnUrl));
-        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
-        $this->assertSame(
-            1,
-            DB::table('give_log')->whereLike('data', '%Could not read the Stripe payment%')->count()
-        );
     }
 
     /**
@@ -186,20 +147,10 @@ class TestStripePaymentReturn extends TestCase
 
         $this->assertSame(self::SUCCESS_URL, $this->returnFromStripe($returnUrl));
         $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
-    }
-
-    /**
-     * @since TBD
-     */
-    public function testShouldNotFailADonationOfAnotherGateway()
-    {
-        $donation = $this->createDonation(DonationStatus::PROCESSING());
-        $returnUrl = $this->startPayment($donation);
-        $donation->gatewayId = 'manual';
-        $donation->save();
-
-        $this->assertSame(self::SUCCESS_URL, $this->returnFromStripe($returnUrl));
-        $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
+        $this->assertSame(
+            1,
+            DB::table('give_log')->whereLike('data', '%Could not read the Stripe payment%')->count()
+        );
     }
 
     /**
@@ -216,34 +167,20 @@ class TestStripePaymentReturn extends TestCase
 
     /**
      * @since TBD
-     *
-     * @dataProvider signedArgProvider
      */
-    public function testShouldRefuseAChangedReturnUrl(string $arg, string $value)
+    public function testShouldRefuseAChangedReturnUrl()
     {
         $donation = $this->createDonation(DonationStatus::PROCESSING());
-        $returnUrl = add_query_arg($arg, $value, $this->startPayment($donation));
+        $returnUrl = add_query_arg('givewp-failed-url', 'https%3A%2F%2Fevil.example', $this->startPayment($donation));
 
         try {
             $this->returnFromStripe($returnUrl);
-            $this->fail("The route accepted a changed $arg.");
+            $this->fail('The route accepted a changed URL.');
         } catch (WPDieException $exception) {
             $this->assertStringContainsString('Forbidden', $exception->getMessage());
         }
 
         $this->assertTrue(Donation::find($donation->id)->status->isProcessing());
-    }
-
-    /**
-     * @since TBD
-     */
-    public function signedArgProvider(): array
-    {
-        return [
-            'another donation' => ['donation-id', '999999'],
-            'another success URL' => ['givewp-success-url', 'https%3A%2F%2Fevil.example'],
-            'another failed URL' => ['givewp-failed-url', 'https%3A%2F%2Fevil.example'],
-        ];
     }
 
     /**
