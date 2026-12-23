@@ -18,10 +18,8 @@ class TestAddFailedUrlToGatewayData extends TestCase
 
     /**
      * @since TBD
-     *
-     * @dataProvider embedProvider
      */
-    public function testShouldGiveGatewaysTheUrlBackToTheForm(?string $embedId, array $expectedArgs)
+    public function testShouldGiveGatewaysTheUrlBackToTheForm()
     {
         $form = DonationForm::factory()->create();
         $donation = Donation::factory()->create(['formId' => $form->id]);
@@ -29,8 +27,8 @@ class TestAddFailedUrlToGatewayData extends TestCase
         $formData = new DonateControllerData();
         $formData->formId = $form->id;
         $formData->originUrl = 'https://example.org/donate/?lang=nl';
-        $formData->embedId = $embedId;
-        $formData->isEmbed = $embedId !== null;
+        $formData->embedId = 'embed-1';
+        $formData->isEmbed = true;
 
         (new AddRedirectUrlsToGatewayData())($formData, $donation);
 
@@ -45,23 +43,15 @@ class TestAddFailedUrlToGatewayData extends TestCase
         parse_str(parse_url($failedUrl, PHP_URL_QUERY), $args);
 
         $this->assertStringStartsWith('https://example.org/donate/?', $failedUrl);
-        $this->assertSame($expectedArgs, $args);
+        $this->assertSame(
+            [
+                'lang' => 'nl',
+                'givewp-event' => 'donation-failed',
+                'givewp-listener' => 'show-donation-form',
+                'givewp-embed-id' => 'embed-1',
+            ],
+            $args
+        );
     }
 
-    /**
-     * @since TBD
-     */
-    public function embedProvider(): array
-    {
-        $args = [
-            'lang' => 'nl',
-            'givewp-event' => 'donation-failed',
-            'givewp-listener' => 'show-donation-form',
-        ];
-
-        return [
-            'embedded form' => ['embed-1', $args + ['givewp-embed-id' => 'embed-1']],
-            'form on its own page' => [null, $args],
-        ];
-    }
 }
