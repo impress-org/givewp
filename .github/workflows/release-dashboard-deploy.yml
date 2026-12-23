@@ -87,7 +87,7 @@ jobs:
 
     release:
         name: Merge and release
-        runs-on: blacksmith-4vcpu-ubuntu-2404
+        runs-on: ubuntu-24.04
         # The same gate as release.yml. The environment's branch policy has to allow the release/*
         # branches the dashboard dispatches on, or the job is refused before it starts.
         environment: nx1
