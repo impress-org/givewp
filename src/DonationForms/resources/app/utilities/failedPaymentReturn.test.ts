@@ -24,4 +24,8 @@ describe('clearFailedPaymentReturn', () => {
 
         expect(window.location.pathname + window.location.search).toBe('/donate/?lang=nl');
     });
+
+    it('does nothing with a relative URL, so the form still loads', () => {
+        expect(() => clearFailedPaymentReturn('/donate?givewp-event=donation-failed')).not.toThrow();
+    });
 });

@@ -23,13 +23,13 @@ export function isFailedPaymentReturn(pageUrl: string, embedId: string | null): 
  * @since TBD
  */
 export function clearFailedPaymentReturn(pageUrl: string): void {
-    const cleanUrl = new URL(pageUrl);
-
-    FAILED_RETURN_ARGS.forEach((arg) => cleanUrl.searchParams.delete(arg));
-
     try {
+        const cleanUrl = new URL(pageUrl);
+
+        FAILED_RETURN_ARGS.forEach((arg) => cleanUrl.searchParams.delete(arg));
         window.top.history.replaceState(window.top.history.state, '', cleanUrl.toString());
     } catch (error) {
-        // A form on another site cannot change the address of the page that holds it.
+        // A malformed origin-url has nothing to clean, and a form on another site cannot change the
+        // address of the page that holds it.
     }
 }
