@@ -6,6 +6,7 @@ use Exception;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\Repositories\DonationFormRepository;
 use Give\Donations\Models\Donation;
+use Give\Donations\ValueObjects\DonationStatus;
 use Give\Framework\FieldsAPI\Concerns\HasLabel;
 use Give\Framework\FieldsAPI\Concerns\HasName;
 use Give\Framework\FieldsAPI\Field;
@@ -301,6 +302,7 @@ class GenerateConfirmationPageReceipt
     }
 
     /**
+     * @since TBD Match the badge, heading and description to the donation status.
      * @since 3.0.0
      */
     private function fillSettings(DonationReceipt $receipt)
@@ -324,6 +326,49 @@ class GenerateConfirmationPageReceipt
             'pdfReceiptLink',
             apply_filters('givewp_confirmation_page_receipt_settings_pdfReceiptLink', '', $receipt)
         );
+
+        $receipt->settings->addSetting('badge', ['variant' => 'success', 'label' => __('Success!', 'give')]);
+
+        foreach ($this->getStatusSettings($receipt->donation->status) as $name => $value) {
+            $receipt->settings->addSetting($name, $value);
+        }
+    }
+
+    /**
+     * The settings to replace when the form's own heading and description, which thank the donor for
+     * a donation that went through, do not fit the status.
+     *
+     * @since TBD
+     */
+    private function getStatusSettings(DonationStatus $status): array
+    {
+        if ($status->isFailed()) {
+            return [
+                'badge' => ['variant' => 'failed', 'label' => __('Failed', 'give')],
+                'heading' => __('Donation Failed', 'give'),
+                'description' => __("We're sorry, your donation failed to process. Please try again or contact site support.", 'give'),
+                'pdfReceiptLink' => '',
+            ];
+        }
+
+        if ($status->isOneOf(DonationStatus::CANCELLED(), DonationStatus::ABANDONED())) {
+            return [
+                'badge' => ['variant' => 'cancelled', 'label' => __('Cancelled', 'give')],
+                'heading' => __('Donation Cancelled', 'give'),
+                'description' => __('Your donation was not completed. Please try again or contact site support.', 'give'),
+                'pdfReceiptLink' => '',
+            ];
+        }
+
+        // Most Stripe donors get here before the webhook, so the form's own heading stays.
+        if ($status->isProcessing()) {
+            return [
+                'badge' => ['variant' => 'processing', 'label' => __('Processing', 'give')],
+                'description' => __('You will receive a final receipt in your email once it has been completed.', 'give'),
+            ];
+        }
+
+        return [];
     }
 
     /**
