@@ -5,7 +5,7 @@ This document outlines the process for releasing new versions of GiveWP.
 ## Who does what
 
 * **A person or an agent** can prepare the release, build the release candidate, open the pull requests, draft the GitHub release and check the runs. An agent can also start a failed deploy again when a person asks for it.
-* **Only a person** approves pull requests, merges into `master` or `develop`, publishes the GitHub release, starts the release dashboard's deploy and approves the deploy. An agent stops at each of these steps and asks.
+* **Only a person** approves pull requests, merges into `master` or `develop`, publishes the GitHub release, starts the release dashboard's deploy and approves the deploy. An agent stops at each of these steps and asks. The release dashboard's deploy merges and publishes by itself, so starting and approving it covers those steps too.
 
 ## Which workflow to run
 
