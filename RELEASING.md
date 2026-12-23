@@ -92,8 +92,6 @@ gh workflow run release.yml --ref master -f tag=4.16.0
 
 ## Publishing from the release dashboard
 
-> **Not available for GiveWP right now.** This deploy runs on the release branch, and the `nx1` environment only accepts runs on `master`, so it stops before it merges or publishes anything. Follow [Publishing](#publishing) instead. The dashboard can still prepare a release and build its release candidate, and add-ons still deploy from it. This section will be updated when the dashboard starts the deploy on `master`.
-
 The NX1 release dashboard runs the publishing steps above in one GitHub Action, [Deploy to WordPress.org from the release dashboard](.github/workflows/release-dashboard-deploy.yml), dispatched on the release branch. It merges the release branch into `master` and `master` back into `develop`, then builds, deploys to WordPress.org, publishes the GitHub release with the version as tag and title, GitHub's generated notes and the zip attached, and announces on Slack, the same steps as the release Action. The release is published last, so a failed build or deploy leaves no release behind. The merges run through the shared [release-merge action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-merge) in stellarwp/plugin-toolbox and the release through its [release-publish action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-publish).
 
 To run it by hand once the release branch is prepared, start it on that branch: the first step refuses a run started anywhere else, since the `nx1` environment's branch policy covers the branch the run was started on.
