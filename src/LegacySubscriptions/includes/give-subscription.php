@@ -140,6 +140,8 @@ class Give_Subscription {
 	/**
 	 * Give_Subscription constructor.
 	 *
+	 * @since TBD Return without a value, as PHP 8.6 deprecates returning a value from a constructor.
+	 *
 	 * @param int  $_id_or_object Subscription ID or Object
 	 * @param bool $_by_profile_id
 	 */
@@ -152,14 +154,14 @@ class Give_Subscription {
 			$_sub = $this->subs_db->get_by( 'profile_id', $_id_or_object );
 
 			if ( empty( $_sub ) ) {
-				return false;
+				return;
 			}
 
 			$_id_or_object = $_sub;
 
 		}
 
-		return $this->setup_subscription( $_id_or_object );
+		$this->setup_subscription( $_id_or_object );
 	}
 
 	/**
