@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Resolved PHP 8.6 deprecation notices for constructor return values and a switch statement.
+timestamp: 2026-12-24T06:11:21.000Z

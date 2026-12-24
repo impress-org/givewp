@@ -411,17 +411,16 @@ final class Give_Payment {
 	/**
 	 * Setup the Give Payments class
 	 *
+	 * @since TBD Return without a value, as PHP 8.6 deprecates returning a value from a constructor.
 	 * @since  1.5
 	 * @access public
 	 *
 	 * @param  int|bool $payment_id A given payment.
-	 *
-	 * @return mixed void|false
 	 */
 	public function __construct( $payment_id = false ) {
 
 		if ( empty( $payment_id ) ) {
-			return false;
+			return;
 		}
 
 		$this->setup_payment( $payment_id );

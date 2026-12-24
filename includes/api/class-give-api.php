@@ -2043,7 +2043,7 @@ class Give_API {
 				wp_safe_redirect( esc_url_raw( add_query_arg( 'give-messages[]', 'api-key-revoked', admin_url( 'edit.php?post_type=give_forms&page=give-tools&tab=api' ) ) ) );
 				exit();
 				break;
-			default;
+			default:
 				break;
 		}
 	}
