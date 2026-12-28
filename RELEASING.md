@@ -122,28 +122,56 @@ gh workflow run release.yml --ref master -f tag=4.16.0
 
 ## Publishing from the release dashboard
 
-The NX1 release dashboard runs the publishing steps above in one GitHub Action, [Deploy to WordPress.org from the release dashboard](.github/workflows/release-dashboard-deploy.yml), dispatched on the release branch. It merges the release branch into `master` and `master` back into `develop`, then builds, deploys to WordPress.org, publishes the GitHub release with the version as tag and title, GitHub's generated notes and the zip attached, and announces on Slack, the same steps as the release Action. The release is published last, so a failed build or deploy leaves no release behind. The merges run through the shared [release-merge action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-merge) in stellarwp/plugin-toolbox and the release through its [release-publish action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-publish).
+The NX1 release dashboard runs the publishing steps above in one GitHub Action, [Deploy to WordPress.org from the release dashboard](.github/workflows/release-dashboard-deploy.yml). The dashboard starts the Action on `master` and sends the number of the release's pull request.
 
-To run it by hand once the release branch is prepared, start it on that branch: the first step refuses a run started anywhere else, since the `live` environment's branch policy covers the branch the run was started on.
+`master` only accepts changes through a pull request. So the run can merge the release only when the release has these three things:
+
+* A pull request from the release branch into `master`. On the dashboard, tick **Create Review PR** when you create the release, or click **Create review PR…** in the Review menu of the release.
+* The approval of that pull request on GitHub. An approval on the dashboard does not approve the pull request.
+* The required checks of the pull request, all passed.
+
+When one of these three is missing, nothing is merged or published:
+
+* Without the pull request or its approval, the dashboard starts no deploy and says what is missing.
+* With a required check that has not passed, the run fails at the merge, and its error says so.
+
+Fix what is missing. Then click **Release Now** on the dashboard, or **Retry** when the run failed.
+
+The run does these steps in order:
+
+1. Runs the WordPress tests on the head commit of the pull request, because `master` does not have the release yet. The next steps start only after the tests pass.
+2. Waits in the `nx1` environment for a release manager's approval. A release manager approves the deployment on the page of the run on GitHub.
+3. Merges the release into `master` through the release's pull request, with a merge commit, as `github-actions[bot]`.
+4. Builds the plugin and deploys it to WordPress.org.
+5. Publishes the GitHub release with the version as tag and title, GitHub's generated notes and the zip attached.
+6. Announces the release on Slack.
+
+The build, the deploy and the announcement are the same steps as in the release Action. The run publishes the GitHub release after the deploy, so a failed build or deploy leaves no GitHub release behind. The run merges with the shared [release-merge action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-merge) of stellarwp/plugin-toolbox and publishes the GitHub release with its [release-publish action](https://github.com/stellarwp/plugin-toolbox/tree/main/.github/actions/release-publish).
+
+The run does not merge `master` back into `develop`, because `develop` only accepts pull requests too. After the release, open a pull request from `master` into `develop` and merge it with a merge commit.
+
+To run the Action by hand once the pull request is approved and its required checks passed, start it on `master`. The `nx1` environment admits no other branch, so GitHub refuses the release job of a run started on another branch.
 
 ```bash
-gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f branch=release/M26.jigglypuff -f version=4.16.0
+gh workflow run release-dashboard-deploy.yml --ref master -f branch=release/M26.jigglypuff -f version=4.16.0 -f pr=1234
 ```
 
-* `branch` is the release branch to merge; `version` becomes the tag and has to be the version the branch's files hold.
+* `branch` is the name of the release branch, and `pr` is the number of its pull request into `master`. The run fails when `pr` is not the pull request of `branch`.
+* `version` becomes the tag. It has to be the version that the files of the release hold, or the run fails before anything is merged.
 * A version already released, a tag without a release, or a pre-release such as `4.16.0-beta.1` is refused before anything is merged.
-* The run moves `master` and `develop` to their merge commits in one update, so both branches change or neither does. A conflict in the merge into `master` or in the merge into `develop` fails the run. The error message names the branch that could not receive the merge. Both `master` and `develop` stay as they were, and nothing is published.
+* A conflict between the release branch and `master` fails the run. `master` stays as it was, the pull request stays open and nothing is published.
 * To resolve a conflict:
-    1. Merge the release branch into `master` by hand, without squash or rebase. If this merge conflicts, resolve the conflict.
-    2. Merge `master` into `develop`. If this merge conflicts, resolve the conflict.
-    3. Push `master` and `develop`.
-    4. If GitHub deleted the release branch after the push, click **Restore branch** on the pull request of the release branch. The push of `master` marks that pull request as merged, and this repository deletes the head branch of a merged pull request. The deploy is started on the release branch, so the release branch has to exist.
-    5. Run the Action again on the release branch, with the same `branch` and `version`, or click **Retry** on the dashboard. The new run finds both merges done, merges nothing and goes on with the build.
-* Running it again after a later failure is safe: the merges find nothing to do, and an existing release is kept. When WordPress.org already has the version, the WordPress.org step deploys nothing and makes the zip from the code that WordPress.org has.
-* Until the GitHub release is published, a retry needs the last commit of `master` to be the merge of the release branch. The run or a person can have made that merge. Between the merge and the retry, push nothing else to `master`.
-* If the run stopped at a merge conflict and something still has to change after the merge by hand, commit the change to the release branch and push the release branch. Then merge the release branch into `master` again, merge `master` into `develop`, and push `master` and `develop`.
-* If the run failed after the WordPress.org deploy, retry it with the release branch as it is. WordPress.org keeps the code of the first deploy under this version, and the retry attaches that code to the GitHub release. A change made now would be in the tag and not in that code, so release the change as another version.
-* If `master` received any other commit after the merge, the retry is refused before anything is built. A commit that is not part of this release is then never published under this version. The error message gives the two ways to go on: finish the release by hand at the merge commit, or release another version.
+    1. Merge `master` into the release branch with a merge commit, and resolve the conflict.
+    2. Push the release branch. The pull request then has no conflict.
+    3. The push dismisses the approval of the pull request. Approve the pull request again, and wait for its required checks.
+    4. Click **Retry** on the dashboard, or run the Action again on `master` with the same `branch`, `version` and `pr`.
+* This repository deletes the head branch of a merged pull request, so GitHub deletes the release branch right after the merge. The rest of the run does not use the branch, and neither does a retry. The run reads the release from the pull request, which GitHub keeps after the merge. So a retry needs no **Restore branch**.
+* Running the Action again after a failure is safe. A retry is a new run, so it runs the tests and waits for the release manager's approval again.
+* On a retry, the merge finds nothing to do, and the run leaves an existing GitHub release of this version as it is. When WordPress.org already has the version, the WordPress.org step deploys nothing and makes the zip from the code that WordPress.org has.
+* Until the GitHub release is published, a retry builds the commit that merged the release branch into `master`. So between the merge and the retry, merge nothing else into `master`.
+* If `master` received other commits anyway, the retry tries to find the merge commit through the merged pull request of the release branch, and builds from that merge commit.
+* When the retry cannot identify a valid merge commit for this release and version, the run fails before it builds anything. A commit that is not part of this release is never published under this version. The error message gives the two ways to go on: finish the release by hand at the merge commit, or release another version.
+* If the run failed after the WordPress.org deploy, retry it with no change to the release. WordPress.org keeps the code of the first deploy under this version, and the retry attaches a zip of that code to the GitHub release. A change that reaches `master` now is not in that zip, so release the change as another version.
 * The release it publishes does not start the release Action, so the deploy happens once.
 
 ## Hotfixes

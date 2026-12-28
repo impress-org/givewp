@@ -9,7 +9,8 @@ name: Release Prep
 # release-prep action in stellarwp/plugin-toolbox: pup replace-version, pup replace-tbd, then the
 # changelogger with the stellarwp-readme strategy package.json configures.
 #
-# The NX1 release dashboard dispatches this file for the prepare step, sending `branch` and `version`.
+# The NX1 release dashboard dispatches this file for the prepare step. It sends `branch`, `version`
+# and `request_id`, and this file puts `request_id` in `run-name`.
 # Keep `date` optional: the dashboard refuses a workflow that requires an input it does not send.
 #
 # Run it by hand:
@@ -31,6 +32,16 @@ on:
                 required: false
                 type: string
                 default: ''
+            # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
+            # return the run id. The input is optional. A run started by hand leaves it empty and keeps
+            # the plain name.
+            request_id:
+                description: 'Set by the release dashboard to find this run'
+                required: false
+                type: string
+                default: ''
+
+run-name: ${{ inputs.request_id && format('Prepare {0} ({1}) · {2}', inputs.branch, inputs.version, inputs.request_id) || format('Prepare {0} ({1})', inputs.branch, inputs.version) }}
 
 # Two preparations of the same branch would both commit on top of the same checkout, and the second
 # commit would be refused as not a fast-forward. One group per branch makes the second wait for the first.
@@ -66,7 +77,7 @@ jobs:
             # The action is pinned to the last commit of stellarwp/plugin-toolbox#41. At that commit, the job
             # summary has a link to the commit that the action made and a link to the release branch. The tag
             # check comes from stellarwp/plugin-toolbox#12, and the branch check from
-            # stellarwp/plugin-toolbox#8. Switch to @v1 once plugin-toolbox publishes a release.
+            # stellarwp/plugin-toolbox#8.
             -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     branch: ${{ inputs.branch }}
