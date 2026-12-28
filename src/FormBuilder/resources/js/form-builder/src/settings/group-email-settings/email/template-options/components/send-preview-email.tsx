@@ -9,6 +9,9 @@ type SendPreviewEmailProps = {
     settings: any;
 };
 
+/**
+ * @since 4.21.1.1 Only offer the address field to users who can send to any address.
+ */
 export default ({emailType, defaultEmailAddress, settings}: SendPreviewEmailProps) => {
     const [emailAddress, setEmailAddress] = useState<string>(defaultEmailAddress);
 
@@ -45,9 +48,15 @@ export default ({emailType, defaultEmailAddress, settings}: SendPreviewEmailProp
             });
     };
 
+    const {canSendTestEmailToAnyAddress} = getFormBuilderWindowData();
+
     return (
         <div className={'email-settings__send-preview-email'}>
-            {defaultEmailAddress !== null && <TextControl onChange={setEmailAddress} value={emailAddress} />}
+            {canSendTestEmailToAnyAddress ? (
+                <TextControl onChange={setEmailAddress} value={emailAddress} />
+            ) : (
+                <p>{defaultEmailAddress}</p>
+            )}
             <Button className={'email-settings__email-btn'} variant={'secondary'} onClick={sendTestEmail}>
                 {__('Send test email', 'give')}
             </Button>

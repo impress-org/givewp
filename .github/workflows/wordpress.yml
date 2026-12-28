@@ -12,6 +12,12 @@ on:
 
     # Allows you to use this workflow as part of another workflow
     workflow_call:
+        inputs:
+            ref:
+                description: 'Commit to test. Empty tests the commit the calling run is on'
+                required: false
+                type: string
+                default: ''
 
 # A new push to a pull request cancels the run still going for the older commit; nobody reads the
 # result of a commit that is no longer the head. Only pull requests: every other run (a push to
@@ -67,6 +73,7 @@ jobs:
             # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
             -   uses: actions/checkout@v7
                 with:
+                    ref: ${{ inputs.ref }}
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 
@@ -189,6 +196,7 @@ jobs:
         steps:
             -   uses: actions/checkout@v7
                 with:
+                    ref: ${{ inputs.ref }}
                     # Nothing here pushes over git, and the job goes on to run third-party actions.
                     persist-credentials: false
 

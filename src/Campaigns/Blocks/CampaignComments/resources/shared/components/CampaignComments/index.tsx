@@ -5,9 +5,14 @@ import useSWR from 'swr';
 import CampaignCommentCard from '../CommentCard';
 import EmptyState from '../EmptyState';
 import {Attributes, CommentData} from '../../../types';
+import {toCampaignId} from '@givewp/src/Campaigns/Blocks/shared/utils/toCampaignId';
 
 import './styles.scss';
 
+/**
+ * @since 4.21.1.1 Request comments only for a positive integer campaign ID.
+ * @since 4.0.0
+ */
 export default function CampaignComments({
     attributes,
     secondaryColor,
@@ -16,12 +21,15 @@ export default function CampaignComments({
     secondaryColor: string;
 }) {
     const {title = __('Share your support', 'give')} = attributes;
+    const campaignId = toCampaignId(attributes?.campaignId);
 
     const {data, isLoading} = useSWR<CommentData[]>(
-        addQueryArgs(`/givewp/v3/campaigns/${attributes?.campaignId}/comments`, {
-            id: attributes?.campaignId,
-            perPage: attributes?.commentsPerPage,
-        }),
+        campaignId
+            ? addQueryArgs(`/givewp/v3/campaigns/${encodeURIComponent(campaignId)}/comments`, {
+                  id: campaignId,
+                  perPage: attributes?.commentsPerPage,
+              })
+            : null,
         (url) => apiFetch({path: url})
     );
 

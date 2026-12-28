@@ -1,5 +1,17 @@
 == Changelog ==
 
+= [4.21.1.1] 2026-12-21 =
+
+* Security - Changed the public donor search to match only the donor's first name.
+* Security - Email previews and test emails now show a sample password reset link instead of a working one. (CVE-2026-147763)
+* Security - Form Builder test emails now come from your site's configured sender, and only users who can manage GiveWP settings can send them to an address other than their own.
+* Security - Hardened how payment gateway return links are validated, including the PayPal Standard cancel link.
+* Security - Improved how imported settings files are stored, and removed settings files that earlier imports left in the uploads folder.
+* Security - Improved how the Campaign, Campaign Goal and Campaign Comments blocks load their campaign.
+* Security - Only the registration email sent to a new donor now carries a link to set the password, and the password reset link tag points to the lost password page everywhere else.
+* Security - The form builder email preview and test email now show only sample data or your own details, never those of another donor or donation.
+* Security - The form ID is encoded in the request that loads the totals of the form grid and the forms list.
+
 = [4.21.1] 2026-12-16 =
 
 * Fix - Corrected the status conversion for option-based forms, so private, pending and trashed forms no longer cause a fatal error on the Forms list and the form edit screen.

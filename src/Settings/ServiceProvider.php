@@ -2,9 +2,11 @@
 
 namespace Give\Settings;
 
+use Give\Framework\Migrations\MigrationsRegister;
 use Give\Helpers\Hooks;
 use Give\ServiceProviders\ServiceProvider as ServiceProviderInterface;
 use Give\Settings\DonationForms\Actions\SanitizeCustomFormStyles;
+use Give\Settings\Migrations\DeleteImportedSettingsFiles;
 use Give\Settings\Security\Actions\RegisterPage;
 use Give\Settings\Security\Actions\RegisterSection;
 use Give\Settings\Security\Actions\RegisterSettings;
@@ -24,11 +26,23 @@ class ServiceProvider implements ServiceProviderInterface
     }
 
     /**
+     * @since 4.21.1.1 Register the DeleteImportedSettingsFiles migration
      * @since 3.17.0
      */
     public function boot()
     {
         $this->registerSecuritySettings();
+        $this->registerMigrations();
+    }
+
+    /**
+     * @since 4.21.1.1
+     */
+    private function registerMigrations(): void
+    {
+        give(MigrationsRegister::class)->addMigrations([
+            DeleteImportedSettingsFiles::class,
+        ]);
     }
 
     /**
