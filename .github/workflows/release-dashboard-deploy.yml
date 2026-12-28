@@ -148,8 +148,7 @@ jobs:
             # whether it passed or failed. develop-branch is empty because develop only accepts pull
             # requests: the release reaches develop through a pull request from master, opened after the
             # release. The action is pinned to the last commit of stellarwp/plugin-toolbox#45, the pull
-            # request that added the merge through the pull request. Switch to @v1 once plugin-toolbox
-            # publishes a release.
+            # request that added the merge through the pull request.
             -   name: Merge the release into master through its pull request
                 id: merge
                 uses: stellarwp/plugin-toolbox/.github/actions/release-merge@32417e273f9168e0266ea4d40b2d985c13b3c413
@@ -247,8 +246,7 @@ jobs:
     # Linear issues referenced since the previous release tag. Give and the add-ons share the pipeline
     # and its key, each under its own version prefix. A missing LINEAR_ACCESS_KEY fails the job visibly.
     # Its own job with continue-on-error, so a Linear outage never fails the deploy run. The action is
-    # pinned to the last commit of stellarwp/plugin-toolbox#44; switch to @v1 once plugin-toolbox
-    # publishes a release.
+    # pinned to the last commit of stellarwp/plugin-toolbox#44.
     linear-release:
         name: Record the release in Linear
         runs-on: blacksmith-4vcpu-ubuntu-2404
