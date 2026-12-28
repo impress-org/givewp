@@ -363,3 +363,8 @@
 .givewp-form-secure-badge-icon {
     color: var(--givewp-secondary-color);
 }
+
+.givewp-form-secure-badge--failed .givewp-form-secure-badge-icon,
+.givewp-form-secure-badge--cancelled .givewp-form-secure-badge-icon {
+    color: var(--givewp-red-500);
+}

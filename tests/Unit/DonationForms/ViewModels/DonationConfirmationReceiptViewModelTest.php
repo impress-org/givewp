@@ -60,7 +60,7 @@ class DonationConfirmationReceiptViewModelTest extends TestCase
         $receipt->settings->addSetting(
             'description',
             __(
-                "{$donation->firstName}, your contribution means a lot and will be put to good use in making a difference. We’ve sent your donation receipt to {$donation->email}.",
+                "{$donation->firstName}, your contribution means a lot and will be put to good use in making a difference. We’ll send your donation receipt to {$donation->email} once your payment is complete.",
                 'give'
             )
         );
@@ -94,7 +94,7 @@ class DonationConfirmationReceiptViewModelTest extends TestCase
         $receipt->settings->addSetting(
             'description',
             __(
-                "{$donation->firstName}, your contribution means a lot and will be put to good use in making a difference. We’ve sent your donation receipt to {$donation->email}.",
+                "{$donation->firstName}, your contribution means a lot and will be put to good use in making a difference. We’ll send your donation receipt to {$donation->email} once your payment is complete.",
                 'give'
             )
         );

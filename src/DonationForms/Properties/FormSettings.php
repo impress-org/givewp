@@ -284,6 +284,7 @@ class FormSettings implements Arrayable, Jsonable
     public bool $inheritCampaignColors;
 
     /**
+     * @since TBD The default receipt description no longer says the receipt was already sent.
      * @since 4.14.6 Sanitize primaryColor and secondaryColor properties
      * @since 4.14.3 Sanitize designId property
      * @since 4.1.0 Added $inheritCampaignColors
@@ -337,7 +338,7 @@ class FormSettings implements Arrayable, Jsonable
             'give'
         );
         $self->receiptDescription = $array['receiptDescription'] ?? __(
-            '{first_name}, your contribution means a lot and will be put to good use in making a difference. We’ve sent your donation receipt to {email}.',
+            '{first_name}, your contribution means a lot and will be put to good use in making a difference. We’ll send your donation receipt to {email} once your payment is complete.',
             'give'
         );
 
