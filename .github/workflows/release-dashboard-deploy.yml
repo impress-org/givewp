@@ -33,34 +33,35 @@ name: Deploy to WordPress.org from the release dashboard
 #   2. Push the release branch. The pull request then has no conflict.
 #   3. If the push dismissed the approval of the pull request, approve the pull request again. Wait
 #      for its required checks.
-#   4. Run this workflow again: click Retry on the dashboard, or start the workflow by hand on the
-#      release branch.
+#   4. Run this workflow again: click Retry on the dashboard, or start the workflow by hand on
+#      master.
 #
 # This repository deletes the head branch of a merged pull request, so GitHub deletes the release
-# branch right after the merge. The rest of the run does not use the branch. A retry does, because the
-# deploy is started on the release branch. So before the retry of a run that failed after the merge,
-# click Restore branch on the pull request. The retry finds the merge done, merges nothing and goes
-# on with the build.
+# branch right after the merge. The rest of the run does not use the branch, and neither does a
+# retry. The run is started on master and reads the release through its pull request, which GitHub
+# keeps. The retry of a run that failed after the merge finds the merge done, merges nothing and
+# goes on with the build.
 #
 # Until the GitHub release is published, a retry builds the commit that merged the release branch
 # into master. If master has moved on since the merge, the retry finds the merged pull request of
 # the release branch and builds from that merge commit. Between the merge and the retry, merge
 # nothing else into master.
 #
-# If the run failed after the WordPress.org deploy, retry it with the release branch as it is. The
-# deploy step finds the version on WordPress.org, deploys nothing and makes the zip from the code that
-# WordPress.org has. The retry attaches that zip to the GitHub release. A change made now would be in
-# the tag and not in that zip, so release the change as another version.
+# If the run failed after the WordPress.org deploy, retry it as it is. The deploy step finds the
+# version on WordPress.org, deploys nothing and makes the zip from the code that WordPress.org has.
+# The retry attaches that zip to the GitHub release. A change made now is not in that zip, so release
+# the change as another version.
 #
 # If master has moved on and the retry cannot identify a valid merge commit for this release and
 # version, the retry is refused before anything is built. A commit that is not part of this release
 # is never published under this version. The error message gives the two ways to go on: finish the
 # release by hand at the merge commit, or release another version.
 #
-# The dashboard dispatches this file on the release branch, sending `branch` and `version`, and
-# `request_id`, which this file declares and puts in `run-name`. Run it by hand on that branch too
-# (the first step refuses a run started elsewhere):
-#   gh workflow run release-dashboard-deploy.yml --ref release/M26.jigglypuff -f branch=release/M26.jigglypuff -f version=4.19.0
+# The dashboard dispatches this file on master, because the file declares the `pr` input. It sends
+# `branch`, `version` and `pr`, the number of the release's pull request, and `request_id`, which
+# this file puts in `run-name`. Run it by hand on master too. The nx1 environment admits no other
+# branch, and the first step refuses a run started elsewhere:
+#   gh workflow run release-dashboard-deploy.yml --ref master -f branch=release/M26.jigglypuff -f version=4.19.0 -f pr=1234
 
 on:
     workflow_dispatch:
@@ -71,6 +72,12 @@ on:
                 type: string
             version:
                 description: 'Version being released, e.g. 4.19.0. Becomes the tag and the title of the GitHub release'
+                required: true
+                type: string
+            # The run is started on master, so it reads the release through this pull request. The
+            # dashboard starts a deploy on master when the workflow declares this input.
+            pr:
+                description: "Number of the release's pull request into master, e.g. 1234"
                 required: true
                 type: string
             # The release dashboard sends a code here and finds the run by its name when GitHub doesn't
@@ -99,14 +106,21 @@ permissions:
     contents: read
 
 jobs:
+    # The tests run on the release, read through its pull request, because master does not have the
+    # release yet. GitHub keeps this ref after the merge and after it deletes the release branch, so
+    # a retry tests the same commit.
     tests:
         uses: ./.github/workflows/wordpress.yml
+        with:
+            ref: refs/pull/${{ inputs.pr }}/head
 
     release:
         name: Merge and release
         runs-on: ubuntu-24.04
-        # The same gate as release.yml. The environment's branch policy has to allow the release/*
-        # branches the dashboard dispatches on, or the job is refused before it starts.
+        # The same gate as release.yml. The environment's branch policy only admits master, the
+        # branch the dashboard starts the deploy on, and GitHub refuses the job of a run started on
+        # any other branch before its first step. The job then waits here for a release manager's
+        # approval on GitHub.
         environment: nx1
         needs: tests
         # Read by the linear-release job below.
@@ -115,16 +129,15 @@ jobs:
             release-url: ${{ steps.release.outputs.release-url }}
         permissions:
             contents: write # release-merge writes its temporary branch and merges the pull request; release-publish creates the release and attaches the zip
-            pull-requests: read # release-merge finds the pull request of the release branch
+            pull-requests: read # release-merge reads the pull request of the release
         steps:
-            # The environment's branch policy protects the branch the run was started on, not the input,
-            # so the two have to be the same branch for the policy to cover what is merged and published.
-            -   name: Check that the run is on the release branch it merges
-                env:
-                    BRANCH: ${{ inputs.branch }}
+            # The run has to use the copy of this file that is on master, the reviewed one. The
+            # environment's branch policy already refuses any other branch. This step keeps the rule
+            # in the file, in case that policy changes.
+            -   name: Check that the run is on master
                 run: |
-                    if [ "$BRANCH" != "$GITHUB_REF_NAME" ]; then
-                        echo "::error::This run is on '$GITHUB_REF_NAME' but was asked to release '$BRANCH'. Start it on the release branch (the dashboard does; by hand, pass --ref)."
+                    if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+                        echo "::error::This run is on '$GITHUB_REF'. Start it on the master branch (the dashboard does; by hand, pass --ref master)."
                         exit 1
                     fi
 
@@ -142,9 +155,11 @@ jobs:
                 uses: stellarwp/plugin-toolbox/.github/actions/release-merge@32417e273f9168e0266ea4d40b2d985c13b3c413
                 with:
                     branch: ${{ inputs.branch }}
-                    # The commit the run was started on: the environment's approval may come long
-                    # after that, and a push to the branch in between is refused rather than merged.
-                    head: ${{ github.sha }}
+                    # The step reads the release at the commit of this pull request and never reads
+                    # the branch by name. head stays empty, because github.sha is a commit of master
+                    # in this run. A push to the release branch while the run waits dismisses the
+                    # approval of the pull request, so GitHub refuses the merge.
+                    pr: ${{ inputs.pr }}
                     version: ${{ inputs.version }}
                     base-branch: master
                     develop-branch: ''
@@ -193,7 +208,7 @@ jobs:
                     printf '[global]\nhttp-timeout = 3600\n' >> ~/.subversion/servers
 
             # Unlike release.yml, this run is not on a tag: without VERSION the action reads GITHUB_REF, here
-            # refs/heads/release/M26.jigglypuff, as the version and the SVN tag copy fails on it.
+            # refs/heads/master, as the version and the SVN tag copy fails on it.
             -   name: WordPress Plugin Deploy
                 id: deploy
                 uses: 10up/action-wordpress-plugin-deploy@stable
