@@ -106,7 +106,7 @@ class AjaxRequestHandler
 
         $mode = isset($_GET['mode']) ? sanitize_text_field(wp_unslash($_GET['mode'])) : '';
 
-        if (! in_array($mode, ['sandbox', 'live'], true)) {
+        if (! $this->isValidMode($mode)) {
             wp_send_json_error('Must include valid mode');
         }
 
@@ -165,7 +165,7 @@ class AjaxRequestHandler
             wp_send_json_error('Must include valid 2-character country code');
         }
 
-        if (! in_array($mode, ['sandbox', 'live'], true)) {
+        if (! $this->isValidMode($mode)) {
             wp_send_json_error('Must include valid mode');
         }
 
@@ -202,6 +202,7 @@ class AjaxRequestHandler
     /**
      * give_paypal_commerce_disconnect_account ajax request handler.
      *
+     * @since TBD Remember the webhook when events should continue.
      * @since 4.19.1 Validate and sanitize the posted values.
      * @since 3.16.0 added security nonce check
      * @since 3.13.0 Add new $keepWebhooks option
@@ -227,11 +228,7 @@ class AjaxRequestHandler
 
             $this->validateAdminRequest();
 
-            // Remove the webhook from PayPal if there is one
-            if ( ! $keepWebhooks && $webhookConfig = $this->webhooksRepository->getWebhookConfig()) {
-                $this->webhooksRepository->deleteWebhook($this->merchantDetails->accessToken, $webhookConfig->id);
-                $this->webhooksRepository->deleteWebhookConfig();
-            }
+            $this->disconnectWebhook($keepWebhooks);
 
             $this->merchantRepository->delete();
             $this->merchantRepository->deleteAccountErrors();
@@ -243,6 +240,74 @@ class AjaxRequestHandler
         } catch (\Exception $exception) {
             wp_send_json_error(['error' => $exception->getMessage()]);
         }
+    }
+
+    /**
+     * Stops accepting events of an earlier webhook. The webhook stays registered in PayPal.
+     *
+     * @since TBD
+     */
+    public function forgetPreviousWebhook()
+    {
+        check_ajax_referer('give_paypal_commerce_forget_webhook');
+        $this->validateAdminRequest();
+
+        $mode = isset($_POST['mode']) ? sanitize_text_field(wp_unslash($_POST['mode'])) : '';
+        $webhookId = isset($_POST['webhook-id']) ? sanitize_text_field(wp_unslash($_POST['webhook-id'])) : '';
+
+        if (! $this->isValidMode($mode)) {
+            wp_send_json_error(['error' => esc_html__('Invalid mode.', 'give')]);
+        }
+
+        $this->webhooksRepository->setMode($mode);
+        $this->merchantRepository->setMode($mode);
+
+        if (! in_array($webhookId, $this->webhooksRepository->previous()->ids(), true)) {
+            wp_send_json_error(['error' => esc_html__('That connection was not found.', 'give')]);
+        }
+
+        $this->webhooksRepository->stopAccepting($webhookId, $this->merchantRepository->accountIsConnected());
+
+        wp_send_json_success();
+    }
+
+    /**
+     * Keeps the webhook so its events are still accepted, or removes it from PayPal and from Give.
+     * Webhooks of earlier connections are left alone: the admin removes those from the settings list.
+     *
+     * @since TBD
+     *
+     * @throws \Exception When PayPal refuses to delete the webhook.
+     */
+    private function disconnectWebhook(bool $keepEvents): void
+    {
+        $webhookConfig = $this->webhooksRepository->getWebhookConfig();
+
+        if (! $webhookConfig) {
+            return;
+        }
+
+        $previousWebhooks = $this->webhooksRepository->previous();
+
+        if ($keepEvents) {
+            $accountEmail = (string)$this->merchantRepository->getDetails()->merchantId;
+            $previousWebhooks->add($webhookConfig->id, $accountEmail);
+
+            return;
+        }
+
+        // Remove first: deleting at PayPal throws when the webhook is already gone.
+        $previousWebhooks->remove($webhookConfig->id);
+        $this->webhooksRepository->deleteWebhook($this->merchantDetails->accessToken, $webhookConfig->id);
+        $this->webhooksRepository->deleteWebhookConfig();
+    }
+
+    /**
+     * @since TBD
+     */
+    private function isValidMode(string $mode): bool
+    {
+        return in_array($mode, ['sandbox', 'live'], true);
     }
 
     /**

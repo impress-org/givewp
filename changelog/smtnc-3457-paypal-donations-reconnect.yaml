@@ -1,0 +1,7 @@
+significance: patch
+type: fix
+entry: Fixed PayPal Donations rejecting subscription renewals and cancellations after
+  disconnecting and reconnecting PayPal, with a new list of earlier connections in the
+  PayPal settings. Also hardened refund events and fixed the redirect after connecting
+  and the stretched PayPal logo.
+timestamp: 2026-11-28T19:33:18.000Z

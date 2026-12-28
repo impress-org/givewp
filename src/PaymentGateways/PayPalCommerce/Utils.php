@@ -176,4 +176,16 @@ class Utils
 
         return in_array($country, $countries, true);
     }
+
+    /**
+     * Whether a URL taken from a request is an https address of PayPal.
+     *
+     * @since TBD
+     */
+    public static function isPayPalUrl(string $url): bool
+    {
+        $host = (string)wp_parse_url($url, PHP_URL_HOST);
+
+        return 'https' === wp_parse_url($url, PHP_URL_SCHEME) && '.paypal.com' === substr($host, -11);
+    }
 }
