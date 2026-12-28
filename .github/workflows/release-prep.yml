@@ -77,7 +77,7 @@ jobs:
             # The action is pinned to the last commit of stellarwp/plugin-toolbox#41. At that commit, the job
             # summary has a link to the commit that the action made and a link to the release branch. The tag
             # check comes from stellarwp/plugin-toolbox#12, and the branch check from
-            # stellarwp/plugin-toolbox#8. Switch to @v1 once plugin-toolbox publishes a release.
+            # stellarwp/plugin-toolbox#8.
             -   uses: stellarwp/plugin-toolbox/.github/actions/release-prep@8e046bfd1232881b07fcae4e6ecaa6a034cc8cf4
                 with:
                     branch: ${{ inputs.branch }}

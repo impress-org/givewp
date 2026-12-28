@@ -127,8 +127,7 @@ jobs:
                     sudo mv wp-cli.phar /usr/local/bin/wp
 
             # The name before the build, so the bucket can be asked for it. Pinned to the plugin-toolbox
-            # main commit after its PR #20, which adds the two actions. Switch to @v1 once plugin-toolbox publishes
-            # a release.
+            # main commit after its PR #20, which adds the two actions.
             -   uses: stellarwp/plugin-toolbox/.github/actions/zip-name@c71c3832596c732ef5021c0183b1d65139aacb29
                 id: name
                 with:
