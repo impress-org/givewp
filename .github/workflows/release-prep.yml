@@ -9,8 +9,8 @@ name: Release Prep
 # release-prep action in stellarwp/plugin-toolbox: pup replace-version, pup replace-tbd, then the
 # changelogger with the stellarwp-readme strategy package.json configures.
 #
-# The NX1 release dashboard dispatches this file for the prepare step, sending `branch` and `version`,
-# and `request_id`, which this file declares and puts in `run-name`.
+# The NX1 release dashboard dispatches this file for the prepare step. It sends `branch`, `version`
+# and `request_id`, and this file puts `request_id` in `run-name`.
 # Keep `date` optional: the dashboard refuses a workflow that requires an input it does not send.
 #
 # Run it by hand:

@@ -18,8 +18,9 @@ name: Generate Zip
 # The inputs are the interface the packaging bot and the NX1 release dashboard dispatch. The bot sends
 # `ref` and `production`; the dashboard sends those and `prerelease: rc` for its RC build, so dropping
 # `prerelease` fails that build with a 422. `prerelease` and `sequence` name a QA build;
-# `expected_version` refuses a build of the wrong ref. The dashboard also sends `request_id`, which
-# this file declares and puts in `run-name`. The bot never sends it, and its builds work as before.
+# `expected_version` refuses a build of the wrong ref. The dashboard also sends `request_id`, and
+# this file puts `request_id` in `run-name`. The bot never sends `request_id`, so the runs that the
+# bot starts keep the plain name.
 #
 # Run it by hand: `gh workflow run zip.yml -f ref=release/4.19.0 -f prerelease=rc`.
 
