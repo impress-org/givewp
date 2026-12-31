@@ -1957,6 +1957,7 @@ class Give_API {
 	 * Process an API key generation/revocation
 	 *
 	 * @access public
+	 * @since TBD Use a colon after the default label, as PHP 8.6 deprecates the semicolon.
 	 * @since 4.19.1 Escape output. Use safe redirects to the admin Tools page. Unslash and sanitize the nonce.
 	 * @since  1.1
 	 *
@@ -2043,7 +2044,7 @@ class Give_API {
 				wp_safe_redirect( esc_url_raw( add_query_arg( 'give-messages[]', 'api-key-revoked', admin_url( 'edit.php?post_type=give_forms&page=give-tools&tab=api' ) ) ) );
 				exit();
 				break;
-			default;
+			default:
 				break;
 		}
 	}

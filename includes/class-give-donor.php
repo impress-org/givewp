@@ -147,6 +147,8 @@ class Give_Donor {
 	/**
 	 * Give_Donor constructor.
 	 *
+	 * @since TBD Return without a value, as PHP 8.6 deprecates returning a value from a constructor.
+	 *
 	 * @param int|bool $_id_or_email
 	 * @param bool     $by_user_id
 	 */
@@ -155,7 +157,7 @@ class Give_Donor {
 		$this->db = Give()->donors;
 
 		if ( false === $_id_or_email || ( is_numeric( $_id_or_email ) && (int) $_id_or_email !== absint( $_id_or_email ) ) ) {
-			return false;
+			return;
 		}
 
 		$by_user_id = is_bool( $by_user_id ) ? $by_user_id : false;
@@ -169,7 +171,7 @@ class Give_Donor {
 		$donor = $this->db->get_donor_by( $field, $_id_or_email );
 
 		if ( empty( $donor ) || ! is_object( $donor ) ) {
-			return false;
+			return;
 		}
 
 		$this->setup_donor( $donor );
